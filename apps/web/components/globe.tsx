@@ -48,31 +48,14 @@ const RINGS = [
   { rx: 610, ry: 300, angle: 22 },
 ] as const
 
+/** The globe in paper lines on ink: land as a faint fill, Nigeria and the London–Lagos route in the live orange. */
 export function Globe({ className }: { className?: string }) {
   return (
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} overflow="visible" className={className} aria-hidden>
       <defs>
-        <radialGradient id="globe-ocean" cx="36%" cy="28%" r="78%">
-          <stop offset="0" stopColor="#a9b3ff" />
-          <stop offset="0.45" stopColor="#5d69f7" />
-          <stop offset="1" stopColor="#2a31c4" />
-        </radialGradient>
-        <linearGradient id="globe-land" x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#d8defe" />
-        </linearGradient>
-        <radialGradient id="globe-shade" cx="50%" cy="50%" r="50%">
-          <stop offset="0.62" stopColor="#141a78" stopOpacity="0" />
-          <stop offset="1" stopColor="#141a78" stopOpacity="0.42" />
-        </radialGradient>
-        <radialGradient id="globe-shine" cx="34%" cy="22%" r="42%">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="globe-halo" cx="50%" cy="50%" r="50%">
-          <stop offset="0.9" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="0.95" stopColor="#ffffff" stopOpacity="0.32" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        <radialGradient id="globe-shade" cx="38%" cy="30%" r="75%">
+          <stop offset="0" stopColor="#f2efe9" stopOpacity="0.09" />
+          <stop offset="1" stopColor="#f2efe9" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -84,37 +67,34 @@ export function Globe({ className }: { className?: string }) {
           rx={ring.rx}
           ry={ring.ry}
           transform={`rotate(${ring.angle} ${C} ${C})`}
-          className="fill-none stroke-white/30"
+          className="fill-none stroke-on-ink/10"
           strokeWidth={2}
         />
       ))}
 
-      <circle cx={C} cy={C} r={R + 40} fill="url(#globe-halo)" />
-      <path d={SPHERE} fill="url(#globe-ocean)" />
-      <path d={GRATICULE} className="fill-none stroke-white/15" strokeWidth={1} />
-      <path d={LAND} fill="url(#globe-land)" />
-      <path d={NIGERIA} className="fill-lime stroke-white" strokeWidth={2} />
       <path d={SPHERE} fill="url(#globe-shade)" />
-      <path d={SPHERE} fill="url(#globe-shine)" />
-      <path d={SPHERE} className="fill-none stroke-white/60" strokeWidth={3} />
+      <path d={GRATICULE} className="fill-none stroke-on-ink/10" strokeWidth={1.2} />
+      <path d={LAND} className="fill-on-ink/10 stroke-on-ink/35" strokeWidth={1.6} />
+      <path d={NIGERIA} className="fill-live stroke-live" strokeWidth={2} />
+      <path d={SPHERE} className="fill-none stroke-on-ink/30" strokeWidth={2.5} />
 
       <path
         d={ROUTE}
-        className="globe-route fill-none stroke-ink"
+        className="globe-route fill-none stroke-live"
         strokeWidth={4}
         strokeLinecap="round"
         strokeDasharray="2 12"
       />
-      <circle cx={londonX} cy={londonY} r={9} className="fill-white stroke-ink" strokeWidth={4} />
-      <circle cx={lagosX} cy={lagosY} r={22} className="globe-pulse fill-white/70" />
-      <circle cx={lagosX} cy={lagosY} r={10} className="fill-ink stroke-white" strokeWidth={4} />
+      <circle cx={londonX} cy={londonY} r={9} className="fill-ink stroke-on-ink" strokeWidth={4} />
+      <circle cx={lagosX} cy={lagosY} r={26} className="globe-pulse fill-live/35" />
+      <circle cx={lagosX} cy={lagosY} r={10} className="fill-live stroke-on-ink" strokeWidth={4} />
 
       {RINGS.map((ring) => (
         <path
           key={`front-${ring.angle}`}
           d={`M${C - ring.rx} ${C}A${ring.rx} ${ring.ry} 0 0 0 ${C + ring.rx} ${C}`}
           transform={`rotate(${ring.angle} ${C} ${C})`}
-          className="fill-none stroke-white/70"
+          className="fill-none stroke-on-ink/25"
           strokeWidth={2}
         />
       ))}

@@ -1,8 +1,10 @@
 /**
  * The glossary check (product spec § Words): words people see never use the banned names.
- * Runs over every message in `src/en.ts`. A key may allow a word only through `ALLOWED` below.
+ * Runs over every message (`src/en.ts` and `src/en-app.ts`). A key may allow a word only through `ALLOWED` below.
  */
-import { en } from "../src/en.ts"
+import { readdirSync, readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
+import { messages } from "../src/index.ts"
 
 const BANNED: readonly string[] = [
   "USDC",
@@ -40,10 +42,13 @@ const BANNED: readonly string[] = [
 ]
 
 /** Key → words it may use (for example tUSD8 in Add money and Send). */
-const ALLOWED: Partial<Record<keyof typeof en, readonly string[]>> = {}
+const ALLOWED: Partial<Record<keyof typeof messages, readonly string[]>> = {
+  // Add money names the token people send, as the voice rules allow there
+  "add.receive": ["tUSD8"],
+}
 
 const failures: string[] = []
-for (const [key, text] of Object.entries(en) as [keyof typeof en, string][]) {
+for (const [key, text] of Object.entries(messages) as [keyof typeof messages, string][]) {
   for (const word of BANNED) {
     if (ALLOWED[key]?.includes(word)) continue
     const pattern = new RegExp(`(^|[^\\p{L}\\p{N}])${word}($|[^\\p{L}\\p{N}])`, "iu")
@@ -51,8 +56,45 @@ for (const [key, text] of Object.entries(en) as [keyof typeof en, string][]) {
   }
 }
 
+/*
+ * Words in the web app's source that skip the messages: a text node between tags, or a label, placeholder or title
+ * written as a literal. The kit gallery (`/dev`, for the team only) is left out.
+ */
+const WEB = join(import.meta.dirname, "../../../apps/web")
+const SKIP = ["components/app/dev", "app/app/dev", "node_modules", ".next"]
+const LITERAL = [
+  />\s*([A-Za-z][A-Za-z ,.'’?!-]*[A-Za-z.?!])\s*</g,
+  /\b(?:aria-label|placeholder|title|alt)="([^"]*[A-Za-z]{2}[^"]*)"/g,
+]
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name)
+    const rel = full.slice(WEB.length + 1)
+    if (SKIP.some((s) => rel.startsWith(s))) return []
+    if (statSync(full).isDirectory()) return walk(full)
+    return name.endsWith(".tsx") ? [full] : []
+  })
+}
+let files = 0
+for (const file of [...walk(join(WEB, "app")), ...walk(join(WEB, "components"))]) {
+  files++
+  const lines = readFileSync(file, "utf8").split("\n")
+  lines.forEach((line, i) => {
+    if (line.trim().startsWith("//") || line.trim().startsWith("*")) return
+    for (const re of LITERAL) {
+      for (const m of line.matchAll(re)) {
+        failures.push(
+          `${file.slice(WEB.length + 1)}:${i + 1}: "${m[1]}" is written in the code, not in the messages`,
+        )
+      }
+    }
+  })
+}
+
 if (failures.length > 0) {
   console.error(`Glossary: ${failures.length} banned word(s)\n${failures.join("\n")}`)
   process.exit(1)
 }
-console.log(`Glossary: ${Object.keys(en).length} messages, no banned words`)
+console.log(
+  `Glossary: ${Object.keys(messages).length} messages, no banned words; ${files} web files, no words outside the messages`,
+)

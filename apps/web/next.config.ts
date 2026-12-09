@@ -5,7 +5,18 @@ const config: NextConfig = {
   // The monorepo root, so the standalone build traces workspace packages.
   outputFileTracingRoot: new URL("../../", import.meta.url).pathname,
   // Workspace packages ship TypeScript source.
-  transpilePackages: ["@uchi/config", "@uchi/i18n"],
+  transpilePackages: [
+    "@uchi/api",
+    "@uchi/chain",
+    "@uchi/config",
+    "@uchi/core",
+    "@uchi/db",
+    "@uchi/i18n",
+    "@uchi/providers",
+    "@uchi/services",
+  ],
+  // server-only libraries with their own runtime loading: required at run time, not bundled
+  serverExternalPackages: ["pg-boss", "postgres", "@simplewebauthn/server"],
   poweredByHeader: false,
   async headers() {
     return [

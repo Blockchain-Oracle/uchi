@@ -1,0 +1,37 @@
+{
+  "code": "016",
+  "content": {
+    "transactions": {
+      "status": "failed",
+      "product_name": "MTN Airtime VTU",
+      "unique_element": "08033333333",
+      "unit_price": "50",
+      "quantity": 1,
+      "service_verification": null,
+      "channel": "api",
+      "commission": 1.7500000000000002,
+      "total_amount": 48.25,
+      "discount": null,
+      "type": "Airtime Recharge",
+      "email": "blockchainoracle.dev@gmail.com",
+      "phone": "09070573940",
+      "name": null,
+      "convinience_fee": 0,
+      "amount": "50",
+      "platform": "api",
+      "method": "api",
+      "transactionId": "17968427708063551406284522",
+      "commission_details": {
+        "amount": 1.7500000000000002,
+        "rate": "3.50",
+        "rate_type": "percent",
+        "computation_type": "default"
+      }
+    }
+  },
+  "response_description": "TRANSACTION FAILED",
+  "requestId": "202612091959UOMUEINIIfUE",
+  "amount": 50,
+  "transaction_date": "2026-12-09T18:59:30.000000Z",
+  "purchased_code": ""
+}

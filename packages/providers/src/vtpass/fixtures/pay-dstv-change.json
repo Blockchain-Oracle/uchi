@@ -1,0 +1,37 @@
+{
+  "code": "000",
+  "content": {
+    "transactions": {
+      "status": "delivered",
+      "product_name": "DSTV Subscription",
+      "unique_element": "1212121212",
+      "unit_price": "1850.00",
+      "quantity": 1,
+      "service_verification": null,
+      "channel": "api",
+      "commission": 27.75,
+      "total_amount": 1822.25,
+      "discount": null,
+      "type": "TV Subscription",
+      "email": "blockchainoracle.dev@gmail.com",
+      "phone": "09070573940",
+      "name": null,
+      "convinience_fee": 0,
+      "amount": "1850.00",
+      "platform": "api",
+      "method": "api",
+      "transactionId": "17968428291248316178175559",
+      "commission_details": {
+        "amount": 27.75,
+        "rate": "1.50",
+        "rate_type": "percent",
+        "computation_type": "default"
+      }
+    }
+  },
+  "response_description": "TRANSACTION SUCCESSFUL",
+  "requestId": "202612092000UPl1x8A2KPmg",
+  "amount": 1850,
+  "transaction_date": "2026-12-09T19:00:29.000000Z",
+  "purchased_code": ""
+}

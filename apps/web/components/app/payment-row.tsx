@@ -1,0 +1,37 @@
+"use client"
+import Link from "next/link"
+import { BillerLogo, billerName } from "@/components/ui/biller"
+import { StatusPill } from "@/components/ui/status-pill"
+import { useHref } from "@/lib/app/base"
+import type { PaymentRow as Row } from "@/lib/app/client"
+import { clock, naira, usd } from "@/lib/app/format"
+
+/** A payment in a list: the biller's logo on its kind's tint, who it was for, both amounts and the state. */
+export function PaymentRow({ p }: { p: Row }) {
+  const href = useHref()
+  return (
+    <li>
+      <Link
+        href={href(`/payments/${p.id}`)}
+        className="flex items-center gap-3 rounded-lg px-4 py-3.5 transition-colors hover:bg-paper sm:gap-4 sm:px-5"
+      >
+        <BillerLogo serviceId={p.serviceId} kind={p.kind} tile size="size-11" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{billerName(p.serviceId)}</span>
+          <span className="block truncate text-body-sm text-mute">
+            <span className="digits">•••• {p.numberLast4}</span>
+            {p.verifiedName ? ` · ${p.verifiedName}` : ""} · {clock(p.createdAt)}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className="amount font-display text-[17px] font-semibold tracking-[-0.02em]">
+            {naira(p.kobo)}
+          </span>
+          <span className="amount hidden text-body-sm text-mute sm:block">{usd(p.usd)}</span>
+          <StatusPill status={p.status} className="sm:hidden" />
+        </span>
+        <StatusPill status={p.status} className="hidden w-[132px] justify-center sm:inline-flex" />
+      </Link>
+    </li>
+  )
+}

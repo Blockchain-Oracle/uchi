@@ -1,0 +1,69 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { test } from "node:test"
+import { messages } from "@uchi/i18n"
+import { CONDITIONS, can, type PayFacts } from "./graph.ts"
+
+test("every condition has its words, and its fix has a label", () => {
+  for (const [id, c] of Object.entries(CONDITIONS)) {
+    assert.ok(`condition.${id}` in messages, `no copy for condition.${id}`)
+    if (c.fix) assert.ok(`condition.${id}.fix` in messages, `no fix label for ${id}`)
+    if ("alt" in c && c.alt) assert.ok(`condition.${id}.alt` in messages, `no alt label for ${id}`)
+  }
+})
+
+test("every condition is in the capability graph", () => {
+  const yaml = readFileSync(
+    new URL("../../../context/product-fidelity/capability-graph.yaml", import.meta.url),
+    "utf8",
+  )
+  for (const id of Object.keys(CONDITIONS)) {
+    assert.ok(new RegExp(`^\\s+${id}:`, "m").test(yaml), `${id} missing from capability-graph.yaml`)
+  }
+})
+
+const member: PayFacts = {
+  actor: "member",
+  paused: false,
+  quoteExpired: false,
+  starter: "confirmed",
+  balance: 400_000n,
+  usd: 340_000n,
+  heldNow: 0n,
+  maxHeldUsd: 200_000_000n,
+  inFlight: null,
+  liveOperation: false,
+  sponsoredToday: 0,
+  sponsoredTodayAll: 0,
+  maxSponsoredPerAccount: 30,
+  maxSponsoredAll: 2_000,
+}
+
+test("pay: the first block wins, in the order a person fixes them", () => {
+  assert.deepEqual(can({ action: "pay_face_id", facts: member }), { ok: true })
+  assert.equal(can({ action: "pay_face_id", facts: { ...member, balance: 1n } }).ok, false)
+  const paused = can({ action: "pay_face_id", facts: { ...member, paused: true, balance: 1n } })
+  assert.equal(!paused.ok && paused.id, "paused")
+  const visitor = can({
+    action: "pay_face_id",
+    facts: { ...member, actor: "visitor", balance: 0n },
+  })
+  assert.deepEqual(visitor, { ok: true, note: { id: "no-account", values: {} } })
+  const tab = can({ action: "pay_face_id", facts: { ...member, liveOperation: true } })
+  assert.equal(!tab.ok && tab.id, "another-tab")
+})
+
+test("reclaim only once the deadline has passed and the money is still held", () => {
+  assert.equal(
+    can({ action: "reclaim", facts: { chainHeld: true, now: 10, deliverBy: 10 } }).ok,
+    true,
+  )
+  assert.equal(
+    can({ action: "reclaim", facts: { chainHeld: true, now: 9, deliverBy: 10 } }).ok,
+    false,
+  )
+  assert.equal(
+    can({ action: "reclaim", facts: { chainHeld: false, now: 11, deliverBy: 10 } }).ok,
+    false,
+  )
+})

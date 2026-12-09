@@ -1,0 +1,38 @@
+{
+  "code": "000",
+  "content": {
+    "transactions": {
+      "status": "delivered",
+      "product_name": "ShowMax",
+      "unique_element": "08011111111",
+      "unit_price": "3800.00",
+      "quantity": 1,
+      "service_verification": null,
+      "channel": "api",
+      "commission": 38,
+      "total_amount": 3862,
+      "discount": null,
+      "type": "TV Subscription",
+      "email": "blockchainoracle.dev@gmail.com",
+      "phone": "09070573940",
+      "name": null,
+      "convinience_fee": 100,
+      "amount": "3800.00",
+      "platform": "api",
+      "method": "api",
+      "transactionId": "17968429175534518276276602",
+      "commission_details": {
+        "amount": 38,
+        "rate": "1.00",
+        "rate_type": "percent",
+        "computation_type": "default"
+      }
+    }
+  },
+  "response_description": "TRANSACTION SUCCESSFUL",
+  "requestId": "202612092001UQzbypSrdEt8",
+  "amount": 3800,
+  "transaction_date": "2026-12-09T19:01:57.000000Z",
+  "purchased_code": "SHMVHXQ9L3RXGPU",
+  "Voucher": ["SHMVHXQ9L3RXGPU"]
+}

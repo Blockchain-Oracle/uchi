@@ -1,0 +1,240 @@
+/**
+ * The worker's 15-second sweep (acceptance/S02.md D-S02-13, D-S02-16): the chain is the truth. It follows every
+ * operation still being sent, reads every open order on chain, gives the money back the moment `deliverBy` passes,
+ * and wakes payments whose next step is due. The minute's upkeep raises alarms and, on the test network, moves
+ * settlement's surplus back to the treasury so starter grants keep coming.
+ */
+import { addresses, billEscrowAbi } from "@uchi/chain"
+import {
+  ALARM_FLOORS,
+  SETTLEMENT_KEEP_USD,
+  SPONSORSHIP_TTL_MS,
+  STARTER_USD,
+  UCHI_ADDRESSES,
+} from "@uchi/config"
+import { formatNaira, koboFromProvider } from "@uchi/core"
+import { attempt, type Db, escrowOrder, payment, starterGrant, userOp, userOpEvent } from "@uchi/db"
+import { and, eq, inArray, isNull, lt, or } from "drizzle-orm"
+import { type Address, erc20Abi, type Hex } from "viem"
+import { entryPoint07Abi } from "viem/account-abstraction"
+import { raiseAlarm, resolveAlarm } from "./alarms.ts"
+import { accountNonce, balanceOf, getUserOpReceipt, publicClient, readOrders } from "./chain.ts"
+import { enqueue, QUEUES } from "./jobs.ts"
+import { LANES, LaneBusy, laneAddress, Refused, send, stoppedLanes } from "./lanes.ts"
+import { dropStaleOperations, settleUserOp } from "./pay.ts"
+import { applyChain } from "./payments.ts"
+import { vtpass } from "./vtpass.ts"
+
+const OPEN = ["held", "sent", "taking_longer", "unresolved", "delivered", "refunding"] as const
+
+/** Operations still being sent: their outcome from the indexer's event, or the bundler's receipt. */
+async function followOperations(db: Db) {
+  const sending = await db.select().from(userOp).where(eq(userOp.status, "sending"))
+  for (const op of sending) {
+    const [event] = await db
+      .select()
+      .from(userOpEvent)
+      .where(eq(userOpEvent.userOpHash, op.hash.toLowerCase() as Hex))
+      .catch(() => [])
+    if (event) {
+      await settleUserOp(db, op.hash, { success: event.success, txHash: event.tx })
+      continue
+    }
+    const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)
+    if (r) {
+      await settleUserOp(db, op.hash, { success: r.success, txHash: r.receipt.transactionHash })
+      continue
+    }
+    // past its sponsorship and its nonce never moved: it will never be included
+    const age = Date.now() - (op.sentAt?.getTime() ?? op.createdAt.getTime())
+    if (age > SPONSORSHIP_TTL_MS + 60_000) {
+      const o = op.op as { sender: Address; nonce: Hex }
+      const nonce = await accountNonce(o.sender).catch(() => null)
+      if (nonce !== null && nonce === BigInt(o.nonce)) {
+        await settleUserOp(db, op.hash, { success: false, txHash: "" })
+      }
+    }
+  }
+}
+
+/** Every open order, read on chain; what the chain says is recorded, and the deadline gives the money back. */
+async function readOpenOrders(db: Db, now: number) {
+  const open = await db
+    .select()
+    .from(payment)
+    .where(inArray(payment.status, [...OPEN]))
+  for (let i = 0; i < open.length; i += 100) {
+    const batch = open.slice(i, i + 100)
+    const orders = await readOrders(batch.map((p) => p.orderId as Hex))
+    for (const [j, p] of batch.entries()) {
+      const o = orders[j]
+      if (!o) continue
+      if (o.status !== "held" && o.status !== "none") {
+        if (o.status !== p.chain) {
+          const [ix] = await db
+            .select()
+            .from(escrowOrder)
+            .where(eq(escrowOrder.orderId, p.orderId.toLowerCase() as Hex))
+            .catch(() => [])
+          await db.transaction((tx) =>
+            applyChain(tx, p.id, o.status, {
+              endedAt: new Date(),
+              ...(o.status === "released" && ix?.releasedTx ? { releaseTx: ix.releasedTx } : {}),
+              ...(o.status === "refunded" && ix?.refundedTx ? { refundTx: ix.refundedTx } : {}),
+              ...(o.status === "reclaimed" && ix?.reclaimedTx ? { reclaimTx: ix.reclaimedTx } : {}),
+            }),
+          )
+          if (o.status === "refunded" || o.status === "reclaimed") {
+            await enqueue(QUEUES.lateCheck, { paymentId: p.id }, { singletonKey: p.id })
+          }
+        }
+        continue
+      }
+      if (o.status === "held" && now / 1000 >= o.deliverBy)
+        await reclaim(db, p.id, p.orderId as Hex)
+    }
+  }
+}
+
+async function reclaim(db: Db, paymentId: string, orderId: Hex) {
+  try {
+    const sent = await send(
+      db,
+      "refunder",
+      {
+        to: addresses.billEscrow,
+        abi: billEscrowAbi,
+        functionName: "refundExpired",
+        args: [orderId],
+      },
+      { purpose: "reclaim", subject: paymentId },
+    )
+    if (sent.status === "mined") {
+      await db.transaction((tx) =>
+        applyChain(tx, paymentId, "reclaimed", { reclaimTx: sent.hash, endedAt: new Date() }),
+      )
+      await enqueue(QUEUES.lateCheck, { paymentId }, { singletonKey: paymentId })
+    }
+  } catch (e) {
+    if (e instanceof Refused || e instanceof LaneBusy) return // read again next sweep
+    throw e
+  }
+}
+
+/** Payments whose next step is due but have no job waiting (a restart, a lost job): wake them. */
+async function wakeDue(db: Db, now: number) {
+  const due = await db
+    .select({ id: payment.id })
+    .from(payment)
+    .leftJoin(attempt, and(eq(attempt.paymentId, payment.id), eq(attempt.live, true)))
+    .where(
+      and(
+        inArray(payment.status, ["held", "sent", "taking_longer", "delivered", "refunding"]),
+        eq(payment.chain, "held"),
+        or(
+          isNull(attempt.id),
+          isNull(attempt.nextCheckAt),
+          lt(attempt.nextCheckAt, new Date(now - 30_000)),
+        ),
+        lt(payment.updatedAt, new Date(now - 30_000)),
+      ),
+    )
+  for (const p of due) await enqueue(QUEUES.fulfil, { paymentId: p.id }, { singletonKey: p.id })
+  const grants = await db
+    .select({ id: starterGrant.id })
+    .from(starterGrant)
+    .where(
+      and(eq(starterGrant.status, "reserved"), lt(starterGrant.createdAt, new Date(now - 30_000))),
+    )
+  for (const g of grants) await enqueue(QUEUES.starter, { grantId: g.id }, { singletonKey: g.id })
+}
+
+export async function sweep(db: Db, now = Date.now()): Promise<void> {
+  await dropStaleOperations(db)
+  await followOperations(db)
+  await readOpenOrders(db, now)
+  await wakeDue(db, now)
+}
+
+/** Every minute: alarms, and the test network's money loop. */
+export async function upkeep(db: Db): Promise<void> {
+  const client = publicClient()
+  const settlement = UCHI_ADDRESSES.settlement as Address
+  const treasury = UCHI_ADDRESSES.treasury as Address
+  const [settled, pool, deposit, approval] = await Promise.all([
+    balanceOf(settlement),
+    balanceOf(treasury),
+    client.readContract({
+      address: addresses.entryPoint,
+      abi: entryPoint07Abi,
+      functionName: "balanceOf",
+      args: [addresses.paymaster],
+    }),
+    client.readContract({
+      address: addresses.tusd8,
+      abi: erc20Abi,
+      functionName: "allowance",
+      args: [settlement, addresses.billEscrow],
+    }),
+  ])
+
+  // the money loop: settlement keeps its reserve and gives the rest back to the treasury
+  if (settled > SETTLEMENT_KEEP_USD) {
+    await send(
+      db,
+      "settlement",
+      {
+        to: addresses.tusd8,
+        abi: erc20Abi,
+        functionName: "transfer",
+        args: [treasury, settled - SETTLEMENT_KEEP_USD],
+      },
+      { purpose: "refill" },
+    ).catch((e) => {
+      if (!(e instanceof LaneBusy)) throw e
+    })
+  }
+
+  const check = async (kind: string, low: boolean, message: string) => {
+    if (low) await raiseAlarm(db, kind, message)
+    else await resolveAlarm(db, kind)
+  }
+  await check(
+    "reserve-low",
+    settled < ALARM_FLOORS.reserveUsd,
+    `Refund reserve holds ${settled} base units`,
+  )
+  await check(
+    "reserve-approval-low",
+    approval < ALARM_FLOORS.reserveApprovalUsd,
+    `BillEscrow may pull ${approval} from the reserve`,
+  )
+  await check(
+    "paymaster-deposit-low",
+    deposit < ALARM_FLOORS.paymasterDepositWei,
+    `Paymaster deposit ${deposit} wei`,
+  )
+  await check(
+    "starter-pool-low",
+    pool < STARTER_USD * 3n,
+    `Treasury holds ${pool} base units: under three grants`,
+  )
+  for (const name of Object.keys(LANES) as (keyof typeof LANES)[]) {
+    const gas = await client.getBalance({ address: laneAddress(name) }).catch(() => null)
+    if (gas !== null)
+      await check(`gas-low:${name}`, gas < ALARM_FLOORS.keyGasWei, `${name} has ${gas} wei of gas`)
+  }
+  const float = await vtpass().balance()
+  const raw = (float?.body as { contents?: { balance?: string | number } } | null)?.contents
+    ?.balance
+  if (raw !== undefined) {
+    const kobo = koboFromProvider(typeof raw === "number" ? raw : raw.replace(/,/g, ""))
+    await check(
+      "vtpass-float-low",
+      kobo < ALARM_FLOORS.vtpassFloatKobo,
+      `VTpass float ${formatNaira(kobo)}`,
+    )
+  }
+  const stopped = await stoppedLanes(db)
+  await check("lanes-stopped", stopped.length > 0, `Stopped lanes: ${stopped.join(", ")}`)
+}

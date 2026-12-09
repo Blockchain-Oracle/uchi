@@ -1,0 +1,56 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import {
+  CENT,
+  ceilToCent,
+  formatNaira,
+  formatUsd,
+  koboFromProvider,
+  parseNaira,
+  parseRate,
+  rateToString,
+  USD,
+  usdForKobo,
+} from "./money.ts"
+
+test("naira to dollars rounds up to the cent, exactly", () => {
+  const rate = parseRate("1472.34")
+  // ₦500 / 1472.34 = 0.33959… → $0.34
+  assert.equal(usdForKobo(50_000n, rate), 34n * CENT)
+  // ₦1 = $0.000679… → one cent, never zero
+  assert.equal(usdForKobo(100n, rate), CENT)
+  // ₦400,000 / 1472.34 = 271.677… → $271.68
+  assert.equal(usdForKobo(40_000_000n, rate), 27_168n * CENT)
+  // exactly on a cent boundary stays put: ₦1,472.34 at 1472.34 is $1.00
+  assert.equal(usdForKobo(147_234n, rate), USD)
+  // many decimals
+  assert.equal(usdForKobo(100_000n, parseRate("1500.123456789")), 67n * CENT)
+})
+
+test("rates read and print without loss", () => {
+  assert.equal(rateToString(parseRate("1472.34")), "1472.34")
+  assert.equal(rateToString(parseRate("0.05")), "0.05")
+  assert.throws(() => parseRate("0"))
+  assert.throws(() => parseRate("-1"))
+  assert.throws(() => parseRate("1e3"))
+})
+
+test("people's amounts parse and print", () => {
+  assert.equal(parseNaira("₦1,000"), 100_000n)
+  assert.equal(parseNaira("500.5"), 50_050n)
+  assert.equal(parseNaira("abc"), null)
+  assert.equal(formatNaira(1_000_000n), "₦10,000")
+  assert.equal(formatNaira(50_050n), "₦500.50")
+  assert.equal(formatUsd(1_234_560_000n), "$1,234.56")
+  assert.equal(formatUsd(-340_000n), "−$0.34")
+  assert.equal(formatUsd(340_000n, { sign: true }), "+$0.34")
+  assert.equal(ceilToCent(340_001n), 350_000n)
+})
+
+test("provider naira amounts are exact or refused", () => {
+  assert.equal(koboFromProvider("500"), 50_000n)
+  assert.equal(koboFromProvider("1860.4700"), 186_047n)
+  assert.equal(koboFromProvider(1860.47), 186_047n)
+  assert.equal(koboFromProvider("2,700.00"), 270_000n)
+  assert.throws(() => koboFromProvider("1860.471"))
+})

@@ -1,0 +1,23 @@
+{
+  "name": "@uchi/indexer",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "ponder dev",
+    "start": "ponder start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@uchi/chain": "workspace:*",
+    "@uchi/config": "workspace:*",
+    "hono": "4.13.24",
+    "ponder": "0.18.9",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

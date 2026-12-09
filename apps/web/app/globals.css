@@ -1,88 +1,256 @@
 @import "tailwindcss";
 
-/* Tokens: design/DESIGN.md (measured live from the reference at 1440 px on 9 Dec). */
+/*
+ * Tokens: context/design/DESIGN.md (Payday Paper, fitted to Uchi). Light only: there is no dark theme on any surface.
+ * Names follow the tokens there (`colors.paper` → `--color-paper`).
+ */
 @theme {
-  --color-ink: #0a0a0a;
-  --color-slate: #5e616f;
-  --color-line: rgb(10 10 10 / 0.08);
-  --color-line-strong: rgb(10 10 10 / 0.14);
-  --color-sky: #d5edff;
-  --color-royal: #304de7;
-  --color-violet: #545fff;
-  --color-lime: #bafc5d;
-  --color-go: #1fbf5b;
-  --color-mist: #f7f7f7;
-  --color-blush: #ffdef7;
-  --color-ice: #c4e3ff;
-  --color-mint: #ddfbb1;
-  --color-lavender: #f8e8ff;
-  --color-butter: #fffbd4;
+  /* Phones and tablets under 1024 px; the ink frame and sidebar from 1024 px (DESIGN.md § Layout). */
+  --breakpoint-xs: 22.5rem;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, sans-serif;
+  --color-paper: #f2efe9;
+  --color-card: #ffffff;
+  --color-wash: #e9e4da;
+  --color-muted: #ece8e0;
+  --color-ink: #161617;
+  --color-on-ink: #f2efe9;
+  --color-body: #454340;
+  --color-mute: #66635e;
+  --color-second: #8a8784;
+  --color-rule: #ddd7cc;
+  --color-input: #d3ccbf;
+  --color-live: #ff5a1f;
+  --color-delivered: #1e7a4e;
+  --color-delivered-surface: #dbe9d4;
+  --color-refund: #2f5da8;
+  --color-refund-surface: #dce5f2;
+  --color-warning: #5a3d00;
+  --color-warning-surface: #f6e3b4;
+  --color-danger: #c2412d;
+  --color-danger-surface: #f7dcd6;
+  --color-butter: #efe0bf;
+  --color-mint: #dbe7d1;
+  --color-blush: #f2d6d8;
+  --color-sand: #e9dfcf;
+  --color-sky: #dce5f2;
+  --color-peach: #f4ddcb;
+  /* Kinds of bill wear a tint each (DESIGN.md § Colors). */
+  --color-kind-electricity: #efe0bf;
+  --color-kind-airtime: #f2d6d8;
+  --color-kind-data: #dce5f2;
+  --color-kind-tv: #e9dfcf;
+  --color-kind-exam: #dbe7d1;
+  --color-kind-abroad: #f4ddcb;
+
+  --font-sans: var(--font-funnel-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-funnel-display), var(--font-funnel-sans), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --radius-card: 24px;
-  --shadow-card: 0 1px 2px rgb(10 10 10 / 0.05), 0 10px 28px rgb(10 10 10 / 0.07);
-  --shadow-float: 0 24px 48px -12px rgb(14 18 92 / 0.45);
-  --shadow-nav: 0 1px 2px rgb(10 10 10 / 0.04), 0 8px 24px rgb(10 10 10 / 0.06);
+  /* Type roles (typography.*). */
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-page-title: 30px;
+  --text-page-title--line-height: 1.1;
+  --text-page-title--letter-spacing: -0.04em;
+  --text-page-title--font-weight: 600;
+  --text-section-title: 20px;
+  --text-section-title--line-height: 1.2;
+  --text-section-title--letter-spacing: -0.03em;
+  --text-section-title--font-weight: 600;
+  --text-money-xl: 46px;
+  --text-money-xl--line-height: 1;
+  --text-money-xl--letter-spacing: -0.05em;
+  --text-money-xl--font-weight: 600;
+  --text-money-lg: 44px;
+  --text-money-lg--line-height: 1;
+  --text-money-lg--letter-spacing: -0.055em;
+  --text-money-lg--font-weight: 600;
+  --text-display-xl: 44px;
+  --text-display-xl--line-height: 1.04;
+  --text-display-xl--letter-spacing: -0.045em;
+  --text-display-xl--font-weight: 600;
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 1.06;
+  --text-display-lg--letter-spacing: -0.04em;
+  --text-display-lg--font-weight: 600;
+  --text-label-mono: 11px;
+  --text-label-mono--line-height: 1.3;
+  --text-label-mono--letter-spacing: 0.08em;
+  --text-label-mono--font-weight: 500;
 
+  /* rounded.*: cards 28, hero cards and sheets 32, fields 16, the frame's panel 26. */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-2xl: 32px;
+  --radius-frame: 26px;
+
+  --shadow-lift: 0 18px 40px -24px rgb(22 22 23 / 0.35);
+  --shadow-dock: 0 18px 40px -18px rgb(22 22 23 / 0.6);
+  --shadow-pop: 0 24px 60px -20px rgb(22 22 23 / 0.35);
+
+  /* motion.*: one curve for everything that enters or reacts. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Width-dependent type (typography.phone → desktop). */
+@media (width >= 40rem) {
+  :root {
+    --text-money-xl: 60px;
+    --text-money-lg: 50px;
+    --text-display-lg: 48px;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --text-display-xl: 72px;
+  }
+}
+@media (width >= 48rem) and (width < 64rem) {
+  :root {
+    --text-display-xl: 60px;
+  }
+}
+
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+  * {
+    border-color: var(--color-rule);
+  }
   html {
-    background: white;
+    background: var(--color-paper);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+    overflow-x: clip;
   }
   body {
     font-size: 16px;
     line-height: 1.5;
   }
+  /* No rubber band past the page edges on desktop; touch keeps the native feel. */
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role="button"],
+  [role="radio"] {
+    touch-action: manipulation;
+  }
   ::selection {
-    background: var(--color-royal);
-    color: white;
+    background: var(--color-ink);
+    color: var(--color-on-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-royal);
-    outline-offset: 3px;
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  /* On ink the ring turns paper, or it would vanish. */
+  :is(.bg-ink) :focus-visible {
+    outline-color: var(--color-on-ink);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  /* iOS zooms into any field under 16 px; phones always get at least that, and a larger inherited size (the amount)
+     stays large. */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+  /* The phone dock floats over the page foot: a focused field never hides behind it. */
+  @media (max-width: 1023px) {
+    html {
+      scroll-padding-bottom: 7.5rem;
+    }
   }
 }
 
 @layer components {
-  /* A coin: the logo face inside a silver rim, lit from the top left. */
-  .coin {
-    animation: float 7s ease-in-out infinite;
+  /* Amounts never jump while they update. */
+  .amount {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
   }
-  .coin-face {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    padding: 7%;
-    border-radius: 9999px;
-    background: linear-gradient(150deg, #fff 0%, #e9ecf7 45%, #b9c0dc 100%);
-    box-shadow:
-      0 22px 40px -8px rgb(14 18 92 / 0.45),
-      inset 0 -5px 10px rgb(20 26 100 / 0.18),
-      inset 0 3px 4px rgb(255 255 255 / 0.9);
+  /* Tokens, meter numbers and card digits: Geist Mono, grouped in fours, never broken inside a group. */
+  .digits {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    word-spacing: 0.15em;
   }
-  .coin-face::after {
-    content: "";
-    position: absolute;
-    inset: 7%;
-    border-radius: 9999px;
-    background: radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.55), transparent 48%);
-    box-shadow: inset 0 0 0 1px rgb(14 18 92 / 0.08);
-    pointer-events: none;
+  /* Small capitals in mono: labels, eyebrows, "UCHI RECEIPT". */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.3;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
+  /* The ink panels' one warm glow (DESIGN.md § Elevation & Depth). */
+  .glow {
+    position: absolute;
+    pointer-events: none;
+    width: 18rem;
+    height: 18rem;
+    top: -6rem;
+    right: -6rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-live) 22%, transparent);
+    filter: blur(90px);
+  }
+
+  /* The landing hero's dot grid: paper dots, a few orange, fading toward the middle. */
+  .dot-grid {
+    background-image: radial-gradient(
+      circle at center,
+      color-mix(in oklab, var(--color-on-ink) 22%, transparent) 1.2px,
+      transparent 1.6px
+    );
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, transparent 25%, #000 85%);
+  }
+
+  /* The logo band: one grey for every logo and name, about 60 px a second. */
   .marquee {
     mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
   .marquee-track {
-    animation: marquee 70s linear infinite;
+    animation: marquee var(--band-duration, 90s) linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+  .band-logo {
+    filter: grayscale(1);
+    opacity: 0.6;
   }
 
   .globe-route {
@@ -95,32 +263,106 @@
     animation: pulse 2s var(--ease-out) infinite;
   }
   .delivered {
-    animation: pop-in 0.7s var(--ease-out) 0.9s both;
+    animation: pop-in 0.6s var(--ease-out) 0.9s both;
+  }
+
+  /* Phone menu: a native disclosure, so it works before any script loads. */
+  .menu > summary {
+    list-style: none;
+  }
+  .menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu[open] .menu-closed,
+  .menu:not([open]) .menu-open {
+    display: none;
   }
 }
 
-/* Entrances: rise 24 px and fade in, staggered 120 ms (design/DESIGN.md § Motion). */
+/*
+ * The sheet (DESIGN.md § Components, Review sheet): a bottom sheet on phones that rises in; from 1024 px a panel down
+ * the right side, inset 12 px, sliding in from the right. On the native <dialog>.
+ */
+@layer components {
+  dialog.sheet {
+    outline: none;
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border-radius: 32px 32px 0 0;
+    background: var(--color-card);
+    color: var(--color-ink);
+    box-shadow: 0 -12px 40px rgb(22 22 23 / 0.16);
+    overscroll-behavior: contain;
+  }
+  dialog.sheet[open] {
+    animation: sheet-rise 0.3s var(--ease-out) both;
+  }
+  dialog.sheet::backdrop {
+    background: rgb(22 22 23 / 0.4);
+    backdrop-filter: blur(3px);
+    animation: fade-in 0.25s ease both;
+  }
+  @media (width >= 64rem) {
+    dialog.sheet {
+      margin: 12px 12px 12px auto;
+      width: 448px;
+      height: calc(100dvh - 24px);
+      max-height: none;
+      border-radius: 28px;
+      box-shadow: var(--shadow-pop);
+    }
+    dialog.sheet[open] {
+      animation-name: sheet-slide;
+    }
+  }
+}
+@keyframes sheet-rise {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}
+@keyframes sheet-slide {
+  from {
+    translate: 32px 0;
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Entrance: rise 8 px and fade in, 0.8 s. */
 @utility rise {
-  animation: rise 0.9s var(--ease-out) both;
+  animation: rise 0.8s var(--ease-out) both;
+}
+/* A control that looks small but is pressed with a thumb: an invisible 44 px target centred on it. */
+@utility hit-44 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    translate: 0 24px;
+    translate: 0 8px;
   }
   to {
     opacity: 1;
     translate: 0 0;
-  }
-}
-@keyframes float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -14px;
   }
 }
 @keyframes marquee {
@@ -146,7 +388,7 @@
 @keyframes pop-in {
   from {
     opacity: 0;
-    scale: 0.85;
+    scale: 0.9;
   }
   to {
     opacity: 1;
@@ -154,14 +396,18 @@
   }
 }
 
+/* Reduced motion: every element shows its final state; loops stop. A spinner still turns: it means "working". */
 @media (prefers-reduced-motion: reduce) {
-  .rise,
-  .coin,
-  .marquee-track,
-  .globe-route,
-  .globe-pulse,
-  .status-ping,
-  .delivered {
-    animation: none;
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
   }
 }

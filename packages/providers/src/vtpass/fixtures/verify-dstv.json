@@ -1,0 +1,16 @@
+{
+  "code": "000",
+  "content": {
+    "Customer_Name": "TEST METER",
+    "Status": "ACTIVE",
+    "Due_Date": "2025-02-06T00:00:00",
+    "Customer_Number": "8061522780",
+    "Customer_Type": "DSTV",
+    "commission_details": {
+      "amount": null,
+      "rate": "1.50",
+      "rate_type": "percent",
+      "computation_type": "default"
+    }
+  }
+}

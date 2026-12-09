@@ -1,0 +1,37 @@
+import { formatNaira, formatUsd } from "@uchi/core"
+
+/** Dollars from base units ("$0.34"); a dash when unknown. */
+export const usd = (units: string | bigint | null | undefined) =>
+  units === null || units === undefined ? "—" : formatUsd(BigInt(units))
+
+/** Naira from kobo ("₦10,000"). */
+export const naira = (kobo: string | bigint) => formatNaira(BigInt(kobo))
+
+/** A time in the payer's own clock, 24-hour ("14:32"). */
+export const clock = (at: string | number | Date) =>
+  new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }).format(
+    new Date(at),
+  )
+
+/** A date and time ("9 Dec 2026, 14:32"). */
+export const dateTime = (at: string | number | Date) =>
+  new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(at))
+
+/** "2:05" left until a time; "0:00" once it has passed. */
+export function countdown(untilMs: number, now = Date.now()): string {
+  const s = Math.max(0, Math.ceil((untilMs - now) / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+}
+
+/** Digits in groups of four, as tokens and meter numbers are read out. */
+export const fours = (digits: string) => digits.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ")
+
+/** "0x1234…abcd". */
+export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`

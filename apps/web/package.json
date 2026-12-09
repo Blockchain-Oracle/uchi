@@ -11,14 +11,27 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "14.0.0",
+    "@tanstack/react-query": "5.108.6",
+    "@uchi/api": "workspace:*",
+    "@uchi/chain": "workspace:*",
     "@uchi/config": "workspace:*",
+    "@uchi/core": "workspace:*",
+    "@uchi/db": "workspace:*",
     "@uchi/i18n": "workspace:*",
+    "@uchi/services": "workspace:*",
     "d3-geo": "3.1.1",
+    "drizzle-orm": "0.45.4",
+    "lucide-react": "1.89.0",
     "next": "catalog:",
+    "postgres": "3.4.10",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "server-only": "0.0.1",
     "topojson-client": "3.1.0",
-    "world-atlas": "2.0.2"
+    "viem": "catalog:",
+    "world-atlas": "2.0.2",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",

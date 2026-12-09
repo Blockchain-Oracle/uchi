@@ -1,0 +1,49 @@
+/**
+ * Amounts the app and the worker go by. Dollars in tUSD8 base units (6 decimals), naira in kobo, gas in wei.
+ * The contracts' own limits are in `contracts.ts`.
+ */
+
+const USD = 1_000_000n
+const CENTS = USD / 100n
+const NAIRA = 100n
+
+/**
+ * Test dollars each new account gets from the treasury, once. $0.40 until QDay's test dollars arrive (then $2.00):
+ * the pool held about $0.45 on 9 Dec (acceptance/S02.md D-S02-5).
+ */
+export const STARTER_USD = 40n * CENTS
+
+/** "Try a test meter" pays this much, or the DisCo's minimum when that is higher, and only if it fits one grant. */
+export const TEST_METER_KOBO = 500n * NAIRA
+/** The first amount offered for airtime. */
+export const AIRTIME_DEFAULT_KOBO = 100n * NAIRA
+/** Amount presets on Pay (naira). */
+export const NAIRA_PRESETS_KOBO = [
+  2_000n * NAIRA,
+  5_000n * NAIRA,
+  10_000n * NAIRA,
+  20_000n * NAIRA,
+] as const
+/** WAEC: PINs per payment. */
+export const WAEC_MAX_PINS = 10
+
+/** Sponsored operations: the most one account may send in a UTC day, and the most for everyone. */
+export const SPONSORED_OPS_PER_ACCOUNT_PER_DAY = 30
+export const SPONSORED_OPS_PER_DAY = 2_000
+
+/** On the test network, settlement keeps this much and gives the rest back to the treasury (the money loop). */
+export const SETTLEMENT_KEEP_USD = 1n * USD
+
+/** Alarm floors: below these the operator is told (acceptance/S02.md D-S02-21). */
+export const ALARM_FLOORS = {
+  /** The refund reserve's own balance (it pays refunds after delivery). */
+  reserveUsd: 1n * USD,
+  /** What the reserve still lets BillEscrow pull. */
+  reserveApprovalUsd: 100n * USD,
+  /** The paymaster's deposit at the EntryPoint. */
+  paymasterDepositWei: 10_000_000_000_000_000n,
+  /** Gas on each worker and web key that sends transactions. */
+  keyGasWei: 20_000_000_000_000_000n,
+  /** Our float at VTpass. */
+  vtpassFloatKobo: 50_000n * NAIRA,
+} as const

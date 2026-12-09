@@ -1,0 +1,25 @@
+{
+  "name": "@uchi/chain",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "abis": "node scripts/abis.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'src/**/*.test.ts'",
+    "check:live": "node scripts/check-live.ts"
+  },
+  "dependencies": {
+    "@uchi/config": "workspace:*",
+    "ox": "0.14.67",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

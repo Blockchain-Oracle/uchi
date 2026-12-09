@@ -1,38 +1,38 @@
 import Image from "next/image"
+import { plainField } from "@/lib/biller-logos"
 
-/** A biller's real logo as a floating coin with a silver rim. Decoration only: hidden from readers. */
-export function Coin({
+/**
+ * A biller's logo in a circle. Wordmarks drawn on a plain field sit whole inside the circle on that
+ * field (a square inscribed in a circle is about 71% of its width); full-colour tiles fill it.
+ */
+export function LogoDisc({
   src,
-  tilt,
-  delay,
-  className,
+  className = "",
+  eager = false,
 }: {
   src: string
-  tilt: number
-  delay: number
-  className: string
+  className?: string
+  eager?: boolean
 }) {
+  const field = plainField(src)
   return (
-    <div
-      aria-hidden
-      className={`coin absolute ${className}`}
-      style={{ animationDelay: `${delay}ms` }}
+    <span
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white ${className}`}
+      style={field ? { backgroundColor: field } : undefined}
     >
-      <div className="coin-face" style={{ rotate: `${tilt}deg` }}>
-        <Image
-          src={src}
-          alt=""
-          width={128}
-          height={128}
-          loading="eager"
-          className="size-full rounded-full object-cover"
-        />
-      </div>
-    </div>
+      <Image
+        src={src}
+        alt=""
+        width={128}
+        height={128}
+        loading={eager ? "eager" : "lazy"}
+        className={field ? "size-[74%] object-contain" : "size-full object-cover"}
+      />
+    </span>
   )
 }
 
-/** Logos small and round, overlapping, with a white ring between them. */
+/** Logos small and round in a row: overlapping like coins (the headline glyph) or spaced so every wordmark reads whole (the cards). */
 export function LogoStack({
   logos,
   more,
@@ -50,19 +50,16 @@ export function LogoStack({
   return (
     <span className="flex items-center">
       {logos.map((src, i) => (
-        <Image
+        <LogoDisc
           key={src}
           src={src}
-          alt=""
-          width={128}
-          height={128}
-          loading={eager ? "eager" : "lazy"}
-          className={`${size} ${i > 0 ? overlap : ""} rounded-full bg-white object-cover ring-[3px] ring-white`}
+          eager={eager}
+          className={`${size} ${i > 0 ? overlap : ""} ring-[3px] ring-white`}
         />
       ))}
       {more ? (
         <span
-          className={`${size} ${overlap} grid place-items-center rounded-full bg-white text-[14px] font-semibold text-ink ring-[3px] ring-white`}
+          className={`${size} ${overlap} grid place-items-center rounded-full bg-white text-[14px] font-semibold text-ink tabular-nums ring-[3px] ring-white`}
         >
           {more}
         </span>

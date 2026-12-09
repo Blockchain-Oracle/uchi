@@ -1,0 +1,37 @@
+{
+  "code": "000",
+  "content": {
+    "transactions": {
+      "status": "delivered",
+      "product_name": "Airtel Airtime VTU",
+      "unique_element": "08011111111",
+      "unit_price": "50",
+      "quantity": 1,
+      "service_verification": null,
+      "channel": "api",
+      "commission": 1.5,
+      "total_amount": 48.5,
+      "discount": null,
+      "type": "Airtime Recharge",
+      "email": "blockchainoracle.dev@gmail.com",
+      "phone": "09070573940",
+      "name": null,
+      "convinience_fee": 0,
+      "amount": "50",
+      "platform": "api",
+      "method": "api",
+      "transactionId": "17968427798928430249692892",
+      "commission_details": {
+        "amount": 1.5,
+        "rate": "3.00",
+        "rate_type": "percent",
+        "computation_type": "default"
+      }
+    }
+  },
+  "response_description": "TRANSACTION SUCCESSFUL",
+  "requestId": "202612091959U5WvRsQWHZGg",
+  "amount": 50,
+  "transaction_date": "2026-12-09T18:59:39.000000Z",
+  "purchased_code": ""
+}

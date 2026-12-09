@@ -1,13 +1,22 @@
 import { t } from "@uchi/i18n"
 import type { Metadata, Viewport } from "next"
-import { Geist_Mono, Inter, Inter_Tight } from "next/font/google"
+import { Funnel_Display, Funnel_Sans, Geist_Mono } from "next/font/google"
 import type { ReactNode } from "react"
 import "./globals.css"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" })
-const interTight = Inter_Tight({
+/**
+ * Type (DESIGN.md § Typography): Funnel Sans for everything you read and tap, Funnel Display for headings and money,
+ * Geist Mono for labels, ids, times, tokens and card digits.
+ */
+const funnelSans = Funnel_Sans({
   subsets: ["latin"],
-  variable: "--font-inter-tight",
+  variable: "--font-funnel-sans",
+  display: "swap",
+})
+const funnelDisplay = Funnel_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-funnel-display",
   display: "swap",
 })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" })
@@ -17,13 +26,21 @@ export const metadata: Metadata = {
   description: t("holding.site.body"),
 }
 
+/** Light only: the browser's bars take the paper colour. */
 export const viewport: Viewport = {
-  themeColor: "#d5edff",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  colorScheme: "light",
+  themeColor: "#f2efe9",
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${interTight.variable} ${geistMono.variable}`}>
+    <html
+      lang="en"
+      className={`${funnelSans.variable} ${funnelDisplay.variable} ${geistMono.variable} antialiased`}
+    >
       <body className="font-sans">{children}</body>
     </html>
   )

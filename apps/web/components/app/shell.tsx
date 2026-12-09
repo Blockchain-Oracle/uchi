@@ -1,0 +1,616 @@
+"use client"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { AEVUM_EXPLORER_URL } from "@uchi/config"
+import { t } from "@uchi/i18n"
+import {
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  ChevronsUpDown,
+  CreditCard,
+  History,
+  House,
+  LogIn,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Repeat,
+  Settings,
+  WifiOff,
+  X,
+  Zap,
+} from "lucide-react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import { type ReactNode, useEffect, useRef, useState } from "react"
+import { Wordmark } from "@/components/uchi-mark"
+import { CopyButton } from "@/components/ui/copy"
+import { TestNetworkChip } from "@/components/ui/qday"
+import { useBase, useHref } from "@/lib/app/base"
+import { api, keys } from "@/lib/app/client"
+import { cn } from "@/lib/app/cn"
+import { shortAddress, usd } from "@/lib/app/format"
+import { CardFace } from "./card-teaser"
+import { Identicon } from "./identicon"
+import { useMe } from "./providers"
+
+/**
+ * The app frame (DESIGN.md § Components): from 1024 px an ink frame holding the ink sidebar (the account on top, the
+ * places, Get started or the card, Settings, the wordmark) and the page on a paper panel; under it a top bar and the
+ * ink dock. The sidebar collapses to icons with `[` and remembers it.
+ */
+
+type Item = { path: string; label: string; Icon: typeof House; soon?: boolean }
+
+const ITEMS: Item[] = [
+  { path: "/", label: "app.nav.home", Icon: House },
+  { path: "/pay", label: "app.nav.pay", Icon: Zap },
+  { path: "/bills", label: "app.nav.bills", Icon: Bookmark },
+  { path: "/card", label: "app.nav.card", Icon: CreditCard, soon: true },
+  { path: "/activity", label: "app.nav.activity", Icon: History },
+  { path: "/autopay", label: "app.nav.autopay", Icon: Repeat, soon: true },
+]
+const SETTINGS: Item = { path: "/settings", label: "app.nav.settings", Icon: Settings, soon: true }
+/** The phone dock: the five places people come back to. */
+const DOCK = ["/", "/bills", "/pay", "/card", "/activity"]
+
+const COLLAPSED_KEY = "uchi.sidebar.collapsed"
+const GET_STARTED_KEY = "uchi.get-started.hidden"
+
+function usePath() {
+  const base = useBase()
+  const pathname = usePathname() ?? "/"
+  return base && pathname.startsWith(base) ? pathname.slice(base.length) || "/" : pathname
+}
+
+function useCurrent() {
+  const path = usePath()
+  return (item: string) =>
+    item === "/" ? path === "/" : path === item || path.startsWith(`${item}/`)
+}
+
+/** A payment and a bill being filled in own the whole page on a phone: no dock under them. */
+function isFocused(path: string) {
+  return path.startsWith("/payments/") || /^\/pay\/[^/]+/.test(path)
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false)
+  const path = usePath()
+  useEffect(() => {
+    setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1")
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)))
+        return
+      setCollapsed((c) => {
+        localStorage.setItem(COLLAPSED_KEY, c ? "0" : "1")
+        return !c
+      })
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+  const toggle = () =>
+    setCollapsed((c) => {
+      localStorage.setItem(COLLAPSED_KEY, c ? "0" : "1")
+      return !c
+    })
+  const focused = isFocused(path)
+
+  return (
+    <div className="min-h-dvh text-ink lg:flex lg:bg-ink lg:p-2.5">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-on-ink"
+      >
+        {t("app.skip")}
+      </a>
+      <Sidebar collapsed={collapsed} onToggle={toggle} />
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col bg-paper lg:min-h-[calc(100dvh-1.25rem)] lg:rounded-frame">
+        <TopBar />
+        <main
+          id="main"
+          tabIndex={-1}
+          className={cn(
+            "mx-auto w-full max-w-6xl flex-1 px-4 pt-3 outline-none sm:px-6 lg:px-10 lg:pt-8",
+            focused ? "pb-10" : "pb-32 lg:pb-12",
+            "[:where(&>:not([data-wide]))]:mx-auto [:where(&>:not([data-wide]))]:max-w-2xl",
+          )}
+        >
+          {children}
+        </main>
+      </div>
+      {focused ? null : <Dock />}
+      <Offline />
+    </div>
+  )
+}
+
+// ── Desktop sidebar ─────────────────────────────────────────────────────────────────────────────
+
+function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const href = useHref()
+  const current = useCurrent()
+  return (
+    <aside
+      className={cn(
+        "sticky top-2.5 hidden h-[calc(100dvh-1.25rem)] shrink-0 flex-col gap-3 py-1 text-on-ink transition-[width] duration-300 ease-(--ease-out) lg:flex",
+        collapsed ? "w-[76px] items-center pr-2.5 pl-1" : "w-[260px] pr-3 pl-1",
+      )}
+    >
+      <AccountCard collapsed={collapsed} />
+      <nav
+        aria-label={t("app.nav.label")}
+        className="flex min-h-0 w-full flex-1 flex-col gap-0.5 overflow-y-auto pt-2"
+      >
+        {ITEMS.map((item) => (
+          <RailLink
+            key={item.path}
+            item={item}
+            href={href(item.path)}
+            on={current(item.path)}
+            collapsed={collapsed}
+          />
+        ))}
+      </nav>
+      {collapsed ? null : <SidebarCard />}
+      <div className="w-full space-y-0.5">
+        <RailLink
+          item={SETTINGS}
+          href={href(SETTINGS.path)}
+          on={current(SETTINGS.path)}
+          collapsed={collapsed}
+        />
+        <div className={cn("flex items-center gap-2 pt-2", collapsed ? "flex-col px-0" : "px-3")}>
+          {collapsed ? null : (
+            <Link
+              href={href("/")}
+              aria-label={t("brand.home")}
+              className="mr-auto opacity-90 transition-opacity hover:opacity-100"
+            >
+              <Wordmark className="text-[20px]" />
+            </Link>
+          )}
+          {collapsed ? null : <TestNetworkChip />}
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={collapsed ? t("app.nav.expand") : t("app.nav.collapse")}
+            aria-keyshortcuts="["
+            title={`${collapsed ? t("app.nav.expand") : t("app.nav.collapse")} ([)`}
+            className="grid size-8 place-items-center rounded-full text-on-ink/70 transition-colors hover:bg-white/10 hover:text-on-ink"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-4" aria-hidden />
+            ) : (
+              <PanelLeftClose className="size-4" aria-hidden />
+            )}
+          </button>
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+function RailLink({
+  item,
+  href,
+  on,
+  collapsed,
+}: {
+  item: Item
+  href: string
+  on: boolean
+  collapsed: boolean
+}) {
+  const label = t(item.label as never)
+  return (
+    <Link
+      href={href}
+      aria-current={on ? "page" : undefined}
+      title={collapsed ? label : undefined}
+      className={cn(
+        "relative flex h-10 shrink-0 items-center gap-3 rounded-[14px] text-[15px] transition-colors",
+        collapsed ? "w-11 justify-center self-center" : "px-3",
+        on
+          ? "bg-white/10 font-semibold text-on-ink"
+          : "font-medium text-on-ink/65 hover:bg-white/5 hover:text-on-ink",
+      )}
+    >
+      <item.Icon className="size-[18px] shrink-0" aria-hidden />
+      <span className={cn(collapsed && "sr-only")}>{label}</span>
+      {item.soon && !collapsed ? (
+        <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-on-ink/60 uppercase">
+          {t("app.nav.soon")}
+        </span>
+      ) : null}
+    </Link>
+  )
+}
+
+/** The top of the sidebar: who you are, what you hold, and the account menu (visitors: Sign in). */
+function AccountCard({ collapsed }: { collapsed: boolean }) {
+  const href = useHref()
+  const me = useMe().data
+  if (!me?.signedIn) {
+    return (
+      <Link
+        href={href("/sign-in")}
+        title={collapsed ? t("app.account.signIn") : undefined}
+        className={cn(
+          "flex items-center gap-3 rounded-2xl bg-white/[0.06] transition-colors hover:bg-white/10",
+          collapsed ? "size-12 justify-center" : "w-full p-3",
+        )}
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10">
+          <LogIn className="size-[18px]" aria-hidden />
+        </span>
+        <span className={cn("min-w-0 flex-1", collapsed && "sr-only")}>
+          <span className="block font-semibold">{t("app.account.signIn")}</span>
+          <span className="block truncate text-sm text-on-ink/60">
+            {t("app.account.visitorLine")}
+          </span>
+        </span>
+      </Link>
+    )
+  }
+  const held = me.heldUsd !== "0" ? me.heldUsd : null
+  return (
+    <AccountMenu align="start" className="w-full">
+      <span
+        className={cn(
+          "flex items-center gap-3 rounded-2xl bg-white/[0.06] text-left transition-colors hover:bg-white/10",
+          collapsed ? "size-12 justify-center" : "w-full p-3",
+        )}
+      >
+        <Identicon address={me.address} className="size-10 shrink-0" />
+        <span className={cn("min-w-0 flex-1", collapsed && "sr-only")}>
+          <span className="block truncate font-semibold">{shortAddress(me.address)}</span>
+          <span className="amount block truncate text-sm text-on-ink/65">
+            {usd(me.balance ?? me.lastBalance)}
+            {held ? ` · ${t("app.balance.held", { amount: usd(held) })}` : ""}
+          </span>
+        </span>
+        {collapsed ? null : <ChevronsUpDown className="size-4 opacity-60" aria-hidden />}
+      </span>
+    </AccountMenu>
+  )
+}
+
+/** Above Settings: "Get started" until it's done or hidden, then the card. */
+function SidebarCard() {
+  const href = useHref()
+  const path = usePath()
+  const me = useMe().data
+  const member = me?.signedIn === true
+  const payments = useQuery({ queryKey: keys.payments, queryFn: api.payments, enabled: member })
+  const saved = useQuery({ queryKey: keys.savedBills, queryFn: api.savedBills, enabled: member })
+  const [hidden, setHidden] = useState(true)
+  useEffect(() => setHidden(localStorage.getItem(GET_STARTED_KEY) === "1"), [])
+
+  const steps = [
+    {
+      label: t("home.checklist.pay"),
+      done: (payments.data?.payments.length ?? 0) > 0,
+      href: href("/pay"),
+    },
+    {
+      label: t("home.checklist.save"),
+      done: (saved.data?.bills.length ?? 0) > 0,
+      href: href("/bills"),
+    },
+  ]
+  const doneCount = steps.filter((s) => s.done).length
+  // Home, sign-in and the card's own page already show the card large: one face per screen
+  const showsCard = path === "/" || path === "/card" || path === "/sign-in"
+  if (!member || hidden || doneCount === steps.length)
+    return showsCard ? null : <SidebarCardTeaser />
+  return (
+    <section className="w-full rounded-2xl bg-white/[0.06] p-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold">{t("home.checklist.title")}</p>
+        <span className="flex items-center gap-1">
+          <span className="font-mono text-[11px] text-on-ink/60">
+            {doneCount}/{steps.length}
+          </span>
+          <button
+            type="button"
+            aria-label={t("app.checklist.hide")}
+            onClick={() => {
+              localStorage.setItem(GET_STARTED_KEY, "1")
+              setHidden(true)
+            }}
+            className="hit-44 grid size-6 place-items-center rounded-full text-on-ink/60 hover:bg-white/10"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </span>
+      </div>
+      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/10">
+        <div
+          className="h-full rounded-full bg-live transition-[width] duration-500"
+          style={{ width: `${(doneCount / steps.length) * 100}%` }}
+        />
+      </div>
+      <ul className="mt-3 space-y-2">
+        {steps.map((step) => {
+          const body = (
+            <span
+              className={cn(
+                "flex items-center gap-2.5 text-sm",
+                step.done ? "text-on-ink/45 line-through" : "font-medium",
+              )}
+            >
+              <span
+                className={cn(
+                  "grid size-4 shrink-0 place-items-center rounded-full",
+                  step.done ? "bg-live" : "ring-1 ring-white/30",
+                )}
+              >
+                {step.done ? <Check className="size-3 text-white" aria-hidden /> : null}
+              </span>
+              {step.label}
+            </span>
+          )
+          return (
+            <li key={step.label}>
+              {step.done ? (
+                body
+              ) : (
+                <Link href={step.href} className="hover:underline">
+                  {body}
+                </Link>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** The card, waiting for S03: its face small and one line, opening the Card page. */
+function SidebarCardTeaser() {
+  const href = useHref()
+  return (
+    <Link
+      href={href("/card")}
+      className="group block w-full rounded-2xl bg-white/[0.06] p-4 transition-colors hover:bg-white/10"
+    >
+      <span className="flex items-center justify-between">
+        <span className="text-sm font-semibold">{t("home.card.title")}</span>
+        <ArrowUpRight
+          className="size-4 shrink-0 text-on-ink/50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          aria-hidden
+        />
+      </span>
+      <CardFace className="mt-3 ring-1 ring-white/10" />
+      <span className="mt-2.5 block text-xs text-on-ink/55">{t("home.card.body")}</span>
+    </Link>
+  )
+}
+
+// ── Phone top bar and dock ──────────────────────────────────────────────────────────────────────
+
+function TopBar() {
+  const href = useHref()
+  const path = usePath()
+  const me = useMe().data
+  const held = me?.signedIn && me.heldUsd !== "0" ? me.heldUsd : null
+  return (
+    <header className="sticky top-0 z-30 flex items-center gap-2 bg-paper/85 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2 backdrop-blur-md sm:px-6 lg:hidden">
+      <Link href={href("/")} aria-label={t("brand.home")} className="hit-44">
+        <Wordmark />
+      </Link>
+      <TestNetworkChip className="ml-1" />
+      <div className="ml-auto flex items-center gap-3">
+        {me?.signedIn ? (
+          <div className="text-right leading-tight">
+            <p className="amount font-display text-[16px] font-semibold tracking-[-0.02em]">
+              {usd(me.balance ?? me.lastBalance)}
+            </p>
+            {held ? (
+              <p className="amount text-[12px] text-mute">
+                {t("app.balance.held", { amount: usd(held) })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {me?.signedIn ? (
+          <AccountMenu align="end">
+            <span className="block rounded-full ring-1 ring-rule">
+              <Identicon address={me.address} className="size-9" />
+            </span>
+          </AccountMenu>
+        ) : path === "/sign-in" ? null : (
+          <Link
+            href={href("/sign-in")}
+            className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-on-ink"
+          >
+            {t("app.account.signIn")}
+          </Link>
+        )}
+      </div>
+    </header>
+  )
+}
+
+function Dock() {
+  const href = useHref()
+  const current = useCurrent()
+  return (
+    <nav
+      aria-label={t("app.nav.label")}
+      className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+    >
+      <ul className="flex h-[62px] items-center gap-0.5 rounded-full bg-ink px-2 text-on-ink shadow-dock xs:gap-1">
+        {DOCK.map((path) => {
+          const item = ITEMS.find((i) => i.path === path) as Item
+          const on = current(path)
+          const label = t(item.label as never)
+          return (
+            <li key={path}>
+              <Link
+                href={href(path)}
+                aria-label={label}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "flex h-12 min-w-12 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-200 xs:min-w-14",
+                  on ? "bg-on-ink text-ink" : "text-on-ink/65 hover:text-on-ink",
+                )}
+              >
+                <item.Icon className="size-5" aria-hidden />
+                {on ? <span className="max-xs:hidden">{label}</span> : null}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+// ── The account menu ────────────────────────────────────────────────────────────────────────────
+
+function AccountMenu({
+  children,
+  align,
+  className,
+}: {
+  children: ReactNode
+  align: "start" | "end"
+  className?: string
+}) {
+  const href = useHref()
+  const router = useRouter()
+  const qc = useQueryClient()
+  const me = useMe().data
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    document.addEventListener("mousedown", away)
+    document.addEventListener("keydown", esc)
+    return () => {
+      document.removeEventListener("mousedown", away)
+      document.removeEventListener("keydown", esc)
+    }
+  }, [open])
+  if (!me?.signedIn) return null
+
+  const row =
+    "flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink transition-colors hover:bg-paper"
+  return (
+    <div ref={box} className={cn("relative", className)}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={t("app.account.menu")}
+        onClick={() => setOpen((o) => !o)}
+        className="block w-full rounded-2xl"
+      >
+        {children}
+      </button>
+      {open ? (
+        <div
+          role="menu"
+          className={cn(
+            "absolute top-[calc(100%+8px)] z-50 w-[288px] rounded-2xl border border-rule bg-card p-1.5 text-ink shadow-pop",
+            align === "start" ? "left-0" : "right-0",
+          )}
+        >
+          <div className="flex items-center gap-3 p-2.5">
+            <Identicon address={me.address} className="size-11" />
+            <div className="min-w-0">
+              <p className="font-semibold">{t("app.account.name")}</p>
+              <p className="digits text-[13px] text-mute">{shortAddress(me.address)}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 px-2.5 pb-2.5">
+            <CopyButton
+              text={me.address}
+              label={t("app.account.copy")}
+              done={t("app.account.copied")}
+            />
+            <a
+              href={`${AEVUM_EXPLORER_URL}/address/${me.address}`}
+              target="_blank"
+              rel="noreferrer"
+              className="hit-44 inline-flex h-9 items-center gap-1.5 rounded-full border border-rule px-3.5 text-[14px] font-semibold hover:bg-paper"
+            >
+              {t("app.account.explorer")}
+              <ArrowUpRight className="size-3.5" aria-hidden />
+              <span className="sr-only">{t("app.newTab")}</span>
+            </a>
+          </div>
+          <div className="mx-2 my-1 h-px bg-rule" />
+          {/* phones: the dock holds five places; Autopay is reached from here (lg has the sidebar) */}
+          <Link
+            role="menuitem"
+            href={href("/autopay")}
+            onClick={() => setOpen(false)}
+            className={cn(row, "lg:hidden")}
+          >
+            <Repeat className="size-4" aria-hidden />
+            {t("app.nav.autopay")}
+          </Link>
+          <Link
+            role="menuitem"
+            href={href("/settings")}
+            onClick={() => setOpen(false)}
+            className={row}
+          >
+            <Settings className="size-4" aria-hidden />
+            {t("app.nav.settings")}
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={async () => {
+              await api.signOut().catch(() => undefined)
+              qc.setQueryData(keys.me, { signedIn: false })
+              qc.removeQueries({ queryKey: keys.payments })
+              setOpen(false)
+              router.push(href("/"))
+            }}
+            className={row}
+          >
+            <LogOut className="size-4" aria-hidden />
+            {t("app.account.signOut")}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function Offline() {
+  const [offline, setOffline] = useState(false)
+  useEffect(() => {
+    const set = () => setOffline(!navigator.onLine)
+    set()
+    window.addEventListener("online", set)
+    window.addEventListener("offline", set)
+    return () => {
+      window.removeEventListener("online", set)
+      window.removeEventListener("offline", set)
+    }
+  }, [])
+  if (!offline) return null
+  return (
+    <div
+      role="status"
+      className="fixed inset-x-4 top-3 z-50 mx-auto flex max-w-md items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[14px] text-on-ink shadow-dock"
+    >
+      <WifiOff className="size-4 shrink-0" aria-hidden />
+      {t("app.offline")}
+    </div>
+  )
+}

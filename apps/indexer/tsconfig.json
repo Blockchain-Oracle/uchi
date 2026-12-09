@@ -1,0 +1,8 @@
+{
+  "extends": "../../packages/config/tsconfig/package.json",
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "ESNext"
+  },
+  "include": ["ponder-env.d.ts", "ponder.config.ts", "ponder.schema.ts", "src/**/*.ts"]
+}

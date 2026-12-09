@@ -22,3 +22,14 @@ export const PROVIDERS_ON = {
   fonbnk: false,
   reloadly: false,
 } as const
+
+/** How long each VTpass call may take. A pay that takes longer is asked about later, never sent again. */
+export const VTPASS_TIMEOUT_MS = {
+  read: 10_000,
+  verify: 12_000,
+  pay: 45_000,
+  requery: 15_000,
+} as const
+/** Paycrest's public rate: what the top provider pays in naira for one dollar (USDC), for a 10-dollar order. */
+export const PAYCREST_RATE_URL = "https://api.paycrest.io/v1/rates/USDC/10/NGN"
+export const PAYCREST_TIMEOUT_MS = 8_000

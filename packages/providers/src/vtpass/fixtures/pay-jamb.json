@@ -1,0 +1,38 @@
+{
+  "code": "000",
+  "content": {
+    "transactions": {
+      "status": "delivered",
+      "product_name": "JAMB PIN VENDING (UTME & Direct Entry)",
+      "unique_element": "0123456789",
+      "unit_price": "6200.00",
+      "quantity": 1,
+      "service_verification": null,
+      "channel": "api",
+      "commission": "100.00",
+      "total_amount": 6100,
+      "discount": null,
+      "type": "Education",
+      "email": "blockchainoracle.dev@gmail.com",
+      "phone": "09070573940",
+      "name": null,
+      "convinience_fee": 0,
+      "amount": "6200.00",
+      "platform": "api",
+      "method": "api",
+      "transactionId": "17968428446189663947521639",
+      "commission_details": {
+        "amount": "100.00",
+        "rate": "100.00",
+        "rate_type": "flat",
+        "computation_type": "default"
+      }
+    }
+  },
+  "response_description": "TRANSACTION SUCCESSFUL",
+  "requestId": "202612092000UU1AFnMEv0KQ",
+  "amount": 6200,
+  "transaction_date": "2026-12-09T19:00:44.000000Z",
+  "purchased_code": "Pin : 3678251321392432",
+  "Pin": "Pin : 3678251321392432"
+}

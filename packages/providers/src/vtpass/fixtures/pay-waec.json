@@ -1,0 +1,51 @@
+{
+  "code": "000",
+  "content": {
+    "transactions": {
+      "status": "delivered",
+      "product_name": "WAEC Result Checker PIN",
+      "unique_element": "08011111111",
+      "unit_price": "900",
+      "quantity": 2,
+      "service_verification": null,
+      "channel": "api",
+      "commission": "100.00",
+      "total_amount": 1700,
+      "discount": null,
+      "type": "Education",
+      "email": "blockchainoracle.dev@gmail.com",
+      "phone": "09070573940",
+      "name": null,
+      "convinience_fee": 0,
+      "amount": 1800,
+      "platform": "api",
+      "method": "api",
+      "transactionId": "17968428176083166981500044",
+      "commission_details": {
+        "amount": "100.00",
+        "rate": "100.00",
+        "rate_type": "flat",
+        "computation_type": "default"
+      }
+    }
+  },
+  "response_description": "TRANSACTION SUCCESSFUL",
+  "requestId": "202612092000Ubqvc7I7de0x",
+  "amount": 1800,
+  "transaction_date": "2026-12-09T19:00:17.000000Z",
+  "purchased_code": "Serial No:WRN182135587, pin: 373820665258||Serial No:WRN182135588, pin: 373827897584||Serial No:WRN182135589, pin: 373833873043",
+  "cards": [
+    {
+      "Serial": "WRN182135587",
+      "Pin": "373820665258"
+    },
+    {
+      "Serial": "WRN182135588",
+      "Pin": "373827897584"
+    },
+    {
+      "Serial": "WRN182135589",
+      "Pin": "373833873043"
+    }
+  ]
+}

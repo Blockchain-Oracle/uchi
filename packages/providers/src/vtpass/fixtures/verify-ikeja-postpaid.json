@@ -1,0 +1,22 @@
+{
+  "code": "000",
+  "content": {
+    "Customer_Name": "NP NGEMA",
+    "Account_Number": "207309128307",
+    "Address": "6 ABIODUN ODESEYE Shomolu BU",
+    "Minimum_Amount": 500,
+    "Min_Purchase_Amount": 500,
+    "Outstanding_Amount": 2000,
+    "Customer_Arrears": 2000,
+    "Customer_Account_Type": "NMD",
+    "Can_Vend": "yes",
+    "Meter_Type": "POSTPAID",
+    "WrongBillersCode": false,
+    "commission_details": {
+      "amount": null,
+      "rate": "1.50",
+      "rate_type": "percent",
+      "computation_type": "default"
+    }
+  }
+}

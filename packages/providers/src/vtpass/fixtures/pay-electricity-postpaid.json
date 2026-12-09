@@ -1,0 +1,42 @@
+{
+  "code": "000",
+  "content": {
+    "transactions": {
+      "status": "delivered",
+      "product_name": "Aba Electric Payment - ABEDC",
+      "unique_element": "1010101010101",
+      "unit_price": "500",
+      "quantity": 1,
+      "service_verification": null,
+      "channel": "api",
+      "commission": 5,
+      "total_amount": 595,
+      "discount": null,
+      "type": "Electricity Bill",
+      "email": "blockchainoracle.dev@gmail.com",
+      "phone": "09070573940",
+      "name": null,
+      "convinience_fee": 100,
+      "amount": "500",
+      "platform": "api",
+      "method": "api",
+      "transactionId": "17968427955488210600102136",
+      "commission_details": {
+        "amount": 5,
+        "rate": "1.00",
+        "rate_type": "percent",
+        "computation_type": "default"
+      }
+    }
+  },
+  "response_description": "TRANSACTION SUCCESSFUL",
+  "requestId": "202612091959U77QKPU33UIc",
+  "amount": 500,
+  "transaction_date": "2026-12-09T18:59:55.000000Z",
+  "purchased_code": "",
+  "customerName": "TESTIMETER",
+  "customerAddress": "TESTIMETER Nigeria",
+  "utilityName": "Eskom",
+  "exchangeReference": "0971120581015673",
+  "balance": null
+}
