@@ -44,6 +44,8 @@ export const LANES = {
   treasury: "TREASURY",
   settlement: "SETTLEMENT",
   relayer: "RELAYER",
+  /** The card's settler: capture, release, refunds and owed in `CardHolds` (the worker). */
+  cardSettler: "CARD_SETTLER",
 } as const
 export type LaneName = keyof typeof LANES
 

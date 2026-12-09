@@ -15,6 +15,13 @@
       "when": 1796854360261,
       "tag": "0001_quote_plan_name",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796857555550,
+      "tag": "0002_card",
+      "breakpoints": true
     }
   ]
 }

@@ -165,14 +165,14 @@ export async function dropStaleOperations(db: Db, accountId?: string): Promise<v
   for (const s of stale) await abandon(db, s.hash, s.paymentId)
 }
 
-async function abandon(db: Db, hash: string, paymentId: string) {
+async function abandon(db: Db, hash: string, paymentId: string | null) {
   await db.transaction(async (tx) => {
     const [op] = await tx
       .update(userOp)
       .set({ status: "abandoned", endedAt: new Date() })
       .where(and(eq(userOp.hash, hash), eq(userOp.status, "prepared")))
       .returning({ hash: userOp.hash, purpose: userOp.purpose })
-    if (op?.purpose === "fund")
+    if (op?.purpose === "fund" && paymentId)
       await movePayment(tx, paymentId, "not_funded", { endedAt: new Date() })
   })
 }

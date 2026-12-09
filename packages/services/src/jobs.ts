@@ -19,6 +19,10 @@ export const QUEUES = {
   upkeep: "upkeep",
   /** After a refund or a reclaim, every 10 minutes for a day: did the bill arrive after all? */
   lateCheck: "late-check",
+  /** A card purchase: read it back from the issuer and follow it on chain. One per purchase at a time. */
+  cardFollow: "card-follow",
+  /** Every 15 s: open purchases read back, cards half-made or half-stopped finished, late holds returned. */
+  cardSweep: "card-sweep",
 } as const
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES]
 

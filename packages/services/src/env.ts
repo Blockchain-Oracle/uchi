@@ -35,6 +35,7 @@ export const env = {
       | "FULFILLER"
       | "REFUNDER"
       | "TREASURY"
-      | "SETTLEMENT",
+      | "SETTLEMENT"
+      | "CARD_SETTLER",
   ) => need(`${role}_KEY`) as Hex,
 }

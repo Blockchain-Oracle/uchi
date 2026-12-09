@@ -54,6 +54,11 @@ export const CONDITIONS = {
   "token-not-yours": { fix: action("sign-in") },
   "provider-terms-changed": { fix: action("pay-again") },
   "not-yet-reclaimable": { fix: null },
+  // the card
+  "card-max": { fix: place("/card") },
+  "issuer-down": { fix: action("retry") },
+  "card-terms": { fix: field("limit") },
+  "card-not-live": { fix: null },
 } as const satisfies Record<string, { fix: Fix | null; alt?: Fix; note?: boolean }>
 
 export type ConditionId = keyof typeof CONDITIONS

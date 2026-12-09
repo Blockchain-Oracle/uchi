@@ -5,6 +5,7 @@
  */
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   index,
@@ -12,6 +13,7 @@ import {
   jsonb,
   pgSchema,
   primaryKey,
+  serial,
   text,
   timestamp,
   uniqueIndex,
@@ -275,12 +277,19 @@ export const userOp = app.table(
     accountId: uuid()
       .notNull()
       .references(() => account.id),
-    paymentId: text()
-      .notNull()
-      .references(() => payment.id),
+    /** A bill's operation names its payment; a card's names its card. */
+    paymentId: text().references(() => payment.id),
+    cardId: text().references((): AnyPgColumn => card.id),
     status: userOpStatus().notNull().default("prepared"),
-    /** `fund` pays the order; `reclaim` is the payer's own Take it back after the deadline. */
-    purpose: text().$type<"fund" | "reclaim">().notNull().default("fund"),
+    /**
+     * `fund` pays the order; `reclaim` is the payer's own Take it back after the deadline. A card: `card-make` (the
+     * token approval and the allowance), `card-stop` (revoke), `card-limit` (revoke and a new allowance),
+     * `card-owed` (pay what is owed).
+     */
+    purpose: text()
+      .$type<"fund" | "reclaim" | "card-make" | "card-stop" | "card-limit" | "card-owed">()
+      .notNull()
+      .default("fund"),
     op: jsonb().notNull(),
     signature: text(),
     /** The chain's head when it was sent: the indexer's event must come after this. */
@@ -449,3 +458,154 @@ export const cursor = app.table("cursor", {
   position: text().notNull(),
   updatedAt: at().notNull().defaultNow(),
 })
+
+// ------------------------------------------------------------------ the card (S03)
+
+export const cardState = app.enum("card_state", [
+  "signing", // the person is approving the allowance
+  "making", // the allowance is mined; the issuer is making the card
+  "ready",
+  "frozen", // paused at the issuer; nothing changed on chain
+  "stopping", // revoke sent; closing at the issuer
+  "stopped",
+  "ended", // past its end date
+  "failed", // the issuer couldn't make it; the allowance was revoked
+])
+
+export const purchaseStatus = app.enum("purchase_status", [
+  "deciding", // the hold is being sent
+  "held",
+  "paid", // charged in full (or what was charged, with the rest back)
+  "paid_some_held", // charged less; the rest still held until the issuer drops it
+  "refunded", // cancelled, dropped or refunded: the money is back
+  "reclaimed", // anyone's Take it back after the hold's date
+  "owed", // charged more than held; Uchi paid the rest
+  "declined",
+  "late_back", // our hold was mined after we declined; sent back
+])
+
+/** One card: an allowance on chain with its own card key, and the card at the issuer. No number is ever stored. */
+export const card = app.table(
+  "card",
+  {
+    id: text().primaryKey(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    state: cardState().notNull().default("signing"),
+    name: text().notNull(),
+    /** The allowance id on chain (bytes32 hex), once approved. */
+    allowanceId: text().unique(),
+    /** The card key: child `keyIndex` of the gateway's card-key master; the web knows only the public side. */
+    keyIndex: serial().notNull().unique(),
+    cardKey: text().notNull(),
+    capPerPeriod: money().notNull(),
+    maxPerSpend: money().notNull(),
+    /** Seconds: a day, a week or 30 days. */
+    period: integer().notNull(),
+    startsAt: at().notNull(),
+    endsAt: at().notNull(),
+    shopKinds: integer().notNull(),
+    onePurchase: boolean().notNull().default(false),
+    issuer: text().notNull().default("lithic"),
+    issuerToken: text().unique(),
+    last4: text(),
+    expMonth: text(),
+    expYear: text(),
+    /** A mined refusal costs gas: a few a day per card, then declines come from the simulation alone. */
+    refusalsToday: integer().notNull().default(0),
+    refusalsDay: text(),
+    approveTx: text(),
+    revokeTx: text(),
+    createdAt: created(),
+    updatedAt: at().notNull().defaultNow(),
+    stoppedAt: at(),
+  },
+  (t) => [index("card_account").on(t.accountId, t.createdAt)],
+)
+
+/** One purchase the issuer asked about: its hold on chain and everything that followed. */
+export const purchase = app.table(
+  "purchase",
+  {
+    id: text().primaryKey(),
+    cardId: text()
+      .notNull()
+      .references(() => card.id),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    /** The issuer's id for this purchase: one hold, one answer. */
+    issuerToken: text().notNull().unique(),
+    holdId: text().notNull().unique(),
+    status: purchaseStatus().notNull().default("deciding"),
+    shop: text().notNull(),
+    mcc: text(),
+    shopKind: integer().notNull(),
+    /** What the shop asked, and what was held (with the margin for shops that may charge more). */
+    asked: money().notNull(),
+    held: money().notNull(),
+    captured: money().notNull().default(sql`0`),
+    returned: money().notNull().default(sql`0`),
+    refunded: money().notNull().default(sql`0`),
+    owed: money().notNull().default(sql`0`),
+    /** Our reason for a decline (`card-limit-reached`, …) and the numbers that caused it. */
+    declineReason: text(),
+    declineValues: jsonb().$type<Record<string, string>>(),
+    /** The issuer's result code we answered with. */
+    answer: text(),
+    /** Request in → answer out, in ms. */
+    decidedMs: integer(),
+    /** The card relayer that sent the hold, the signed bytes' hash, and the mined result. */
+    relayer: text(),
+    holdTx: text(),
+    holdBlock: bigint({ mode: "bigint" }),
+    refusalTx: text(),
+    expiresAt: at(),
+    createdAt: created(),
+    updatedAt: at().notNull().defaultNow(),
+    endedAt: at(),
+  },
+  (t) => [
+    index("purchase_card").on(t.cardId, t.createdAt),
+    index("purchase_account").on(t.accountId, t.createdAt),
+  ],
+)
+
+/** One on-chain step that followed a purchase (capture, release, refund, owed), with its transaction. */
+export const purchaseStep = app.table(
+  "purchase_step",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    purchaseId: text()
+      .notNull()
+      .references(() => purchase.id),
+    kind: text()
+      .$type<"capture" | "release" | "release_expired" | "refund" | "owed" | "late_back">()
+      .notNull(),
+    amount: money().notNull(),
+    /** The issuer's event this step follows: each moves money once (the contract's `ref`). */
+    ref: text().notNull().unique(),
+    tx: text(),
+    createdAt: created(),
+    doneAt: at(),
+  },
+  (t) => [index("purchase_step_purchase").on(t.purchaseId)],
+)
+
+/** The issuer's notices, saved as they arrive (checked first), then claimed and followed by the worker. */
+export const cardNotice = app.table(
+  "card_notice",
+  {
+    /** The notice's own id (`webhook-id`): a repeat is the same row. */
+    id: text().primaryKey(),
+    type: text().notNull(),
+    issuerToken: text(),
+    body: jsonb().notNull(),
+    receivedAt: created(),
+    claimedAt: at(),
+    doneAt: at(),
+    error: text(),
+  },
+  (t) => [index("card_notice_open").on(t.receivedAt).where(sql`${t.doneAt} is null`)],
+)

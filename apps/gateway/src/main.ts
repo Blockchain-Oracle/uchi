@@ -5,20 +5,59 @@
  * (the proxy may strip it). Card numbers never pass through here.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
-import { CARD_GATEWAY_PORT, CARD_GATEWAY_PREFIX, type LithicEnv } from "@uchi/config"
+import { aevum } from "@uchi/chain"
+import { AEVUM_RPC_URL, CARD_GATEWAY_PORT, CARD_GATEWAY_PREFIX, type LithicEnv } from "@uchi/config"
+import { makeDb } from "@uchi/db"
 import { approvalSecret, checkSignature, lithic } from "@uchi/issuers"
+import { need } from "@uchi/services"
+import { createPublicClient, type Hex, http, type PublicClient } from "viem"
+import { privateKeyToAccount } from "viem/accounts"
+import { type ApprovalRequest, decide, type Gateway } from "./decide.ts"
+import { Relayers } from "./relayers.ts"
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }))
 
-const need = (name: string) => {
-  const v = process.env[name]
-  if (!v) throw new Error(`${name} is not set`)
-  return v
-}
-
 const env = (process.env.LITHIC_ENV ?? "sandbox") as LithicEnv
 const call = lithic(need("LITHIC_API_KEY"), env)
+need("CARD_KEY_MASTER")
+const { db } = makeDb(need("DATABASE_URL"), { max: 6, applicationName: "uchi-gateway" })
+
+// one client kept warm: a cold first call costs about 0.4 s (research/cards.md §8)
+const client = createPublicClient({
+  chain: aevum,
+  transport: http(process.env.AEVUM_RPC_URL || AEVUM_RPC_URL, { retryCount: 0, timeout: 3_000 }),
+}) as PublicClient
+
+let clockOffsetS = 0
+async function warm() {
+  try {
+    const block = await client.getBlock({ blockTag: "latest" })
+    clockOffsetS = Number(block.timestamp) - Math.floor(Date.now() / 1000)
+  } catch (e) {
+    log("warm failed", { error: e instanceof Error ? e.message.slice(0, 120) : String(e) })
+  }
+}
+await warm()
+setInterval(() => void warm(), 10_000)
+
+const relayers = await Relayers.start(
+  client,
+  [1, 2, 3, 4].map((n) => ({
+    name: `card-relayer-${n}`,
+    account: privateKeyToAccount(need(`CARD_RELAYER_${n}_KEY`) as Hex),
+  })),
+)
+log("relayers", { lanes: relayers.lanes.map((l) => ({ name: l.name, nonce: l.nonce })) })
+
+const g: Gateway = {
+  db,
+  client,
+  relayers,
+  clockOffsetS: () => clockOffsetS,
+  sandbox: env === "sandbox",
+}
+
 let secret: string | null = null
 async function loadSecret() {
   try {
@@ -30,21 +69,6 @@ async function loadSecret() {
 }
 await loadSecret()
 
-/** What Lithic sends, as far as the gateway reads it. */
-type ApprovalRequest = {
-  token: string
-  status: string
-  amount?: number
-  amounts?: { cardholder?: { amount: number }; hold?: { amount: number } }
-  card?: { token: string; last_four?: string; memo?: string }
-  merchant?: { mcc?: string; descriptor?: string }
-}
-
-/** The answer Lithic reads: the request's token and a result code. */
-const answer = (token: string, result: string) => ({ token, result })
-
-const answers = new Map<string, ReturnType<typeof answer>>()
-
 async function readBody(req: IncomingMessage): Promise<string> {
   let body = ""
   for await (const chunk of req) body += chunk
@@ -55,7 +79,7 @@ const send = (res: ServerResponse, status: number, body: unknown) =>
   res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body))
 
 async function authorize(req: IncomingMessage, res: ServerResponse) {
-  const t0 = performance.now()
+  const arrivedAt = performance.now()
   const raw = await readBody(req)
   if (!secret) await loadSecret()
   const check = secret
@@ -74,22 +98,26 @@ async function authorize(req: IncomingMessage, res: ServerResponse) {
     return send(res, 401, { error: "signature" })
   }
   const m = JSON.parse(raw) as ApprovalRequest
-  // Lithic may ask twice: the same request gets the same answer
-  const known = answers.get(m.token)
-  if (known) return send(res, 200, known)
-  // no card is Uchi's yet: every request on the shared account is declined without a hold
-  const a = answer(m.token, "UNAUTHORIZED_MERCHANT")
-  answers.set(m.token, a)
-  send(res, 200, a)
+  const o = await decide(g, m, arrivedAt).catch((e: unknown) => {
+    log("decide failed", {
+      request: m.token,
+      error: e instanceof Error ? e.message.slice(0, 200) : String(e),
+    })
+    // never approve on an error: decline, and say nothing was taken
+    return { answer: { token: m.token, result: "INSUFFICIENT_FUNDS" }, why: "gateway error" }
+  })
+  send(res, 200, o.answer)
   log("authorize", {
     request: m.token,
     status: m.status,
     card: m.card?.token,
-    amount: m.amounts?.cardholder?.amount ?? m.amount,
+    cents: m.amounts?.cardholder?.amount ?? m.amount,
     mcc: m.merchant?.mcc,
-    result: a.result,
-    why: "not a Uchi card",
-    ms: Math.round(performance.now() - t0),
+    result: o.answer.result,
+    why: o.why,
+    purchase: "purchaseId" in o ? o.purchaseId : undefined,
+    hold: "holdTx" in o ? o.holdTx : undefined,
+    ms: Math.round(performance.now() - arrivedAt),
   })
 }
 
@@ -99,6 +127,7 @@ createServer((req, res) => {
     return send(res, 200, {
       ok: true,
       secret: secret !== null,
+      lanes: relayers.lanes.filter((l) => !l.stuck).length,
       commit: process.env.SOURCE_COMMIT ?? "dev",
     })
   if (req.method === "POST" && path === "/authorize")

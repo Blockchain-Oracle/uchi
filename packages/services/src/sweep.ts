@@ -18,6 +18,7 @@ import { and, eq, inArray, isNull, lt, or } from "drizzle-orm"
 import { type Address, erc20Abi, type Hex } from "viem"
 import { entryPoint07Abi } from "viem/account-abstraction"
 import { raiseAlarm, resolveAlarm } from "./alarms.ts"
+import { settleCardOperation } from "./cards.ts"
 import { accountNonce, balanceOf, getUserOpReceipt, publicClient, readOrders } from "./chain.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { LANES, LaneBusy, laneAddress, Refused, send, stoppedLanes } from "./lanes.ts"
@@ -31,6 +32,16 @@ const OPEN = ["held", "sent", "taking_longer", "unresolved", "delivered", "refun
 async function followOperations(db: Db) {
   const sending = await db.select().from(userOp).where(eq(userOp.status, "sending"))
   for (const op of sending) {
+    // a card's operation has its own follow-up
+    if (op.cardId) {
+      const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)
+      if (r)
+        await settleCardOperation(db, op.hash, {
+          success: r.success,
+          txHash: r.receipt.transactionHash,
+        })
+      continue
+    }
     const [event] = await db
       .select()
       .from(userOpEvent)

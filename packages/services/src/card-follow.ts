@@ -1,0 +1,306 @@
+/**
+ * Following a card purchase after the gateway's answer (acceptance/S03.md D-S03-8 as changed, Codex 6–9). The issuer
+ * is read back and its events are applied to the hold on chain, each money event once:
+ * - every charge (`CLEARING`) captures what is held and records the rest as owed;
+ * - a reversal or an expiry releases;
+ * - a refund (a separate issuer transaction, tied to its purchase when the shop sent it) pays back from the reserve;
+ * - a hold the issuer declined is returned (`NotApproved`);
+ * - a hold nobody settled comes back at its date.
+ * Each step is a `purchase_step` row with a unique `ref` (the contract's `refUsed` too), saved before it is sent.
+ */
+import { addresses, cardHoldsAbi } from "@uchi/chain"
+import { card, type Db, purchase, purchaseStep } from "@uchi/db"
+import { getTransaction, type LithicTransaction } from "@uchi/issuers"
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
+import { type Hex, keccak256, stringToHex } from "viem"
+import { issuer } from "./cards.ts"
+import { publicClient } from "./chain.ts"
+import { Refused, send } from "./lanes.ts"
+
+const UNITS_PER_CENT = 10_000n
+const units = (cents: number) => BigInt(Math.round(cents)) * UNITS_PER_CENT
+
+/** `CardHolds.ReturnReason`. */
+const REASON = { Cancelled: 0, IssuerDropped: 1, NotApproved: 2, Other: 3 } as const
+/** `CardHolds.Status`. */
+const OPEN = 1
+
+/** The worker takes a hold back this long after its date if nobody has. */
+const RELEASE_EXPIRED_AFTER_MS = 2 * 60_000
+
+type Hold = {
+  status: number
+  held: bigint
+  captured: bigint
+  returned: bigint
+  refunded: bigint
+  expiresAt: number
+}
+
+async function readHold(holdId: Hex): Promise<Hold> {
+  const r = (await publicClient().readContract({
+    address: addresses.cardHolds,
+    abi: cardHoldsAbi,
+    functionName: "holds",
+    args: [holdId],
+  })) as readonly [Hex, number, number, bigint, bigint, bigint, bigint, Hex, number, number]
+  return {
+    expiresAt: Number(r[2]),
+    held: r[3],
+    captured: r[4],
+    returned: r[5],
+    refunded: r[6],
+    status: r[9],
+  }
+}
+
+const refOf = (s: string): Hex => keccak256(stringToHex(`lithic:${s}`))
+
+type Step = typeof purchaseStep.$inferSelect
+
+/** Saves a step once (by its ref) and sends it if it isn't done; a ref the contract already used counts as done. */
+async function step(
+  db: Db,
+  purchaseId: string,
+  kind: Step["kind"],
+  ref: string,
+  amount: bigint,
+  call: (refHex: Hex) => { functionName: string; args: readonly unknown[] },
+): Promise<void> {
+  if (amount <= 0n && kind !== "release_expired") return
+  await db.insert(purchaseStep).values({ purchaseId, kind, amount, ref }).onConflictDoNothing()
+  const [row] = await db.select().from(purchaseStep).where(eq(purchaseStep.ref, ref))
+  if (!row || row.doneAt) return
+  const c = call(refOf(ref))
+  try {
+    const sent = await send(
+      db,
+      "cardSettler",
+      { to: addresses.cardHolds, abi: cardHoldsAbi, functionName: c.functionName, args: c.args },
+      { purpose: `card-${kind}`, subject: purchaseId },
+    )
+    await db
+      .update(purchaseStep)
+      .set({ tx: sent.hash, doneAt: sent.status === "mined" ? new Date() : null })
+      .where(eq(purchaseStep.ref, ref))
+  } catch (e) {
+    if (e instanceof Refused && e.errorName === "RefAlreadyUsed") {
+      await db.update(purchaseStep).set({ doneAt: new Date() }).where(eq(purchaseStep.ref, ref))
+      return
+    }
+    throw e
+  }
+}
+
+export type FollowResult = { afterMs: number | null }
+
+/** One pass over a purchase. Returns when to look again (null: it is finished). */
+export async function followPurchase(db: Db, purchaseId: string): Promise<FollowResult> {
+  const [row] = await db
+    .select({ p: purchase, c: card })
+    .from(purchase)
+    .innerJoin(card, eq(card.id, purchase.cardId))
+    .where(eq(purchase.id, purchaseId))
+  if (!row) return { afterMs: null }
+  const { p, c } = row
+  const holdId = p.holdId as Hex
+  let hold = await readHold(holdId)
+  const tx: LithicTransaction | null = await getTransaction(issuer(), p.issuerToken).catch(
+    () => null,
+  )
+
+  // the issuer declined (our answer was late, lost, or a decline): any hold that landed goes back
+  if (tx && (tx.status === "DECLINED" || tx.result !== "APPROVED")) {
+    if (hold.status === OPEN && hold.held > 0n) {
+      await step(db, p.id, "late_back", `${p.issuerToken}:declined`, hold.held, (ref) => ({
+        functionName: "release",
+        args: [holdId, hold.held, REASON.NotApproved, ref],
+      }))
+      hold = await readHold(holdId)
+    }
+    await finish(db, p, hold, { declined: true })
+    return { afterMs: null }
+  }
+
+  if (tx) {
+    for (const e of tx.events) {
+      if (e.type === "CLEARING") {
+        const charged = units(e.amount)
+        hold = await readHold(holdId)
+        const live = hold.status === OPEN && Date.now() / 1000 < hold.expiresAt
+        const take = live ? (charged < hold.held ? charged : hold.held) : 0n
+        await step(db, p.id, "capture", `${e.token}:capture`, take, (ref) => ({
+          functionName: "capture",
+          args: [holdId, take, ref],
+        }))
+        // above what is held (a tip past the margin, or a charge after the hold ran out): Uchi paid it, it is owed
+        const [done] = await db
+          .select()
+          .from(purchaseStep)
+          .where(eq(purchaseStep.ref, `${e.token}:capture`))
+        const covered = done?.amount ?? take
+        const over = charged - covered
+        if (over > 0n && c.allowanceId) {
+          await step(db, p.id, "owed", `${e.token}:owed`, over, (ref) => ({
+            functionName: "recordOwed",
+            args: [ref, c.allowanceId as Hex, over],
+          }))
+        }
+      }
+      if (e.type === "AUTHORIZATION_REVERSAL" || e.type === "AUTHORIZATION_EXPIRY") {
+        hold = await readHold(holdId)
+        if (hold.status !== OPEN) continue
+        const back =
+          e.type === "AUTHORIZATION_EXPIRY"
+            ? hold.held
+            : units(e.amount) < hold.held
+              ? units(e.amount)
+              : hold.held
+        const reason = e.type === "AUTHORIZATION_EXPIRY" ? REASON.IssuerDropped : REASON.Cancelled
+        await step(db, p.id, "release", `${e.token}:release`, back, (ref) => ({
+          functionName: "release",
+          args: [holdId, back, reason, ref],
+        }))
+      }
+    }
+    // the issuer holds nothing more for it: what is still held here (the margin, the rest of a smaller charge) is back
+    hold = await readHold(holdId)
+    const issuerHolds = tx.amounts?.hold?.amount ?? 0
+    if (tx.status !== "PENDING" && issuerHolds === 0 && hold.status === OPEN && hold.held > 0n) {
+      const reason = hold.captured > 0n ? REASON.IssuerDropped : REASON.Cancelled
+      const rest = hold.held
+      await step(db, p.id, "release", `${tx.token}:final`, rest, (ref) => ({
+        functionName: "release",
+        args: [holdId, rest, reason, ref],
+      }))
+    }
+  }
+
+  // refunds the shop sent after charging, each tied to this purchase when it was sent
+  const refunds = await db
+    .select()
+    .from(purchaseStep)
+    .where(
+      and(
+        eq(purchaseStep.purchaseId, p.id),
+        eq(purchaseStep.kind, "refund"),
+        isNull(purchaseStep.doneAt),
+      ),
+    )
+  for (const r of refunds) {
+    const token = r.ref.replace(/^return:/, "")
+    const ret = await getTransaction(issuer(), token).catch(() => null)
+    if (ret?.status !== "SETTLED") continue
+    hold = await readHold(holdId)
+    const room = hold.captured - hold.refunded
+    const amount = r.amount < room ? r.amount : room
+    if (amount <= 0n) {
+      await db.update(purchaseStep).set({ doneAt: new Date() }).where(eq(purchaseStep.ref, r.ref))
+      continue
+    }
+    const refHex = refOf(r.ref)
+    const sent = await send(
+      db,
+      "cardSettler",
+      {
+        to: addresses.cardHolds,
+        abi: cardHoldsAbi,
+        functionName: "refundCaptured",
+        args: [holdId, amount, refHex],
+      },
+      { purpose: "card-refund", subject: p.id },
+    ).catch((e: unknown) => {
+      if (e instanceof Refused && e.errorName === "RefAlreadyUsed") return null
+      throw e
+    })
+    await db
+      .update(purchaseStep)
+      .set({ amount, tx: sent?.hash ?? null, doneAt: new Date() })
+      .where(eq(purchaseStep.ref, r.ref))
+  }
+
+  // nobody settled it by its date: it comes back by itself
+  hold = await readHold(holdId)
+  if (hold.status === OPEN && Date.now() > hold.expiresAt * 1000 + RELEASE_EXPIRED_AFTER_MS) {
+    await step(db, p.id, "release_expired", `${p.issuerToken}:expired`, hold.held, () => ({
+      functionName: "releaseExpired",
+      args: [holdId],
+    }))
+    hold = await readHold(holdId)
+  }
+
+  await finish(db, p, hold, { declined: false })
+  const recent = Date.now() - p.updatedAt.getTime() < 10 * 60_000
+  const open = hold.status === OPEN || tx?.status === "PENDING" || refunds.length > 0
+  return { afterMs: open ? (recent ? 5_000 : 60_000) : null }
+}
+
+/** The purchase's amounts and status, from the chain and its steps. */
+async function finish(
+  db: Db,
+  p: typeof purchase.$inferSelect,
+  hold: Hold,
+  o: { declined: boolean },
+): Promise<void> {
+  const steps = await db.select().from(purchaseStep).where(eq(purchaseStep.purchaseId, p.id))
+  const owed = steps.filter((s) => s.kind === "owed" && s.doneAt).reduce((a, s) => a + s.amount, 0n)
+  const late = steps.some((s) => s.kind === "late_back" && s.doneAt)
+  const expired = steps.some((s) => s.kind === "release_expired" && s.doneAt)
+  type Status = (typeof purchase.$inferSelect)["status"]
+  let status: Status
+  if (o.declined || p.status === "declined") status = late ? "late_back" : "declined"
+  else if (hold.status === OPEN) status = hold.captured > 0n ? "paid_some_held" : "held"
+  else if (hold.status === 0)
+    status = p.status // nothing on chain (still deciding, or declined before a hold)
+  else if (hold.refunded > 0n) status = "refunded"
+  else if (owed > 0n) status = "owed"
+  else if (hold.captured > 0n) status = "paid"
+  else status = expired ? "reclaimed" : "refunded"
+  const ended = hold.status !== OPEN && hold.status !== 0
+  await db
+    .update(purchase)
+    .set({
+      status,
+      captured: hold.captured,
+      returned: hold.returned,
+      refunded: hold.refunded,
+      owed,
+      updatedAt: new Date(),
+      ...(ended && !p.endedAt ? { endedAt: new Date() } : {}),
+    })
+    .where(eq(purchase.id, p.id))
+}
+
+/** Purchases still moving (or recently decided): each followed again by the sweep. */
+export async function openPurchases(db: Db): Promise<string[]> {
+  const rows = await db
+    .select({ id: purchase.id })
+    .from(purchase)
+    .where(
+      or(
+        inArray(purchase.status, ["deciding", "held", "paid_some_held"]),
+        // a decline whose hold may still land, for a few minutes
+        and(
+          eq(purchase.status, "declined"),
+          sql`${purchase.holdTx} is not null`,
+          sql`${purchase.updatedAt} > now() - interval '15 minutes'`,
+        ),
+        // a refund sent and not yet paid back
+        sql`exists (select 1 from ${purchaseStep} s where s.purchase_id = ${purchase.id} and s.kind = 'refund' and s.done_at is null)`,
+      ),
+    )
+  return rows.map((r) => r.id)
+}
+
+/** Cards left half-made or half-stopped by a crash: finish them at the issuer. */
+export async function staleCards(db: Db) {
+  return db
+    .select({ id: card.id, state: card.state, approveTx: card.approveTx })
+    .from(card)
+    .where(
+      and(
+        inArray(card.state, ["making", "stopping"]),
+        lt(card.updatedAt, new Date(Date.now() - 30_000)),
+      ),
+    )
+}

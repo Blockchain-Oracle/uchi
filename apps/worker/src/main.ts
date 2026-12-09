@@ -8,17 +8,23 @@ import { TEST_METER_DISCOS, TEST_NUMBERS } from "@uchi/config"
 import { account, catalogueService, makeDb, testFixture } from "@uchi/db"
 import { MIGRATIONS_FOLDER, migrateApp } from "@uchi/db/migrate"
 import {
+  closeAtIssuer,
+  dropStaleCards,
+  followPurchase,
   fulfil,
   LANES,
   type LaneName,
   LaneOwner,
   lateCheck,
   need,
+  openAtIssuer,
+  openPurchases,
   QUEUES,
   refreshCatalogue,
   refreshRate,
   sendStarter,
   setLaneOwner,
+  staleCards,
   sweep,
   upkeep,
   useBoss,
@@ -27,7 +33,7 @@ import { sql as dsql, eq } from "drizzle-orm"
 import { PgBoss } from "pg-boss"
 import type { Address } from "viem"
 
-const WORKER_LANES: LaneName[] = ["fulfiller", "refunder", "treasury", "settlement"]
+const WORKER_LANES: LaneName[] = ["fulfiller", "refunder", "treasury", "settlement", "cardSettler"]
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }))
 const fail = (msg: string, e: unknown) =>
@@ -96,6 +102,19 @@ await boss.createQueue(QUEUES.upkeep, {
   expireInSeconds: 300,
   deleteAfterSeconds: 3600,
 })
+await boss.createQueue(QUEUES.cardFollow, {
+  ...stately,
+  retryLimit: 8,
+  retryDelay: 5,
+  retryBackoff: true,
+  expireInSeconds: 300,
+})
+await boss.createQueue(QUEUES.cardSweep, {
+  ...stately,
+  retryLimit: 0,
+  expireInSeconds: 120,
+  deleteAfterSeconds: 3600,
+})
 await boss.createQueue(QUEUES.catalogue, {
   ...stately,
   retryLimit: 2,
@@ -105,6 +124,10 @@ await boss.createQueue(QUEUES.catalogue, {
 
 await boss.schedule(QUEUES.sweep, "*/15 * * * * *", null, { precision: "second", key: "sweep" })
 await boss.schedule(QUEUES.rates, "* * * * *", null, { key: "rates" })
+await boss.schedule(QUEUES.cardSweep, "*/15 * * * * *", null, {
+  precision: "second",
+  key: "card-sweep",
+})
 await boss.schedule(QUEUES.upkeep, "* * * * *", null, { key: "upkeep" })
 await boss.schedule(QUEUES.catalogue, "7 * * * *", null, { key: "catalogue" })
 
@@ -183,6 +206,32 @@ await boss.work<{ grantId: string }>(
 await boss.work(QUEUES.sweep, { pollingIntervalSeconds: 1 }, async () => {
   await sweep(db)
   lastSweep = Date.now()
+})
+type PurchaseJob = { purchaseId: string }
+await boss.work<PurchaseJob>(
+  QUEUES.cardFollow,
+  { localConcurrency: 4, pollingIntervalSeconds: 0.5 },
+  async ([job]) => {
+    if (!job) return
+    const next = await followPurchase(db, job.data.purchaseId)
+    if (next.afterMs !== null) {
+      await boss.send(QUEUES.cardFollow, job.data, {
+        singletonKey: job.data.purchaseId,
+        startAfter: new Date(Date.now() + next.afterMs),
+      })
+    }
+  },
+)
+await boss.work(QUEUES.cardSweep, { pollingIntervalSeconds: 1 }, async () => {
+  // every purchase still moving is followed; cards half-made or half-stopped are finished at the issuer
+  for (const purchaseId of await openPurchases(db)) {
+    await boss.send(QUEUES.cardFollow, { purchaseId }, { singletonKey: purchaseId })
+  }
+  for (const c of await staleCards(db)) {
+    if (c.state === "making" && c.approveTx) await openAtIssuer(db, c.id)
+    if (c.state === "stopping") await closeAtIssuer(db, c.id)
+  }
+  await dropStaleCards(db)
 })
 await boss.work(QUEUES.rates, async () => {
   await refreshRate(db)

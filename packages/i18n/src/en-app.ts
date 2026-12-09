@@ -52,6 +52,13 @@ export const enApp = {
     "{biller} changed {what} before we could buy it, so nothing was bought: your money is back",
   "condition.provider-terms-changed.fix": "Pay again",
   "condition.not-yet-reclaimable": "You can take it back from {time} if it hasn't arrived",
+  "condition.card-max": "You have {count} cards · Stop one first",
+  "condition.card-max.fix": "See your cards",
+  "condition.issuer-down": "We can't make cards right now",
+  "condition.issuer-down.fix": "Try again",
+  "condition.card-terms": "These limits don't fit together · check them",
+  "condition.card-terms.fix": "Change the limit",
+  "condition.card-not-live": "This card isn't live",
 
   // ── how the passkey is named: Face ID on Apple devices, "your passkey" elsewhere
   "method.apple": "Face ID",
