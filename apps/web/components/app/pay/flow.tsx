@@ -1,6 +1,7 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
 import {
+  AIRTIME_DEFAULT_KOBO,
   ALL_TEST_NUMBERS,
   type BillKind,
   DISCO_AREAS,
@@ -159,6 +160,14 @@ export function PayFlow({ kind }: { kind: BillKind }) {
   const nameStepDone = !spec.nameCheck || d.named
   const amountOpen = d.numberDone && nameStepDone && !!d.biller
 
+  // airtime opens at ₦100, a top-up the starter dollars cover; once, so clearing the field stays cleared
+  const [defaulted, setDefaulted] = useState(false)
+  useEffect(() => {
+    if (kind !== "airtime" || !amountOpen || defaulted) return
+    setDefaulted(true)
+    if (!d.naira) set({ naira: String(AIRTIME_DEFAULT_KOBO / 100n) })
+  }, [kind, amountOpen, defaulted, d.naira])
+
   // the amount, the plan or the count
   const kobo = useMemo(() => {
     if (spec.amount === "naira") return parseNaira(d.naira)
@@ -279,9 +288,11 @@ export function PayFlow({ kind }: { kind: BillKind }) {
                 <span className="block truncate text-body-sm text-mute">
                   {kind === "electricity"
                     ? t(`pay.summary.${d.meterType}`)
-                    : spec.amount === "jamb-plan" && d.plan
-                      ? planName(plans.find((p) => p.code === d.plan)?.name ?? "")
-                      : t(`pay.number.title.${spec.numberKind}`)}
+                    : spec.numberFirst && d.biller
+                      ? billerName(d.biller)
+                      : spec.amount === "jamb-plan" && d.plan
+                        ? planName(plans.find((p) => p.code === d.plan)?.name ?? "")
+                        : t(`pay.number.title.${spec.numberKind}`)}
                 </span>
               </span>
             </span>
@@ -348,6 +359,9 @@ export function PayFlow({ kind }: { kind: BillKind }) {
           <div className="flex flex-col gap-5">
             {spec.amount === "naira" ? (
               <AmountInput
+                presets={
+                  kind === "airtime" ? NAIRA_PRESETS_KOBO.airtime : NAIRA_PRESETS_KOBO.electricity
+                }
                 value={d.naira}
                 onChange={(v) => set({ naira: v })}
                 dollars={dollars}
@@ -757,6 +771,7 @@ function Chip({
 }
 
 export function AmountInput({
+  presets,
   value,
   onChange,
   dollars,
@@ -764,6 +779,7 @@ export function AmountInput({
   problem,
   balance,
 }: {
+  presets: readonly bigint[]
   value: string
   onChange: (v: string) => void
   dollars: bigint | null
@@ -797,21 +813,20 @@ export function AmountInput({
         </span>
       </label>
       <div className="flex flex-wrap gap-2">
+        {/* the biller's minimum leads only when it is above the first preset (Eko's ₦12,041, not airtime's ₦5) */}
         {[
-          minKobo > 0n && !NAIRA_PRESETS_KOBO.includes(minKobo as never) ? minKobo : null,
-          ...NAIRA_PRESETS_KOBO,
-        ]
-          .filter((k): k is bigint => k !== null)
-          .map((k) => (
-            <button
-              key={k.toString()}
-              type="button"
-              onClick={() => onChange(String(k / 100n))}
-              className="amount h-10 rounded-full border border-rule bg-card px-4 text-[14px] font-semibold transition-colors hover:bg-paper"
-            >
-              {naira(k)}
-            </button>
-          ))}
+          ...(minKobo > (presets[0] ?? 0n) ? [minKobo] : []),
+          ...presets.filter((k) => k >= minKobo),
+        ].map((k) => (
+          <button
+            key={k.toString()}
+            type="button"
+            onClick={() => onChange(String(k / 100n))}
+            className="amount h-10 rounded-full border border-rule bg-card px-4 text-[14px] font-semibold transition-colors hover:bg-paper"
+          >
+            {naira(k)}
+          </button>
+        ))}
       </div>
       {problem ? (
         <ConditionLine

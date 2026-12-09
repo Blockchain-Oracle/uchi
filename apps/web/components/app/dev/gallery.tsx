@@ -1,6 +1,6 @@
 "use client"
 import type { PrivatePayment, PublicPayment } from "@uchi/api"
-import { TEST_NUMBERS } from "@uchi/config"
+import { NAIRA_PRESETS_KOBO, TEST_NUMBERS } from "@uchi/config"
 import { CONDITIONS, PAYMENT_STATUSES, type PaymentStatus } from "@uchi/core"
 import { useEffect, useState } from "react"
 import { CardTeaser } from "@/components/app/card-teaser"
@@ -282,6 +282,7 @@ export function Gallery() {
             <Panel key={s.label}>
               <p className="label mb-3 text-mute">{s.label}</p>
               <AmountInput
+                presets={NAIRA_PRESETS_KOBO.electricity}
                 value={s.value}
                 onChange={() => undefined}
                 dollars={s.dollars}

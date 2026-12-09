@@ -18,13 +18,14 @@ export const STARTER_USD = 35n * CENTS
 export const TEST_METER_KOBO = 500n * NAIRA
 /** The first amount offered for airtime. */
 export const AIRTIME_DEFAULT_KOBO = 100n * NAIRA
-/** Amount presets on Pay (naira). */
-export const NAIRA_PRESETS_KOBO = [
-  2_000n * NAIRA,
-  5_000n * NAIRA,
-  10_000n * NAIRA,
-  20_000n * NAIRA,
-] as const
+/**
+ * Amount presets on Pay (naira), per kind. Sized so the first ones fit a starter grant on the test network (₦500 is
+ * about $0.34), while the rest are everyday amounts.
+ */
+export const NAIRA_PRESETS_KOBO = {
+  electricity: [500n * NAIRA, 1_000n * NAIRA, 2_000n * NAIRA, 5_000n * NAIRA],
+  airtime: [100n * NAIRA, 200n * NAIRA, 500n * NAIRA, 1_000n * NAIRA],
+} as const
 /** WAEC: PINs per payment. */
 export const WAEC_MAX_PINS = 10
 
