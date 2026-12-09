@@ -233,11 +233,7 @@ function Balance({
           <History className="size-5 sm:size-4" aria-hidden />
           {t("home.action.activity")}
         </ButtonLink>
-        <ButtonLink
-          href={href("/card")}
-          variant="onInk"
-          className={cn(action, "max-sm:hidden")}
-        >
+        <ButtonLink href={href("/card")} variant="onInk" className={cn(action, "max-sm:hidden")}>
           <CreditCard className="size-4" aria-hidden />
           {t("home.action.card")}
         </ButtonLink>

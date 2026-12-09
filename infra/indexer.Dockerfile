@@ -25,4 +25,5 @@ USER node
 EXPOSE 42069
 # /ready turns 200 once the backfill is done, so the old container serves until then
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=80 CMD wget -qO- http://127.0.0.1:42069/ready || exit 1
-CMD ["pnpm", "exec", "ponder", "start"]
+# Ponder's own binary, not `pnpm exec`: pnpm 11 checks the install at start and writes into /repo, which node can't
+CMD ["./node_modules/.bin/ponder", "start"]

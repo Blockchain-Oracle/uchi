@@ -16,6 +16,7 @@ import { ClockChip, Field, Progress, Tear } from "@/components/ui/stub"
 import { api } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { countdown, dateTime, naira, usd } from "@/lib/app/format"
+import { useHydrated } from "@/lib/app/hydrated"
 import { useLive } from "@/lib/app/live"
 
 const WAITING = new Set(["held", "sent", "taking_longer", "unresolved"])
@@ -27,6 +28,8 @@ const WAITING = new Set(["held", "sent", "taking_longer", "unresolved"])
  */
 export function ReceiptView({ initial, appBase }: { initial: PublicPayment; appBase: string }) {
   const [p, setP] = useState(initial)
+  // times are in the viewer's clock: shown once the page is in their browser (the server runs on UTC)
+  const hydrated = useHydrated()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
@@ -58,7 +61,7 @@ export function ReceiptView({ initial, appBase }: { initial: PublicPayment; appB
       <section aria-live="polite" className="rounded-xl border border-rule bg-card p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <StatusPill status={p.status} />
-          {waiting && deliverBy && now < deliverBy ? (
+          {hydrated && waiting && deliverBy && now < deliverBy ? (
             <ClockChip late={p.status === "taking_longer"}>
               {t("payment.clock", { left: countdown(deliverBy, now) })}
             </ClockChip>
@@ -72,7 +75,11 @@ export function ReceiptView({ initial, appBase }: { initial: PublicPayment; appB
         >
           {line}
         </p>
-        {sub ? <p className="mt-2 text-body-md text-mute text-pretty">{sub}</p> : null}
+        {sub ? (
+          <p className={cn("mt-2 text-body-md text-mute text-pretty", !hydrated && "invisible")}>
+            {sub}
+          </p>
+        ) : null}
         {waiting ? <Progress status={p.status} /> : null}
         {live.stale ? (
           <div className="mt-3 flex items-center gap-3 text-body-sm">
@@ -131,6 +138,7 @@ export function ReceiptView({ initial, appBase }: { initial: PublicPayment; appB
 
 /** The paper stub: the naira paid, the biller's logo, a tear, then the facts (number, dollars, name, date, rate). */
 export function ReceiptStub({ p }: { p: PublicPayment }) {
+  const hydrated = useHydrated()
   return (
     <section className="overflow-hidden rounded-xl border border-rule bg-card print:break-inside-avoid">
       <div className="flex items-end justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
@@ -166,11 +174,12 @@ export function ReceiptStub({ p }: { p: PublicPayment }) {
           )}
         </Field>
         <Field label={t("payment.field.date")} align="right">
-          <span className="block">{dateTime(p.createdAt)}</span>
+          <span className="block">{hydrated ? dateTime(p.createdAt) : "—"}</span>
         </Field>
         <Field label={t("receipt.rate")} className="col-span-2">
           <span className="amount block">
-            {p.rate.text} <span className="font-normal text-mute">· {dateTime(p.rate.at)}</span>
+            {p.rate.text}{" "}
+            <span className="font-normal text-mute">· {hydrated ? dateTime(p.rate.at) : "—"}</span>
           </span>
         </Field>
       </dl>

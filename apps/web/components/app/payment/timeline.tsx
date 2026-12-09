@@ -5,6 +5,7 @@ import { ArrowUpRight, Check, Undo2, X } from "lucide-react"
 import { billerName } from "@/components/ui/biller"
 import { cn } from "@/lib/app/cn"
 import { clock, usd } from "@/lib/app/format"
+import { useHydrated } from "@/lib/app/hydrated"
 
 type Step = {
   label: string
@@ -84,6 +85,7 @@ export function stepsOf(p: PublicPayment): Step[] {
 }
 
 export function Timeline({ p }: { p: PublicPayment }) {
+  const hydrated = useHydrated()
   const steps = stepsOf(p)
   return (
     <ol className="flex flex-col">
@@ -110,7 +112,9 @@ export function Timeline({ p }: { p: PublicPayment }) {
             </p>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-body-sm text-mute">
               {s.at ? (
-                <span className="font-mono text-[12px] tabular-nums">{clock(s.at)}</span>
+                <span className="font-mono text-[12px] tabular-nums">
+                  {hydrated ? clock(s.at) : "—"}
+                </span>
               ) : s.state === "wait" ? (
                 <span>{t("payment.step.waiting")}</span>
               ) : null}
