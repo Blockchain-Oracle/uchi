@@ -24,6 +24,7 @@ export function Coin({
           alt=""
           width={128}
           height={128}
+          loading="eager"
           className="size-full rounded-full object-cover"
         />
       </div>
@@ -37,11 +38,14 @@ export function LogoStack({
   more,
   size = "size-12",
   overlap = "-ml-3",
+  eager = false,
 }: {
   logos: readonly string[]
   more?: string
   size?: string
   overlap?: string
+  /** For stacks in the first screen; the rest load as they scroll in. */
+  eager?: boolean
 }) {
   return (
     <span className="flex items-center">
@@ -52,7 +56,8 @@ export function LogoStack({
           alt=""
           width={128}
           height={128}
-          className={`${size} ${i > 0 ? overlap : ""} rounded-full object-cover ring-[3px] ring-white`}
+          loading={eager ? "eager" : "lazy"}
+          className={`${size} ${i > 0 ? overlap : ""} rounded-full bg-white object-cover ring-[3px] ring-white`}
         />
       ))}
       {more ? (

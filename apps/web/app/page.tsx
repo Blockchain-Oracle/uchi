@@ -113,6 +113,7 @@ export default async function HoldingPage() {
                 alt="QDay"
                 width={73}
                 height={24}
+                loading="eager"
                 className="h-[18px] w-auto"
               />
               <span aria-hidden className="h-4 w-px bg-line-strong" />
@@ -128,7 +129,12 @@ export default async function HoldingPage() {
             <h1 className="rise max-w-[1100px] font-display text-[40px] leading-[1.08] font-medium tracking-[-0.03em] md:text-[64px] lg:text-[72px] lg:leading-none">
               {t(lines.start)}{" "}
               <span className="mx-0.5 inline-flex -translate-y-[0.06em] align-middle">
-                <LogoStack logos={HEADLINE_LOGOS} size="size-[0.78em]" overlap="-ml-[0.24em]" />
+                <LogoStack
+                  logos={HEADLINE_LOGOS}
+                  size="size-[0.78em]"
+                  overlap="-ml-[0.24em]"
+                  eager
+                />
               </span>{" "}
               <span className="whitespace-nowrap">{t(lines.end)}</span>
             </h1>
@@ -184,6 +190,7 @@ export default async function HoldingPage() {
                     alt=""
                     width={128}
                     height={128}
+                    loading="eager"
                     className="size-10 rounded-full object-cover ring-1 ring-line"
                   />
                   <div className="min-w-0 flex-1">
@@ -234,7 +241,7 @@ export default async function HoldingPage() {
                     alt=""
                     width={128}
                     height={128}
-                    className="size-9 rounded-full object-cover md:size-11"
+                    className="size-9 rounded-full bg-white object-cover md:size-11"
                   />
                   <span className="font-display text-[22px] font-medium tracking-[-0.02em] whitespace-nowrap text-ink/45 md:text-[28px]">
                     {t(`biller.${id}`)}
