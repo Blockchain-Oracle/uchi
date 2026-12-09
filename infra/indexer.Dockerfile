@@ -19,6 +19,8 @@ ARG SOURCE_COMMIT=unknown
 # at the newest build that has caught up, switched in one transaction (research/s02-libraries.md §1f, §1i).
 ENV NODE_ENV=production DATABASE_SCHEMA=i_${SOURCE_COMMIT} DATABASE_VIEWS_SCHEMA=ponder PORT=42069
 WORKDIR /repo/apps/indexer
+# Ponder writes its generated types and its .ponder folder here at start
+RUN chown -R node:node /repo/apps/indexer
 USER node
 EXPOSE 42069
 # /ready turns 200 once the backfill is done, so the old container serves until then

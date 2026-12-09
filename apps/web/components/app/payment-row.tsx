@@ -30,7 +30,7 @@ export function PaymentRow({ p }: { p: Row }) {
           <span className="amount hidden text-body-sm text-mute sm:block">{usd(p.usd)}</span>
           <StatusPill status={p.status} className="sm:hidden" />
         </span>
-        <StatusPill status={p.status} className="hidden w-[132px] justify-center sm:inline-flex" />
+        <StatusPill status={p.status} className="w-[132px] justify-center max-sm:hidden" />
       </Link>
     </li>
   )
