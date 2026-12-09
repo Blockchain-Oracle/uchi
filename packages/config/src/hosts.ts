@@ -29,9 +29,9 @@ export function hostRole(host: string | null | undefined): HostRole {
   return "site"
 }
 
-/** The phone app (S08) shares the passkey domain: these ids go into the association files. */
+/** The phone app (S09) shares the passkey domain: these ids go into the association files. */
 export const APPLE_TEAM_ID = "86C6ZFJ6V6"
 export const IOS_BUNDLE_ID = "xyz.uchipay.app"
 export const ANDROID_PACKAGE = "xyz.uchipay.app"
-/** The Android app's signing-certificate fingerprints; set when its signing key is made (S08). */
+/** The Android app's signing-certificate fingerprints; set when its signing key is made (S09). */
 export const ANDROID_CERT_SHA256: readonly string[] = []

@@ -21,6 +21,31 @@ export const UCHI_ADDRESSES = {
   settlement: "0xE374aa3255cbCe811bBb5C9a4914a512587959cB",
   /** Holds the starter pool of test dollars for new accounts. */
   treasury: "0xEbB11B6897997B210bb45D134620BC45c6088A1C",
+  /** Card gateway: follows the issuer's notices (capture, return, refund after a charge, what an account owes). */
+  cardSettler: "0x1898c9FF8f7de687897CACD1386d5467261C89Fe",
+  /** Card gateway: four senders of `holdWithSig`, so purchases in flight never wait on one nonce. */
+  cardRelayer1: "0xA3DA22a1dC8C7635C11f69Dc36a47a20465B0a79",
+  cardRelayer2: "0x7F141Dd8AF59a65B970afC788d6f16Ab074A502f",
+  cardRelayer3: "0x025509a6F564f2cB3dEA52223aE510eD09158e99",
+  cardRelayer4: "0xAcA582F3EB330672332c744c7C10eE3CDb71428D",
 } as const
+
+/** The file in `~/.uchi/` that holds each key (a `cast wallet new --json` file). */
+export const UCHI_KEY_FILES: Record<UchiKeyRole, string> = {
+  deployer: "deployer.json",
+  quoter: "quoter.json",
+  fulfiller: "fulfiller.json",
+  refunder: "refunder.json",
+  relayer: "relayer.json",
+  keeper: "keeper.json",
+  paymasterSigner: "paymaster-signer.json",
+  settlement: "settlement.json",
+  treasury: "treasury.json",
+  cardSettler: "card-settler.json",
+  cardRelayer1: "card-relayer-1.json",
+  cardRelayer2: "card-relayer-2.json",
+  cardRelayer3: "card-relayer-3.json",
+  cardRelayer4: "card-relayer-4.json",
+}
 
 export type UchiKeyRole = keyof typeof UCHI_ADDRESSES

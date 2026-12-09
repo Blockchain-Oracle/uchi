@@ -1,0 +1,677 @@
+diff --git a/utils/Arrays.sol b/utils/Arrays.sol
+index f19e3ae2646b07aa5f84e498533dbbd8ed71eb87..003293d22e26e9970c74b8586616307ada4afb43 100644
+--- a/utils/Arrays.sol
++++ b/utils/Arrays.sol
+@@ -407,7 +407,33 @@ library Arrays {
+         // allocate and copy
+         address[] memory result = new address[](end - start);
+         assembly ("memory-safe") {
+-            mcopy(add(result, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(result, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
+         }
+ 
+         return result;
+@@ -437,7 +463,33 @@ library Arrays {
+         // allocate and copy
+         bytes32[] memory result = new bytes32[](end - start);
+         assembly ("memory-safe") {
+-            mcopy(add(result, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(result, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
+         }
+ 
+         return result;
+@@ -467,7 +519,33 @@ library Arrays {
+         // allocate and copy
+         uint256[] memory result = new uint256[](end - start);
+         assembly ("memory-safe") {
+-            mcopy(add(result, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(result, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
+         }
+ 
+         return result;
+@@ -497,7 +575,33 @@ library Arrays {
+ 
+         // move and resize
+         assembly ("memory-safe") {
+-            mcopy(add(array, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(array, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
+             mstore(array, sub(end, start))
+         }
+ 
+@@ -545,7 +649,33 @@ library Arrays {
+ 
+         // replace
+         assembly ("memory-safe") {
+-            mcopy(
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(
+                 add(add(array, 0x20), mul(pos, 0x20)),
+                 add(add(replacement, 0x20), mul(offset, 0x20)),
+                 mul(length, 0x20)
+@@ -579,7 +709,33 @@ library Arrays {
+ 
+         // move and resize
+         assembly ("memory-safe") {
+-            mcopy(add(array, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(array, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
+             mstore(array, sub(end, start))
+         }
+ 
+@@ -627,7 +783,33 @@ library Arrays {
+ 
+         // replace
+         assembly ("memory-safe") {
+-            mcopy(
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(
+                 add(add(array, 0x20), mul(pos, 0x20)),
+                 add(add(replacement, 0x20), mul(offset, 0x20)),
+                 mul(length, 0x20)
+@@ -661,7 +843,33 @@ library Arrays {
+ 
+         // move and resize
+         assembly ("memory-safe") {
+-            mcopy(add(array, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(array, 0x20), add(add(array, 0x20), mul(start, 0x20)), mul(sub(end, start), 0x20))
+             mstore(array, sub(end, start))
+         }
+ 
+@@ -709,7 +917,33 @@ library Arrays {
+ 
+         // replace
+         assembly ("memory-safe") {
+-            mcopy(
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(
+                 add(add(array, 0x20), mul(pos, 0x20)),
+                 add(add(replacement, 0x20), mul(offset, 0x20)),
+                 mul(length, 0x20)
+diff --git a/utils/Bytes.sol b/utils/Bytes.sol
+index 61f85cdb51953b5c550386e59fecec55a7dfa3ea..6684c4bd848f9ce9a5c47ac8c4f265a023c10ce6 100644
+--- a/utils/Bytes.sol
++++ b/utils/Bytes.sol
+@@ -91,7 +91,33 @@ library Bytes {
+         // allocate and copy
+         bytes memory result = new bytes(end - start);
+         assembly ("memory-safe") {
+-            mcopy(add(result, 0x20), add(add(buffer, 0x20), start), sub(end, start))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(result, 0x20), add(add(buffer, 0x20), start), sub(end, start))
+         }
+ 
+         return result;
+@@ -121,7 +147,33 @@ library Bytes {
+ 
+         // move and resize
+         assembly ("memory-safe") {
+-            mcopy(add(buffer, 0x20), add(add(buffer, 0x20), start), sub(end, start))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(buffer, 0x20), add(add(buffer, 0x20), start), sub(end, start))
+             mstore(buffer, sub(end, start))
+         }
+ 
+@@ -165,7 +217,33 @@ library Bytes {
+ 
+         // replace
+         assembly ("memory-safe") {
+-            mcopy(add(add(buffer, 0x20), pos), add(add(replacement, 0x20), offset), length)
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++            memmove(add(add(buffer, 0x20), pos), add(add(replacement, 0x20), offset), length)
+         }
+ 
+         return buffer;
+@@ -192,7 +270,33 @@ library Bytes {
+         for (uint256 i = 0; i < buffers.length; ++i) {
+             bytes memory input = buffers[i];
+             assembly ("memory-safe") {
+-                mcopy(add(result, offset), add(input, 0x20), mload(input))
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
++                memmove(add(result, offset), add(input, 0x20), mload(input))
+             }
+             unchecked {
+                 offset += input.length;
+diff --git a/utils/Memory.sol b/utils/Memory.sol
+index 251d3942325885ae674dac9d7b9d802a351a0a7c..647061703a2645f4edcaeb9ef2b0c823b952457d 100644
+--- a/utils/Memory.sol
++++ b/utils/Memory.sol
+@@ -99,9 +99,35 @@ library Memory {
+         uint256 len = length(self);
+         Pointer ptr = _pointer(self);
+         assembly ("memory-safe") {
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
+             result := mload(0x40)
+             mstore(result, len)
+-            mcopy(add(result, 0x20), ptr, len)
++            memmove(add(result, 0x20), ptr, len)
+             mstore(0x40, add(add(result, len), 0x20))
+         }
+     }
+diff --git a/utils/RLP.sol b/utils/RLP.sol
+index cee10b110056b2275bf35db79f68c3489338345e..8d5523906f979fb6bb932b8c5fce9068bbdbd876 100644
+--- a/utils/RLP.sol
++++ b/utils/RLP.sol
+@@ -236,10 +236,36 @@ library RLP {
+             // Encode "short-bytes" as
+             // [ offset + input.length | input ]
+             assembly ("memory-safe") {
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
+                 result := mload(0x40)
+                 mstore(result, add(length, 1)) // length of the encoded data: 1 (prefix) + input.length
+                 mstore8(add(result, 0x20), add(length, offset)) // prefix: offset + input.length
+-                mcopy(add(result, 0x21), add(input, 0x20), length) // input
++                memmove(add(result, 0x21), add(input, 0x20), length) // input
+                 mstore(0x40, add(result, add(length, 0x21))) // reserve memory
+             }
+         } else {
+@@ -247,11 +273,37 @@ library RLP {
+             // [ SHORT_THRESHOLD + offset + input.length.length | input.length | input ]
+             uint256 lenlength = Math.log256(length) + 1;
+             assembly ("memory-safe") {
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
+                 result := mload(0x40)
+                 mstore(result, add(add(length, lenlength), 1)) // length of the encoded data: 1 (prefix) + input.length.length + input.length
+                 mstore8(add(result, 0x20), add(add(lenlength, offset), SHORT_THRESHOLD)) // prefix: SHORT_THRESHOLD + offset + input.length.length
+                 mstore(add(result, 0x21), shl(sub(256, mul(8, lenlength)), length)) // input.length
+-                mcopy(add(result, add(lenlength, 0x21)), add(input, 0x20), length) // input
++                memmove(add(result, add(lenlength, 0x21)), add(input, 0x20), length) // input
+                 mstore(0x40, add(result, add(add(length, lenlength), 0x21))) // reserve memory
+             }
+         }
+diff --git a/utils/cryptography/SignatureChecker.sol b/utils/cryptography/SignatureChecker.sol
+index 24d1f64a8b63cec1d1ea30ba17017d618e9219f8..794afdc4a8346ffcf2bc534cc863b7c515e1c59b 100644
+--- a/utils/cryptography/SignatureChecker.sol
++++ b/utils/cryptography/SignatureChecker.sol
+@@ -70,6 +70,32 @@ library SignatureChecker {
+         uint256 length = signature.length;
+ 
+         assembly ("memory-safe") {
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
+             // Encoded calldata following https://docs.soliditylang.org/en/v0.8.35/abi-spec.html:
+             // [ 0x00 - 0x03 ] <selector>
+             // [ 0x04 - 0x23 ] <hash>
+@@ -80,7 +106,7 @@ library SignatureChecker {
+             mstore(ptr, selector)
+             mstore(add(ptr, 0x04), hash)
+             mstore(add(ptr, 0x24), 0x40)
+-            mcopy(add(ptr, 0x44), signature, add(length, 0x20))
++            memmove(add(ptr, 0x44), signature, add(length, 0x20))
+             mstore(add(add(ptr, 0x64), length), 0)
+ 
+             // round up the length to the next multiple of 32 bytes to ensure that the calldata is properly padded
+diff --git a/utils/structs/Accumulators.sol b/utils/structs/Accumulators.sol
+index c53b2dd4bd71461f5ad1bbcc8e4030b4e05432c7..2331f6ffdd777399fbbe2395e6e93b287c172aae 100644
+--- a/utils/structs/Accumulators.sol
++++ b/utils/structs/Accumulators.sol
+@@ -99,6 +99,32 @@ library Accumulators {
+     /// @dev Flatten all the bytes entries in an Accumulator into a single buffer
+     function flatten(Accumulator memory self) internal pure returns (bytes memory result) {
+         assembly ("memory-safe") {
++            // Uchi patch for Shanghai (no MCOPY): copies len bytes from src to dst exactly as mcopy does.
++            function memmove(mm_dst, mm_src, mm_len) {
++                switch gt(mm_dst, mm_src)
++                case 0 {
++                    let mm_i := 0
++                    for {} iszero(gt(add(mm_i, 0x20), mm_len)) { mm_i := add(mm_i, 0x20) } {
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if lt(mm_i, mm_len) {
++                        let mm_keep := shr(shl(3, sub(mm_len, mm_i)), not(0))
++                        let mm_d := add(mm_dst, mm_i)
++                        mstore(mm_d, or(and(mload(add(mm_src, mm_i)), not(mm_keep)), and(mload(mm_d), mm_keep)))
++                    }
++                }
++                default {
++                    let mm_i := mm_len
++                    for {} iszero(lt(mm_i, 0x20)) {} {
++                        mm_i := sub(mm_i, 0x20)
++                        mstore(add(mm_dst, mm_i), mload(add(mm_src, mm_i)))
++                    }
++                    if mm_i {
++                        let mm_keep := shr(shl(3, mm_i), not(0))
++                        mstore(mm_dst, or(and(mload(mm_src), not(mm_keep)), and(mload(mm_dst), mm_keep)))
++                    }
++                }
++            }
+             result := mload(0x40)
+             let ptr := add(result, 0x20)
+             for {
+@@ -109,7 +135,7 @@ library Accumulators {
+                 let slice := mload(add(it, 0x20))
+                 let offset := and(slice, shr(128, not(0)))
+                 let length := shr(128, slice)
+-                mcopy(ptr, offset, length)
++                memmove(ptr, offset, length)
+                 ptr := add(ptr, length)
+             }
+             mstore(result, sub(ptr, add(result, 0x20)))

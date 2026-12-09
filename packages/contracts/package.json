@@ -1,0 +1,28 @@
+{
+  "name": "@uchi/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "forge build && node scripts/check-shanghai.mjs out",
+    "test": "forge test --no-match-path 'test/fork/*'",
+    "test:fork": "forge test --match-path 'test/fork/*'",
+    "deploy:dry": "tsx scripts/deploy.ts",
+    "deploy:aevum": "tsx scripts/deploy.ts --broadcast",
+    "typecheck": "tsc --noEmit",
+    "walk": "tsx scripts/walk/walk.ts",
+    "time:hold": "tsx scripts/walk/time-hold.ts"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@uchi/config": "workspace:*",
+    "ox": "0.14.67",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "viem": "catalog:"
+  }
+}

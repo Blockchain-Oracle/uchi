@@ -26,6 +26,12 @@ export const AEVUM_CONTRACTS = {
   multicall3: "0xcA11bde05977b3631167028862bE2a173976CA11",
 } as const
 
+/**
+ * Aevum's base fee sits at 7 wei, but nodes expect a tip of about 1.2 gwei (`eth_maxPriorityFeePerGas`). Our own
+ * transactions (deploys, the worker's and the gateway's sends) pay this flat price, sent as legacy transactions.
+ */
+export const AEVUM_GAS_PRICE_WEI = 1_500_000_000n
+
 /** tUSD8 has six decimals; people type and read two. */
 export const TOKEN_DECIMALS = 6
 export const DISPLAY_DECIMALS = 2

@@ -1,0 +1,193 @@
+{
+  "at": "2026-12-09T17:52:12.912Z",
+  "from": "this Mac (Lagos), public RPC",
+  "summary": {
+    "runs": 20,
+    "p50": 2011,
+    "p95": 2997,
+    "worst": 3032,
+    "best": 1548
+  },
+  "runs": [
+    {
+      "holdId": "0x7b198e49033babe92c1f57dfe7a086027431f222d214c657aacf93e31b2864cb",
+      "tx": "0x25af90234840ca92cf4cbfd1553a82e81983d8ab2f5442171e77b18778b95aaf",
+      "signMs": 6,
+      "sendMs": 363,
+      "minedMs": 2628,
+      "totalMs": 2997,
+      "block": 5300593
+    },
+    {
+      "holdId": "0x071dfdc58366ab906314b4c29c904b08dd4efc646aaa48e5ff494e7c5f6ff1e6",
+      "tx": "0x827476df812aa86c8830cdb4120bf663acb6f43c94ff9820a74f3ce506f016a6",
+      "signMs": 2,
+      "sendMs": 816,
+      "minedMs": 2215,
+      "totalMs": 3032,
+      "block": 5300596
+    },
+    {
+      "holdId": "0xedf4d76990e90b24a97f712587e266e459d264e57fcfd3062c5d645183bca623",
+      "tx": "0x5e41dcc2b9fcb0edfe81bb8404f18548d9a42a5b492101b537671c282f21c7e6",
+      "signMs": 3,
+      "sendMs": 341,
+      "minedMs": 2528,
+      "totalMs": 2871,
+      "block": 5300599
+    },
+    {
+      "holdId": "0x09421d4406555beea737b1220a5fc86ea2d7c26ea86d868c61fa20cda7f393be",
+      "tx": "0xac17561c4349d53e971c4d9b54953d90ebfb468eef23e12b287064d09e1ffbaf",
+      "signMs": 3,
+      "sendMs": 366,
+      "minedMs": 1654,
+      "totalMs": 2022,
+      "block": 5300601
+    },
+    {
+      "holdId": "0xfe1cadfeb82bdff07d76a85ed04d4691cfdfb0d7702626dd5b14458adc826670",
+      "tx": "0xc05678427b1c82ef2a092e8a95b01f61e495cd087049cdaf9b86ee680f3d1e7c",
+      "signMs": 3,
+      "sendMs": 336,
+      "minedMs": 1627,
+      "totalMs": 1966,
+      "block": 5300603
+    },
+    {
+      "holdId": "0xbf03fd79c62725f674b0a939784f0a1e5cfbbbaafe010de5d0df39daf2e7faa9",
+      "tx": "0x46a52358cfcfca7159ff93689b7e5a6faa5eebf9509c0dd5cb278f8b1f371332",
+      "signMs": 2,
+      "sendMs": 339,
+      "minedMs": 1670,
+      "totalMs": 2011,
+      "block": 5300605
+    },
+    {
+      "holdId": "0x1493ac4db6c425c6c815b18d3203c225488335b82e565fdfd38f9002bd543639",
+      "tx": "0x8002b7bdd7fdcdbc9c3f870b68b01e7e5b91d9b1b333573ce8c911a2c3bcd007",
+      "signMs": 3,
+      "sendMs": 366,
+      "minedMs": 1592,
+      "totalMs": 1962,
+      "block": 5300607
+    },
+    {
+      "holdId": "0x9a0fe593bfe00767159c4d8b126a1f98d13e8f1ccdecd17a7a72e5a1d87ad249",
+      "tx": "0x05202c253a2857404c201b549320122cedcb59930299c6215823b72b36beaad5",
+      "signMs": 3,
+      "sendMs": 337,
+      "minedMs": 1611,
+      "totalMs": 1951,
+      "block": 5300609
+    },
+    {
+      "holdId": "0x25ab7b21f1ecbb38d6d8c4fc79701d07ac25b6349f62db49ae290e71a8b7f163",
+      "tx": "0xa4c216ae3d8349cd72dfb36e1eedf737169b8715377813d238eb06e3bec2aaa1",
+      "signMs": 6,
+      "sendMs": 340,
+      "minedMs": 1813,
+      "totalMs": 2160,
+      "block": 5300611
+    },
+    {
+      "holdId": "0xdf3bcf5bd2f0d03687372c4aab38d654305b4fcfaa871572207ac86e4080d327",
+      "tx": "0xed7dfe94e652ea1a7b2c1707c202f2627199f6f01b8bbc9273855ac0587e88f3",
+      "signMs": 3,
+      "sendMs": 328,
+      "minedMs": 2069,
+      "totalMs": 2401,
+      "block": 5300613
+    },
+    {
+      "holdId": "0x8dc09b262ae5eaf78cb43044b9f9049cd42369390499c9823beb0c45946184fe",
+      "tx": "0xe736b22a9215bb8158698eb6a901d1ce4105af001541af051c42cc8d17a813d6",
+      "signMs": 7,
+      "sendMs": 321,
+      "minedMs": 1651,
+      "totalMs": 1978,
+      "block": 5300615
+    },
+    {
+      "holdId": "0x7bfee65f69601c27f9008e7f889660ca6974094ddabfbf982bacbf881630884e",
+      "tx": "0x56ef49ff5fbcbcdb7d48c0075883a90aa634a79ba0381b9bd40fa0dd01602ae6",
+      "signMs": 2,
+      "sendMs": 355,
+      "minedMs": 1632,
+      "totalMs": 1989,
+      "block": 5300617
+    },
+    {
+      "holdId": "0x4a5f1e79434d5127c78e5c2bbb8a975f031cc4b3ae43f1f509b05eab540a8f85",
+      "tx": "0xe55988b1b0b518eef68539ab16c9f6714928ddc6a519f57496bd68b32e7b3115",
+      "signMs": 3,
+      "sendMs": 330,
+      "minedMs": 1690,
+      "totalMs": 2022,
+      "block": 5300619
+    },
+    {
+      "holdId": "0x531f8ac2c49a81571a71124fb4c9f8ad62d2fd712e52e20b4f8509693a78fb04",
+      "tx": "0xaa9e223345864040f4703c8808ac9aaa82384d1b18c08170b236f8164b367dba",
+      "signMs": 3,
+      "sendMs": 320,
+      "minedMs": 1649,
+      "totalMs": 1971,
+      "block": 5300621
+    },
+    {
+      "holdId": "0xbcc8cddfcacf81a62251f786a5a96b50161617a9cdec626c97dba6ba9bace916",
+      "tx": "0x98dec96a55797796d39081cf207e08bfeac17a3e47fb6a29b0f9ae28b8ce5daa",
+      "signMs": 4,
+      "sendMs": 335,
+      "minedMs": 2334,
+      "totalMs": 2672,
+      "block": 5300623
+    },
+    {
+      "holdId": "0x12eb5c97504643403da177b6835f559c64f3e0439c869579b148331caacaf55e",
+      "tx": "0x929d7fc802e195230019bd53a76c58d5372144b9f9367020091085e6e9da0eea",
+      "signMs": 3,
+      "sendMs": 378,
+      "minedMs": 1245,
+      "totalMs": 1626,
+      "block": 5300625
+    },
+    {
+      "holdId": "0x7a35f56dfc4b353b14f99fa58ecbf9c231d93c50d489a2db2f8df7e96e2c7dba",
+      "tx": "0x9a19cf7139e033fc7a5c80ef16b7bc4d1e09bf32fab818ed9ed01292b7bc47b3",
+      "signMs": 2,
+      "sendMs": 330,
+      "minedMs": 1740,
+      "totalMs": 2072,
+      "block": 5300627
+    },
+    {
+      "holdId": "0x8481f4027f2941acab89f4afd5ad7c92eed4048e3f238c823df9055bb08d2b5c",
+      "tx": "0xd0d6ca2ea0c7fb0215684e363123df0afefa5bcbab91e38e91c82dc8e1b6f36f",
+      "signMs": 4,
+      "sendMs": 344,
+      "minedMs": 1644,
+      "totalMs": 1992,
+      "block": 5300629
+    },
+    {
+      "holdId": "0x0ac63a5c3483d5ce3d432580d93e8ed1912f1d08892fcdf8612c97001368ff3d",
+      "tx": "0xc281cba3164bb4aef3d732cf3a8782ca6b4d1a3e81970f177079cdc065654044",
+      "signMs": 2,
+      "sendMs": 384,
+      "minedMs": 2122,
+      "totalMs": 2508,
+      "block": 5300631
+    },
+    {
+      "holdId": "0xab5d57f4e21584da63e2430802c29bf82ea9cc0516ffa28047aca0c7036b2904",
+      "tx": "0x3716ba3ff715bfbe4625dcfadb51221d89b0ed15f5f2b139cfb697cb16b8a008",
+      "signMs": 3,
+      "sendMs": 342,
+      "minedMs": 1203,
+      "totalMs": 1548,
+      "block": 5300633
+    }
+  ]
+}

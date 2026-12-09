@@ -1,0 +1,52 @@
+{
+  "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "settlement": "0xE374aa3255cbCe811bBb5C9a4914a512587959cB",
+  "reserve": "0xE374aa3255cbCe811bBb5C9a4914a512587959cB",
+  "admin": "0x1421145a9317e119589AD74e180fE4596A5322E9",
+  "billCeilings": {
+    "maxItem": "1000000000",
+    "maxHeldPerAccount": "2000000000",
+    "maxHeldTotal": "50000000000",
+    "maxSettledPerDay": "20000000000"
+  },
+  "billLimits": {
+    "maxItem": "100000000",
+    "maxHeldPerAccount": "200000000",
+    "maxHeldTotal": "5000000000",
+    "maxSettledPerDay": "2000000000"
+  },
+  "billWindows": {
+    "minDeliver": 120,
+    "maxDeliver": 172800,
+    "refund": 2592000
+  },
+  "cardCeilings": {
+    "maxItem": "1000000000",
+    "maxHeldPerAccount": "2000000000",
+    "maxHeldTotal": "50000000000",
+    "maxSettledPerDay": "20000000000"
+  },
+  "cardLimits": {
+    "maxItem": "100000000",
+    "maxHeldPerAccount": "200000000",
+    "maxHeldTotal": "5000000000",
+    "maxSettledPerDay": "2000000000"
+  },
+  "cardWindows": {
+    "minHoldLife": 60,
+    "maxHoldLife": 2678400,
+    "refund": 15552000
+  },
+  "paymasterSigner": "0xF1290b09F58C4386BF9d376Fe919624F76275324",
+  "paymasterMaxCostPerOpWei": "50000000000000000",
+  "paymasterDepositWei": "50000000000000000",
+  "reserveApproval": "2000000000",
+  "reserveGasWei": "5000000000000000",
+  "roles": {
+    "quoter": "0xec882b881974dD65e51a600A423EfED5Cb2dFc48",
+    "fulfiller": "0xf057fB67ea3643c81793Ee91b54460c26eE6CC66",
+    "refunder": "0x78F8Ee568cDBe16bBf3F21f57202D2F7B2c98441",
+    "pauser": "0x1421145a9317e119589AD74e180fE4596A5322E9",
+    "cardSettler": "0x1898c9FF8f7de687897CACD1386d5467261C89Fe"
+  }
+}

@@ -18,6 +18,12 @@ jobs:
     steps:
       # Actions are pinned to full commit SHAs (tags can be moved).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      # Foundry builds the contracts, scans them for opcodes Aevum lacks, and runs their unit and invariant tests.
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.8.3
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -26,6 +32,49 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Lint, format, words people see, types, build
         run: pnpm run ci
+
+  contracts-fork:
+    # The contracts against a fork of Aevum testnet at a pinned block: real tUSD8, the real EntryPoint v0.7.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.8.3
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fork tests on Aevum testnet
+        run: pnpm --filter @uchi/contracts test:fork
+
+  web-image:
+    # Builds the web image exactly as Coolify does and checks it serves the real commit and the logos
+    # (on 9 Dec a green build shipped an image without public/).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the image
+        run: docker build -f infra/web.Dockerfile --build-arg SOURCE_COMMIT=${{ github.sha }} -t uchi-web:ci .
+      - name: Smoke-test the image
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          docker run -d --name web -p 3000:3000 uchi-web:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:3000/api/health > /dev/null 2>&1 && break
+            sleep 2
+          done
+          commit=$(curl -fsS http://127.0.0.1:3000/api/health | jq -r .commit)
+          if [ "$commit" != "$EXPECTED_COMMIT" ]; then
+            echo "health reports commit '$commit', expected '$EXPECTED_COMMIT'"; docker logs web; exit 1
+          fi
+          type=$(curl -fsS -o /dev/null -w '%{content_type}' http://127.0.0.1:3000/logos/airtel.png)
+          case "$type" in image/png*) echo "logo served as $type" ;; *) echo "logo served as '$type'"; docker logs web; exit 1 ;; esac
 
   secrets:
     runs-on: ubuntu-latest
