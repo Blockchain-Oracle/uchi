@@ -1,0 +1,10 @@
+# Gitleaks' default rules, plus one allowance: a value that is exactly an
+# Ethereum address (0x and 40 hex digits) is public, even under a field named
+# "token" or "cardKey". Anchored, so a 64-digit private key still fails.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public Ethereum addresses"
+regexTarget = "secret"
+regexes = ['''^0x[0-9a-fA-F]{40}$''']
