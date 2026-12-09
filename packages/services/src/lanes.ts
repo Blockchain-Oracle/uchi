@@ -78,6 +78,21 @@ export class LaneOwner {
     return this.owned.has(name)
   }
 
+  /**
+   * True once this process holds the lane, claiming it now if it doesn't yet: a deploy's overlap has ended since
+   * start-up, or the reserved connection was lost (then a fresh one is reserved on the next try).
+   */
+  async ensure(name: LaneName): Promise<boolean> {
+    if (this.owned.has(name)) return true
+    try {
+      await this.claim([name])
+    } catch {
+      this.conn = null
+      this.owned.clear()
+    }
+    return this.owned.has(name)
+  }
+
   async release(): Promise<void> {
     if (!this.conn) return
     await this.conn`select pg_advisory_unlock_all()`
@@ -275,7 +290,7 @@ export function send(
   meta: { purpose: string; subject?: string },
 ): Promise<Sent> {
   return serial(name, async () => {
-    if (!owner?.owns(name)) throw new LaneBusy(name)
+    if (!(await owner?.ensure(name))) throw new LaneBusy(name)
     const row = await laneRow(db, name)
     if (row.stopped) throw new LaneStopped(name)
     const from = addressOf(name)

@@ -56,8 +56,9 @@ export async function POST(
       }
     })
     .catch((e: unknown) => {
-      if (!(e instanceof LaneBusy))
-        console.error("receipt reclaim", e instanceof Error ? e.message : e)
+      // a busy lane is retried by the next press (a minute later); either way it is logged, never silent
+      if (e instanceof LaneBusy) lastTry.delete(slug)
+      console.error("receipt reclaim", e instanceof Error ? e.message : e)
     })
   return json({ kind: "started" })
 }
