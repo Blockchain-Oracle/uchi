@@ -815,7 +815,7 @@ export function AmountInput({
       <div className="flex flex-wrap gap-2">
         {/* the biller's minimum leads only when it is above the first preset (Eko's ₦12,041, not airtime's ₦5) */}
         {[
-          ...(minKobo > (presets[0] ?? 0n) ? [minKobo] : []),
+          ...(minKobo > (presets[0] ?? 0n) && !presets.includes(minKobo) ? [minKobo] : []),
           ...presets.filter((k) => k >= minKobo),
         ].map((k) => (
           <button
