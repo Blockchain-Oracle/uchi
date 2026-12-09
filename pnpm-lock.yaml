@@ -57,6 +57,22 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  apps/gateway:
+    dependencies:
+      '@uchi/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@uchi/issuers':
+        specifier: workspace:*
+        version: link:../../packages/issuers
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   apps/indexer:
     dependencies:
       '@uchi/chain':
@@ -315,6 +331,19 @@ importers:
         version: 7.0.2
 
   packages/i18n:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  packages/issuers:
+    dependencies:
+      '@uchi/config':
+        specifier: workspace:*
+        version: link:../config
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
