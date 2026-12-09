@@ -443,7 +443,13 @@ export function PayFlow({ kind }: { kind: BillKind }) {
           ask={ask}
           summary={{
             number: `•••• ${askedNumber.slice(-4)}`,
-            detail: kind === "electricity" ? t(`pay.summary.${d.meterType}`) : null,
+            // what is being bought: the meter's type, else the plan by its readable name
+            detail:
+              kind === "electricity"
+                ? t(`pay.summary.${d.meterType}`)
+                : d.plan
+                  ? planName(plans.find((p) => p.code === d.plan)?.name ?? "") || null
+                  : null,
             name: found?.name ?? null,
           }}
           sms={spec.contactPhone !== "none" ? (ask.phone ?? null) : null}
