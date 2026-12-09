@@ -199,3 +199,130 @@ export type StreamEvent =
   | { type: "payment"; payment: PublicPayment | PrivatePayment }
   | { type: "account"; me: Me }
   | { type: "ping" }
+
+// ------------------------------------------------------------------ the card (S03)
+
+/** What the person chooses for a new card: the sentence's parts. Amounts are base units. */
+export const CardTermsRequest = z.object({
+  name: z.string().trim().min(1).max(24),
+  cap: money,
+  most: money,
+  period: z.enum(["day", "week", "30d"]),
+  /** ISO date-time the card ends. */
+  endsAt: z.string().datetime(),
+  /** Kinds of shop turned on (0–4: subscriptions, groceries, food and drink, travel, everything else). */
+  shopKinds: z.array(z.number().int().min(0).max(4)).min(1).max(5),
+  onePurchase: z.boolean().default(false),
+})
+export type CardTermsRequest = z.infer<typeof CardTermsRequest>
+
+export const CardIdRequest = z.object({ cardId: z.string().min(4).max(64) })
+export const CardSubmitRequest = z.object({
+  cardId: z.string().min(4).max(64),
+  assertion: AssertionJSON,
+})
+export const CardFreezeRequest = z.object({
+  cardId: z.string().min(4).max(64),
+  frozen: z.boolean(),
+})
+export const CardTryRequest = z.object({
+  cardId: z.string().min(4).max(64),
+  kind: z.enum(["groceries", "streaming", "dinner", "travel"]),
+  /** A custom amount in cents (the "Over your limit" chip sends more than the card allows). */
+  cents: z.number().int().min(1).max(100_000).optional(),
+})
+export const ShopActionRequest = z.object({
+  purchaseId: z.string().min(4).max(64),
+  action: z.enum(["charge", "charge-less", "charge-more", "cancel", "refund"]),
+})
+
+export type CardPreparedAnswer =
+  | {
+      kind: "ready"
+      cardId: string
+      userOpHash: string
+      challenge: string
+      credentialIds: string[]
+      rpId: string
+      expiresAt: string
+    }
+  | { kind: "condition"; id: ConditionId; values: Record<string, string> }
+
+export type CardState =
+  | "signing"
+  | "making"
+  | "ready"
+  | "frozen"
+  | "stopping"
+  | "stopped"
+  | "ended"
+  | "failed"
+
+export type CardView = {
+  id: string
+  name: string
+  state: CardState
+  last4: string | null
+  expMonth: string | null
+  expYear: string | null
+  cap: string
+  most: string
+  period: "day" | "week" | "30d"
+  startsAt: string
+  endsAt: string
+  shopKinds: number[]
+  onePurchase: boolean
+  /** This period, read on chain (null until the allowance is mined). */
+  spent: string | null
+  left: string | null
+  periodEndsAt: string | null
+  approveTx: string | null
+  revokeTx: string | null
+  createdAt: string
+  stoppedAt: string | null
+}
+
+export type PurchaseStatus =
+  | "deciding"
+  | "held"
+  | "paid"
+  | "paid_some_held"
+  | "refunded"
+  | "reclaimed"
+  | "owed"
+  | "declined"
+  | "late_back"
+
+export type PurchaseView = {
+  id: string
+  cardId: string
+  cardName: string
+  last4: string | null
+  status: PurchaseStatus
+  shop: string
+  mcc: string | null
+  shopKind: number
+  asked: string
+  held: string
+  captured: string
+  returned: string
+  refunded: string
+  owed: string
+  declineReason: string | null
+  declineValues: Record<string, string> | null
+  decidedMs: number | null
+  holdTx: string | null
+  refusalTx: string | null
+  expiresAt: string | null
+  createdAt: string
+  endedAt: string | null
+  steps: { kind: string; amount: string; tx: string | null; at: string | null }[]
+}
+export const CardDetailsRequest = z.object({
+  cardId: z.string().min(4).max(64),
+  challengeId: z.string().uuid(),
+  response: AssertionJSON,
+})
+export type CardDetailsAnswer =
+  | { kind: "session"; session: string; env: "SANDBOX" | "PRODUCTION"; expiresAt: number }
+  | { kind: "refused" }

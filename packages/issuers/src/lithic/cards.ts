@@ -36,11 +36,13 @@ export async function createCard(
     memo: string
     spendLimitCents: number
     state?: "OPEN" | "PAUSED"
+    /** A single-use card: the issuer closes it after its first approved purchase. */
+    single?: boolean
     tags?: Record<string, string>
   },
 ): Promise<LithicCard> {
   const c = await call<Record<string, unknown>>("POST", "/cards", {
-    type: "VIRTUAL",
+    type: input.single ? "SINGLE_USE" : "VIRTUAL",
     memo: input.memo,
     spend_limit: input.spendLimitCents,
     spend_limit_duration: "TRANSACTION",

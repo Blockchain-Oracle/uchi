@@ -67,9 +67,7 @@ contract BillEscrowTest is Base {
         vm.prank(alice);
         bytes32 orderId = escrow.fundBySender(o, q);
         vm.prank(alice);
-        vm.expectRevert(
-            abi.encodeWithSelector(BillEscrow.OrderAlreadyFunded.selector, orderId, BillEscrow.Status.Held)
-        );
+        vm.expectRevert(abi.encodeWithSelector(BillEscrow.OrderAlreadyFunded.selector, orderId, BillEscrow.Status.Held));
         escrow.fundBySender(o, q);
     }
 
@@ -137,8 +135,7 @@ contract BillEscrowTest is Base {
         usd.mint(payer, 50 * USD);
         Order memory o = _order(address(0), uint128(20 * USD), LINK, 9);
         bytes32 orderId = escrow.hashOrder(o);
-        bytes memory auth =
-            _sign(payerPk, usd.receiveDigest(payer, address(escrow), o.amount, 0, o.payBy, orderId));
+        bytes memory auth = _sign(payerPk, usd.receiveDigest(payer, address(escrow), o.amount, 0, o.payBy, orderId));
 
         vm.prank(makeAddr("relayer")); // anyone may submit it
         escrow.fundWithAuthorization(o, _quote(o), payer, auth);
@@ -261,9 +258,7 @@ contract BillEscrowTest is Base {
         escrow.refundDelivered(orderId, uint128(15 * USD), keccak256("r1"));
 
         vm.prank(fulfiller);
-        vm.expectRevert(
-            abi.encodeWithSelector(BillEscrow.OverRefund.selector, orderId, 15 * USD, 26 * USD, 40 * USD)
-        );
+        vm.expectRevert(abi.encodeWithSelector(BillEscrow.OverRefund.selector, orderId, 15 * USD, 26 * USD, 40 * USD));
         escrow.refundDelivered(orderId, uint128(26 * USD), keccak256("r2"));
 
         vm.prank(fulfiller);
@@ -338,13 +333,13 @@ contract BillEscrowTest is Base {
         Order memory third = _order(alice, uint128(1 * USD), bytes32(0), 26);
         q = _quote(third);
         vm.prank(alice);
-        vm.expectRevert(
-            abi.encodeWithSelector(HeldMoney.OverHeldLimit.selector, alice, 200 * USD, 1 * USD, 200 * USD)
-        );
+        vm.expectRevert(abi.encodeWithSelector(HeldMoney.OverHeldLimit.selector, alice, 200 * USD, 1 * USD, 200 * USD));
         escrow.fundBySender(third, q);
 
         vm.prank(admin);
-        escrow.setLimits(HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(210 * USD), uint128(2_000 * USD)));
+        escrow.setLimits(
+            HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(210 * USD), uint128(2_000 * USD))
+        );
         Order memory bobs = _order(bob, uint128(11 * USD), bytes32(0), 27);
         q = _quote(bobs);
         vm.startPrank(bob);
@@ -356,16 +351,16 @@ contract BillEscrowTest is Base {
 
     function test_limits_dailySettle_butRefundsStillWork() public {
         vm.prank(admin);
-        escrow.setLimits(HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(50 * USD)));
+        escrow.setLimits(
+            HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(50 * USD))
+        );
         bytes32 a = _fundBySender(alice, _order(alice, uint128(40 * USD), bytes32(0), 28));
         bytes32 b = _fundBySender(alice, _order(alice, uint128(20 * USD), bytes32(0), 29));
         vm.prank(fulfiller);
         escrow.release(a, bytes32(0));
         uint256 day = vm.getBlockTimestamp() / 1 days;
         vm.prank(fulfiller);
-        vm.expectRevert(
-            abi.encodeWithSelector(HeldMoney.OverDailySettle.selector, day, 40 * USD, 20 * USD, 50 * USD)
-        );
+        vm.expectRevert(abi.encodeWithSelector(HeldMoney.OverDailySettle.selector, day, 40 * USD, 20 * USD, 50 * USD));
         escrow.release(b, bytes32(0));
         vm.prank(fulfiller);
         escrow.refund(b, BillEscrow.RefundReason.Other);
@@ -375,7 +370,9 @@ contract BillEscrowTest is Base {
     function test_setLimits_onlyAdmin_insideCeilings() public {
         vm.prank(admin);
         vm.expectRevert(abi.encodeWithSelector(HeldMoney.LimitAboveCeiling.selector, 1_001 * USD, 1_000 * USD));
-        escrow.setLimits(HeldMoney.Limits(uint128(1_001 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(2_000 * USD)));
+        escrow.setLimits(
+            HeldMoney.Limits(uint128(1_001 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(2_000 * USD))
+        );
 
         vm.prank(pauser);
         vm.expectRevert(

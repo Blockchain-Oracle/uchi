@@ -2,6 +2,7 @@
 pragma solidity 0.8.30;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
@@ -26,8 +27,14 @@ contract Allowances is EIP712, ReentrancyGuard, IAllowances {
     bytes32 public constant PAY_BILL_TYPEHASH =
         keccak256("PayBill(bytes32 allowanceId,bytes32 orderId,uint128 amount,uint256 deadline)");
     bytes32 public constant HOLD_TYPEHASH = keccak256(
-        "Hold(bytes32 allowanceId,bytes32 holdId,uint128 amount,uint8 shopKind,uint48 expiresAt,uint256 deadline)"
+        "Hold(bytes32 allowanceId,bytes32 holdId,uint128 asked,uint128 amount,uint8 shopKind,uint48 expiresAt,uint256 deadline)"
     );
+
+    /// @notice A hold may exceed what the shop asked by at most this share (a tip, a fuel or hotel top-up), so the
+    /// shop can charge a little more than it asked without the purchase owing. Plus `MARGIN_ROUNDING`.
+    uint256 public constant MAX_MARGIN_BPS = 2_000;
+    /// @notice One cent of the token: the margin is rounded up to whole cents.
+    uint256 public immutable MARGIN_ROUNDING;
     bytes32 public constant REVOKE_TYPEHASH = keccak256("RevokeAsSpender(bytes32 allowanceId,uint256 deadline)");
 
     /// @notice The three period lengths an allowance may use, counted in fixed blocks from its start.
@@ -138,6 +145,8 @@ contract Allowances is EIP712, ReentrancyGuard, IAllowances {
     error AllowanceIsRevoked(bytes32 allowanceId);
     error AllowanceNotActive(bytes32 allowanceId, uint256 nowTime, uint256 start, uint256 end);
     error OverMaxPerSpend(bytes32 allowanceId, uint256 requested, uint256 most);
+    /// @notice A hold below what the shop asked, or above it by more than the margin allows.
+    error BadHoldAmount(bytes32 allowanceId, uint256 asked, uint256 amount, uint256 most);
     error AllowanceExceeded(
         bytes32 allowanceId, uint256 requested, uint256 spentThisPeriod, uint256 cap, uint256 periodEnd
     );
@@ -157,6 +166,8 @@ contract Allowances is EIP712, ReentrancyGuard, IAllowances {
             revert ZeroAddress();
         }
         TOKEN = token;
+        uint8 decimals = IERC20Metadata(address(token)).decimals();
+        MARGIN_ROUNDING = decimals >= 2 ? 10 ** (decimals - 2) : 1;
         ESCROW = escrow;
         HOLDS = holdsContract;
     }
@@ -197,13 +208,14 @@ contract Allowances is EIP712, ReentrancyGuard, IAllowances {
     function hashHold(
         bytes32 allowanceId,
         bytes32 holdId,
+        uint128 asked,
         uint128 amount,
         uint8 shopKind,
         uint48 expiresAt,
         uint256 deadline
     ) public view returns (bytes32) {
         return _hashTypedDataV4(
-            keccak256(abi.encode(HOLD_TYPEHASH, allowanceId, holdId, amount, shopKind, expiresAt, deadline))
+            keccak256(abi.encode(HOLD_TYPEHASH, allowanceId, holdId, asked, amount, shopKind, expiresAt, deadline))
         );
     }
 
@@ -278,43 +290,70 @@ contract Allowances is EIP712, ReentrancyGuard, IAllowances {
     ) external nonReentrant returns (bytes32 orderId) {
         AllowanceState storage s = _live(allowanceId);
         orderId = ESCROW.hashOrder(order);
-        _checkSigner(s.spender, allowanceId, hashPayBill(allowanceId, orderId, order.amount, deadline), deadline, spenderSig);
-        if (s.billsRoot == bytes32(0) || !MerkleProof.verifyCalldata(proof, s.billsRoot, recipientLeaf(order.recipientHash)))
-        {
+        _checkSigner(
+            s.spender, allowanceId, hashPayBill(allowanceId, orderId, order.amount, deadline), deadline, spenderSig
+        );
+        if (
+            s.billsRoot == bytes32(0)
+                || !MerkleProof.verifyCalldata(proof, s.billsRoot, recipientLeaf(order.recipientHash))
+        ) {
             revert RecipientNotAllowed(allowanceId, order.recipientHash);
         }
         address account = s.account;
         if (order.payer != address(0) && order.payer != account) revert WrongPayer(order.payer, account);
 
-        _spend(s, allowanceId, address(ESCROW), orderId, order.amount, Kind.Bill);
+        _spend(s, allowanceId, address(ESCROW), orderId, order.amount, order.amount, Kind.Bill);
         ESCROW.fundFromAllowance(order, quoteSig, account, allowanceId);
         _afterSpend(address(ESCROW));
     }
 
     /// @notice Holds money for a card purchase under an allowance, with the card key's `Hold` signature. Checks every
     /// rule, moves the money from the account and makes the hold in `CardHolds`, all in this call.
+    /// `asked` is what the shop asked for: the most per purchase applies to it. `amount` is what the card key asks to
+    /// hold: `asked` plus a margin of at most `MAX_MARGIN_BPS` (and a cent of rounding). The margin is held only as far
+    /// as the room this period, the lifetime cap and the balance allow, so it never turns an allowed purchase into a
+    /// refusal; what is held counts in the period until it comes back.
+    /// @return held What was held: from `asked` up to `amount`.
     function holdWithSig(
         bytes32 allowanceId,
         bytes32 holdId,
+        uint128 asked,
         uint128 amount,
         uint8 shopKind,
         uint48 expiresAt,
         uint256 deadline,
         bytes calldata spenderSig
-    ) external nonReentrant {
+    ) external nonReentrant returns (uint128 held) {
         AllowanceState storage s = _live(allowanceId);
         _checkSigner(
             s.cardKey,
             allowanceId,
-            hashHold(allowanceId, holdId, amount, shopKind, expiresAt, deadline),
+            hashHold(allowanceId, holdId, asked, amount, shopKind, expiresAt, deadline),
             deadline,
             spenderSig
         );
         if ((s.shopKinds >> shopKind) & 1 == 0) revert ShopKindNotAllowed(allowanceId, shopKind);
+        uint256 most = uint256(asked) + (uint256(asked) * MAX_MARGIN_BPS + 9_999) / 10_000 + MARGIN_ROUNDING;
+        if (asked == 0 || amount < asked || amount > most) revert BadHoldAmount(allowanceId, asked, amount, most);
 
-        _spend(s, allowanceId, address(HOLDS), holdId, amount, Kind.Hold);
-        HOLDS.hold(holdId, s.account, allowanceId, amount, shopKind, expiresAt);
+        held = amount;
+        if (held > asked) {
+            uint256 room = _room(s, allowanceId);
+            if (held > room) held = room > asked ? uint128(room) : asked;
+        }
+        _spend(s, allowanceId, address(HOLDS), holdId, held, asked, Kind.Hold);
+        HOLDS.hold(holdId, s.account, allowanceId, held, shopKind, expiresAt);
         _afterSpend(address(HOLDS));
+    }
+
+    /// @dev What may still leave the account under this allowance now: the period's room, the lifetime's, the balance.
+    function _room(AllowanceState storage s, bytes32 id) private view returns (uint256 room) {
+        uint256 idx = (block.timestamp - s.start) / s.period;
+        room = s.capPerPeriod - spentIn[id][idx];
+        uint256 lifetimeLeft = s.lifetimeCap - s.spentLifetime;
+        if (lifetimeLeft < room) room = lifetimeLeft;
+        uint256 balance = TOKEN.balanceOf(s.account);
+        if (balance < room) room = balance;
     }
 
     // ------------------------------------------------------------------ money that comes back
@@ -369,7 +408,8 @@ contract Allowances is EIP712, ReentrancyGuard, IAllowances {
         if (s.account == address(0)) revert UnknownAllowance(allowanceId);
         if (block.timestamp > deadline) revert SignatureExpired(deadline, block.timestamp);
         bytes32 digest = hashRevoke(allowanceId, deadline);
-        bool bySpender = s.spender != address(0) && SignatureChecker.isValidSignatureNowCalldata(s.spender, digest, spenderSig);
+        bool bySpender =
+            s.spender != address(0) && SignatureChecker.isValidSignatureNowCalldata(s.spender, digest, spenderSig);
         bool byCard = !bySpender && s.cardKey != address(0)
             && SignatureChecker.isValidSignatureNowCalldata(s.cardKey, digest, spenderSig);
         if (!bySpender && !byCard) revert BadSpenderSignature(allowanceId);
@@ -465,10 +505,17 @@ contract Allowances is EIP712, ReentrancyGuard, IAllowances {
 
     /// @dev Checks the amounts, records the spend and moves the money from the account to this contract, approved
     /// for exactly `amount` to `source`, which pulls it in the next call.
-    function _spend(AllowanceState storage s, bytes32 id, address source, bytes32 ref, uint128 amount, Kind kind)
-        private
-    {
-        if (amount > s.maxPerSpend) revert OverMaxPerSpend(id, amount, s.maxPerSpend);
+    /// @param priced What the most per spend applies to: the bill's amount, or what the shop asked for a hold.
+    function _spend(
+        AllowanceState storage s,
+        bytes32 id,
+        address source,
+        bytes32 ref,
+        uint128 amount,
+        uint256 priced,
+        Kind kind
+    ) private {
+        if (priced > s.maxPerSpend) revert OverMaxPerSpend(id, priced, s.maxPerSpend);
         uint256 idx = (block.timestamp - s.start) / s.period;
         if (skipped[id][idx]) revert PeriodIsSkipped(id, idx);
         uint256 periodEnd = _periodEnd(s, idx);

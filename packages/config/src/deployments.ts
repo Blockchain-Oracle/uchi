@@ -4,19 +4,19 @@
  */
 export const UCHI_CONTRACTS = {
   allowances: {
-    address: "0xC6ad828b818b79f2F6082FE723B65e5059FA8f17",
-    creationTx: "0x1ace873c9d1fa7e650cec044370f55faa246cdc0cd822749af30144037d4adc8",
-    block: 5298892,
+    address: "0xAee57e0277C445338fC9300D205bd1C57F7F8A5e",
+    creationTx: "0xaba5d4e52e6cef66441b541b89aee1c5fe9baa130feffaaeadf1a47331184ea4",
+    block: 5320342,
   },
   billEscrow: {
-    address: "0xEA870E9982597E6313A85513aa51fB9Fa79dB276",
-    creationTx: "0xaa338de96cae1c16b4a774e91ec6398f6717d569a7c9d48b9c8f627645da7458",
-    block: 5298895,
+    address: "0x7ADA31F4106163F15916d0F814b45972050c5e61",
+    creationTx: "0xed82314d9611f8f0ecefea2366920049e7765cf753a3602d2ee19f6d9c08dc8e",
+    block: 5320345,
   },
   cardHolds: {
-    address: "0x4Cea343c72A3e48B18d165c337e5691CcF3d3e3D",
-    creationTx: "0x1993a2a6c58567308486c754148cfbf7b317ea61c80f3271f3d2336002472353",
-    block: 5298898,
+    address: "0x1a99Df105382B56faB7d8FBfDF1c83363429Ca48",
+    creationTx: "0xf932b0524a458b508808dc82f37239675798a8c0347ad61f0a3ba72e1607b1a6",
+    block: 5320348,
   },
   accountFactory: {
     address: "0x2b79d634F523ec211356DEf8740aA433ea37E8F5",

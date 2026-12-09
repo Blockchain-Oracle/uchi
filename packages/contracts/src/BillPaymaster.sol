@@ -24,10 +24,7 @@ contract BillPaymaster is PaymasterSigner, Ownable2Step {
 
     error ZeroAddress();
 
-    constructor(address signer_, address owner_, uint256 maxCostPerOp)
-        EIP712("Uchi Paymaster", "1")
-        Ownable(owner_)
-    {
+    constructor(address signer_, address owner_, uint256 maxCostPerOp) EIP712("Uchi Paymaster", "1") Ownable(owner_) {
         if (signer_ == address(0)) revert ZeroAddress();
         SIGNER = signer_;
         MAX_COST_PER_OP = maxCostPerOp;

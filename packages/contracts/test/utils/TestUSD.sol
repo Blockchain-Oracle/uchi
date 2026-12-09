@@ -81,7 +81,9 @@ contract TestUSD is ERC20, EIP712 {
         uint256 validBefore,
         bytes32 nonce
     ) public pure returns (bytes32) {
-        return keccak256(abi.encode(RECEIVE_WITH_AUTHORIZATION_TYPEHASH, from, to, value, validAfter, validBefore, nonce));
+        return keccak256(
+            abi.encode(RECEIVE_WITH_AUTHORIZATION_TYPEHASH, from, to, value, validAfter, validBefore, nonce)
+        );
     }
 
     function receiveDigest(

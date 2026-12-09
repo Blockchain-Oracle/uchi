@@ -33,8 +33,8 @@ test("a restaurant holds 20% more, rounded up to the cent; a grocer holds what i
   assert.equal(heldFor(unitsFromCents(33), "5812"), unitsFromCents(40)) // 39.6 → 40
   assert.equal(heldFor(unitsFromCents(125), "5411"), unitsFromCents(125))
   // capped at the most per purchase, never below what was asked
-  assert.equal(heldFor(unitsFromCents(45), "5812", unitsFromCents(50)), unitsFromCents(50))
-  assert.equal(heldFor(unitsFromCents(60), "5812", unitsFromCents(50)), unitsFromCents(60))
+  // the most per purchase applies to what was asked: the margin rides on top (the contract trims it to the room)
+  assert.equal(heldFor(unitsFromCents(50), "5812"), unitsFromCents(60))
 })
 
 test("a refusal on chain becomes our reason with its numbers", () => {

@@ -16,7 +16,9 @@ contract CardHoldsTest is Base {
     function setUp() public override {
         super.setUp();
         (cardKey, cardKeyPk) = makeAddrAndKey("card-key");
-        card = _grant(_allowance(alice, address(0), cardKey, uint128(150 * USD), uint128(100 * USD), uint128(1_000 * USD)));
+        card = _grant(
+            _allowance(alice, address(0), cardKey, uint128(150 * USD), uint128(100 * USD), uint128(1_000 * USD))
+        );
     }
 
     function _state(bytes32 holdId)
@@ -31,8 +33,14 @@ contract CardHoldsTest is Base {
 
     function test_hold_isMadeThroughAllowancesOnly() public {
         _hold(cardKeyPk, card, H1, uint128(50 * USD));
-        (address account, uint48 createdAt, uint48 expiresAt,,,,, bytes32 allowanceId, uint8 kind, CardHolds.Status st) =
-            holds.holds(H1);
+        (
+            address account,
+            uint48 createdAt,
+            uint48 expiresAt,,,,,
+            bytes32 allowanceId,
+            uint8 kind,
+            CardHolds.Status st
+        ) = holds.holds(H1);
         assertEq(account, alice);
         assertEq(createdAt, vm.getBlockTimestamp());
         assertEq(expiresAt, vm.getBlockTimestamp() + 8 days);
@@ -50,19 +58,25 @@ contract CardHoldsTest is Base {
         _hold(cardKeyPk, card, H1, uint128(10 * USD));
         uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
         uint256 deadline = vm.getBlockTimestamp() + 30;
-        bytes memory sig = _sign(cardKeyPk, allowances.hashHold(card, H1, uint128(10 * USD), 5, expiresAt, deadline));
+        bytes memory sig = _sign(
+            cardKeyPk, allowances.hashHold(card, H1, uint128(10 * USD), uint128(10 * USD), 5, expiresAt, deadline)
+        );
         vm.expectRevert(abi.encodeWithSelector(Allowances.AlreadySpent.selector, H1));
-        allowances.holdWithSig(card, H1, uint128(10 * USD), 5, expiresAt, deadline, sig);
+        allowances.holdWithSig(card, H1, uint128(10 * USD), uint128(10 * USD), 5, expiresAt, deadline, sig);
 
         bytes32 h2 = keccak256("purchase-2");
         uint48 tooLong = uint48(vm.getBlockTimestamp() + 32 days);
-        sig = _sign(cardKeyPk, allowances.hashHold(card, h2, uint128(10 * USD), 5, tooLong, deadline));
+        sig =
+            _sign(cardKeyPk, allowances.hashHold(card, h2, uint128(10 * USD), uint128(10 * USD), 5, tooLong, deadline));
         vm.expectRevert(
             abi.encodeWithSelector(
-                CardHolds.HoldLifeOutOfRange.selector, tooLong, vm.getBlockTimestamp() + 1 minutes, vm.getBlockTimestamp() + 31 days
+                CardHolds.HoldLifeOutOfRange.selector,
+                tooLong,
+                vm.getBlockTimestamp() + 1 minutes,
+                vm.getBlockTimestamp() + 31 days
             )
         );
-        allowances.holdWithSig(card, h2, uint128(10 * USD), 5, tooLong, deadline, sig);
+        allowances.holdWithSig(card, h2, uint128(10 * USD), uint128(10 * USD), 5, tooLong, deadline, sig);
     }
 
     function test_hold_overItemLimit() public {
@@ -72,9 +86,11 @@ contract CardHoldsTest is Base {
         bytes32 big = _grant(a);
         uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
         uint256 deadline = vm.getBlockTimestamp() + 30;
-        bytes memory sig = _sign(cardKeyPk, allowances.hashHold(big, H1, uint128(101 * USD), 5, expiresAt, deadline));
+        bytes memory sig = _sign(
+            cardKeyPk, allowances.hashHold(big, H1, uint128(101 * USD), uint128(101 * USD), 5, expiresAt, deadline)
+        );
         vm.expectRevert(abi.encodeWithSelector(HeldMoney.OverItemLimit.selector, 101 * USD, 100 * USD));
-        allowances.holdWithSig(big, H1, uint128(101 * USD), 5, expiresAt, deadline, sig);
+        allowances.holdWithSig(big, H1, uint128(101 * USD), uint128(101 * USD), 5, expiresAt, deadline, sig);
     }
 
     // ------------------------------------------------------------------ following the issuer
@@ -164,7 +180,9 @@ contract CardHoldsTest is Base {
         vm.warp(uint256(createdAt) + 180 days);
         vm.prank(settler);
         vm.expectRevert(
-            abi.encodeWithSelector(CardHolds.AfterRefundBy.selector, vm.getBlockTimestamp(), uint256(createdAt) + 180 days)
+            abi.encodeWithSelector(
+                CardHolds.AfterRefundBy.selector, vm.getBlockTimestamp(), uint256(createdAt) + 180 days
+            )
         );
         holds.refundCaptured(H1, uint128(1 * USD), keccak256("ref-3"));
         assertEq(usd.balanceOf(alice), 970 * USD);
@@ -189,9 +207,11 @@ contract CardHoldsTest is Base {
         uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
         uint256 deadline = vm.getBlockTimestamp() + 30;
         bytes32 h2 = keccak256("purchase-2");
-        bytes memory sig = _sign(cardKeyPk, allowances.hashHold(card2, h2, uint128(5 * USD), 5, expiresAt, deadline));
+        bytes memory sig = _sign(
+            cardKeyPk, allowances.hashHold(card2, h2, uint128(5 * USD), uint128(5 * USD), 5, expiresAt, deadline)
+        );
         vm.expectRevert(abi.encodeWithSelector(CardHolds.OwedOpen.selector, alice, 4 * USD));
-        allowances.holdWithSig(card2, h2, uint128(5 * USD), 5, expiresAt, deadline, sig);
+        allowances.holdWithSig(card2, h2, uint128(5 * USD), uint128(5 * USD), 5, expiresAt, deadline, sig);
 
         vm.startPrank(alice);
         usd.approve(address(holds), 4 * USD);
@@ -270,9 +290,10 @@ contract CardHoldsTest is Base {
         uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
         uint256 deadline = vm.getBlockTimestamp() + 30;
         bytes32 h3 = keccak256("purchase-3");
-        bytes memory sig = _sign(cardKeyPk, allowances.hashHold(card, h3, uint128(USD), 5, expiresAt, deadline));
+        bytes memory sig =
+            _sign(cardKeyPk, allowances.hashHold(card, h3, uint128(USD), uint128(USD), 5, expiresAt, deadline));
         vm.expectRevert(HeldMoney.IntakeIsPaused.selector);
-        allowances.holdWithSig(card, h3, uint128(USD), 5, expiresAt, deadline, sig);
+        allowances.holdWithSig(card, h3, uint128(USD), uint128(USD), 5, expiresAt, deadline, sig);
 
         vm.prank(refunder);
         holds.release(H1, uint128(10 * USD), CardHolds.ReturnReason.Cancelled, keccak256("r"));

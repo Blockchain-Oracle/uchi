@@ -151,6 +151,9 @@ importers:
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.2.13)(@opentelemetry/api@1.10.0)(pg@8.23.1)(postgres@3.4.10)
+      lithic-embed:
+        specifier: 0.1.0-beta.3
+        version: 0.1.0-beta.3
       lucide-react:
         specifier: 1.89.0
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -2458,6 +2461,9 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
+  lithic-embed@0.1.0-beta.3:
+    resolution: {integrity: sha512-rduNtR0K8mb1RZneAEp4fJfd5xypk7YOo0tRMNyJxp/W+CZ5BmqmJYZNoX2odHDFuzRkbDcnhBRAPEkIyeglsQ==}
+
   lru-cache@10.4.3:
     resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
 
@@ -2781,6 +2787,9 @@ packages:
   strip-ansi@7.2.0:
     resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
     engines: {node: '>=12'}
+
+  style-observer@0.1.2:
+    resolution: {integrity: sha512-VdGkVx7dGqEzosau63CI33vRJsAGKPJCXyS9f5ze7gFbgsXm0wt5liXUNB9+YjyfhMyD+iTwNa7sM4cvpP3N9Q==}
 
   styled-jsx@5.1.6:
     resolution: {integrity: sha512-qSVyDTeMotdvQYoHWLNGwRFJHC+i+ZvdBRYosOFgC+Wg1vx4frN2/RG/NA7SYqqvKNLf39P2LSRA2pu6n0XYZA==}
@@ -4406,6 +4415,11 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
+  lithic-embed@0.1.0-beta.3:
+    dependencies:
+      csstype: 3.2.4
+      style-observer: 0.1.2
+
   lru-cache@10.4.3: {}
 
   lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1):
@@ -4829,6 +4843,8 @@ snapshots:
   strip-ansi@7.2.0:
     dependencies:
       ansi-regex: 6.6.0
+
+  style-observer@0.1.2: {}
 
   styled-jsx@5.1.6(react@19.3.1):
     dependencies:

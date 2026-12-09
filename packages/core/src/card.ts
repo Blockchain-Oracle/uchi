@@ -52,16 +52,19 @@ export const takesMargin = (mcc: string | undefined | null) => {
 }
 
 /**
- * What to hold for a purchase: the asked amount, plus the margin (rounded up to the cent) where it applies, never
- * past the card's most per purchase (a margin must not turn an allowed purchase into a refusal) and never below
- * what was asked. A total above the hold is paid by Uchi and owed.
+ * What to ask the chain to hold for a purchase: the asked amount, plus the margin (rounded up to the cent) where it
+ * applies. The card's most per purchase applies to the asked amount alone; the contract holds the margin only as far
+ * as the period, the lifetime and the balance have room, so a margin never turns an allowed purchase into a refusal.
+ * A total above what was held is paid by Uchi and owed.
  */
-export function heldFor(asked: bigint, mcc: string | undefined | null, most?: bigint): bigint {
+export function heldFor(asked: bigint, mcc: string | undefined | null): bigint {
   if (!takesMargin(mcc)) return asked
-  const withMargin = ceilToCent(asked + (asked * BigInt(MARGIN_BPS)) / 10_000n)
-  if (most === undefined || withMargin <= most) return withMargin
-  return most > asked ? most : asked
+  return withMargin(asked)
 }
+
+/** An amount with the margin on top, rounded up to the cent. */
+export const withMargin = (asked: bigint) =>
+  ceilToCent(asked + (asked * BigInt(MARGIN_BPS)) / 10_000n)
 
 /** Why a purchase was declined: the product's own reasons (`flows/card.md` § Declined). */
 export type DeclineReason =
@@ -72,6 +75,7 @@ export type DeclineReason =
   | "card-frozen"
   | "card-stopped"
   | "card-ended"
+  | "card-used"
   | "owed-open"
   | "aevum-late"
   | "card-paused"
@@ -87,6 +91,8 @@ export const ISSUER_RESULT: Record<DeclineReason, string> = {
   // Lithic's documented results have no "inactive"; anything off its list declines as a malformed answer
   "card-stopped": "CARD_PAUSED",
   "card-ended": "CARD_PAUSED",
+  // a one-purchase card after its purchase
+  "card-used": "CARD_PAUSED",
   "owed-open": "INSUFFICIENT_FUNDS",
   "aevum-late": "INSUFFICIENT_FUNDS",
   "card-paused": "INSUFFICIENT_FUNDS",

@@ -73,7 +73,9 @@ contract BillAccountTest is Base {
     }
 
     function test_factory_refusesAnInvalidKey() public {
-        vm.expectRevert(abi.encodeWithSelector(BillAccount.InvalidPasskey.selector, bytes32(uint256(1)), bytes32(uint256(2))));
+        vm.expectRevert(
+            abi.encodeWithSelector(BillAccount.InvalidPasskey.selector, bytes32(uint256(1)), bytes32(uint256(2)))
+        );
         factory.createAccount(bytes32(uint256(1)), bytes32(uint256(2)), 0);
     }
 
@@ -218,7 +220,8 @@ contract BillAccountTest is Base {
         bytes memory q = _quote(o);
 
         // a passkey signature over the token's digest, without the account's own domain, is refused
-        bytes memory raw = Passkeys.sign(pk1, usd.receiveDigest(address(account), address(escrow), o.amount, 0, o.payBy, orderId));
+        bytes memory raw =
+            Passkeys.sign(pk1, usd.receiveDigest(address(account), address(escrow), o.amount, 0, o.payBy, orderId));
         vm.expectRevert("FiatTokenV2: invalid signature");
         escrow.fundWithAuthorization(o, q, address(account), raw);
 
@@ -229,11 +232,16 @@ contract BillAccountTest is Base {
         vm.expectRevert("FiatTokenV2: invalid signature");
         escrow.fundWithAuthorization(o, q, address(account), forTwin);
 
-        assertEq(account.isValidSignature(bytes32(0x7739773977397739773977397739773977397739773977397739773977397739), ""), bytes4(0x77390001));
+        assertEq(
+            account.isValidSignature(bytes32(0x7739773977397739773977397739773977397739773977397739773977397739), ""),
+            bytes4(0x77390001)
+        );
     }
 
     function test_allowanceGrant_signedWithPasskey() public {
-        Allowances.Allowance memory a = _allowance(address(account), makeAddr("ai"), address(0), uint128(50 * USD), uint128(20 * USD), uint128(100 * USD));
+        Allowances.Allowance memory a = _allowance(
+            address(account), makeAddr("ai"), address(0), uint128(50 * USD), uint128(20 * USD), uint128(100 * USD)
+        );
         bytes32 structHash = keccak256(
             abi.encode(
                 allowances.ALLOWANCE_TYPEHASH(),

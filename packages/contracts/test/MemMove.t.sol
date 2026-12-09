@@ -91,7 +91,10 @@ contract MemMoveTest is Test {
         assertEq(Bytes.concat(parts), bytes.concat(parts[0], parts[1], parts[2]));
     }
 
-    function testFuzz_arrays_sliceSpliceReplace(uint256 seed, uint8 len, uint8 start, uint8 end, uint8 pos) public pure {
+    function testFuzz_arrays_sliceSpliceReplace(uint256 seed, uint8 len, uint8 start, uint8 end, uint8 pos)
+        public
+        pure
+    {
         uint256[] memory arr = new uint256[](len);
         for (uint256 i; i < len; ++i) {
             arr[i] = uint256(keccak256(abi.encode(seed, i)));

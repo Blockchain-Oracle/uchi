@@ -50,6 +50,14 @@ abstract contract UchiDeploy is CommonBase {
 
     /// @param creator The address whose `new` calls create the contracts (the broadcaster, or the test contract).
     function _deployUchi(Params memory p, address creator) internal returns (Deployed memory d) {
+        d = _deployMoney(p, creator);
+        d.factory = new BillAccountFactory();
+        d.paymaster = new BillPaymaster(p.paymasterSigner, p.admin, p.paymasterMaxCostPerOp);
+    }
+
+    /// @dev The three contracts that hold and move money, alone: a redeploy of these keeps people's accounts (the
+    /// factory) and the paymaster where they are.
+    function _deployMoney(Params memory p, address creator) internal returns (Deployed memory d) {
         uint64 nonce = vm.getNonce(creator);
         address escrowAt = vm.computeCreateAddress(creator, nonce + 1);
         address holdsAt = vm.computeCreateAddress(creator, nonce + 2);
@@ -61,9 +69,6 @@ abstract contract UchiDeploy is CommonBase {
         d.holds = new CardHolds(_setup(p, p.cardCeilings, p.cardLimits), address(d.allowances), p.cardWindows);
         if (address(d.escrow) != escrowAt) revert AddressPredictionFailed(escrowAt, address(d.escrow));
         if (address(d.holds) != holdsAt) revert AddressPredictionFailed(holdsAt, address(d.holds));
-
-        d.factory = new BillAccountFactory();
-        d.paymaster = new BillPaymaster(p.paymasterSigner, p.admin, p.paymasterMaxCostPerOp);
     }
 
     function _setup(Params memory p, Ceilings memory c, HeldMoney.Limits memory l)

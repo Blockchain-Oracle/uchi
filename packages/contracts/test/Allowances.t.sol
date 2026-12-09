@@ -165,7 +165,9 @@ contract AllowancesTest is Base {
 
         bytes32 stranger = keccak256("someone else's meter");
         Order memory o = _billOrder(stranger, uint128(5 * USD), 2);
-        _expectPayBillRevert(id, o, spenderPk, abi.encodeWithSelector(Allowances.RecipientNotAllowed.selector, id, stranger));
+        _expectPayBillRevert(
+            id, o, spenderPk, abi.encodeWithSelector(Allowances.RecipientNotAllowed.selector, id, stranger)
+        );
 
         o = _billOrder(rhMeter, uint128(21 * USD), 3);
         _expectPayBillRevert(
@@ -223,7 +225,10 @@ contract AllowancesTest is Base {
         // 120 spent: the lifetime cap is reached even though each period had room
         Order memory o = _billOrder(rhMeter, uint128(1 * USD), 200);
         _expectPayBillRevert(
-            id, o, spenderPk, abi.encodeWithSelector(Allowances.LifetimeExceeded.selector, id, 1 * USD, 120 * USD, 120 * USD)
+            id,
+            o,
+            spenderPk,
+            abi.encodeWithSelector(Allowances.LifetimeExceeded.selector, id, 1 * USD, 120 * USD, 120 * USD)
         );
         assertEq(allowances.requiredApproval(alice), 0);
     }
@@ -394,7 +399,8 @@ contract AllowancesTest is Base {
     // ------------------------------------------------------------------ card holds through an allowance
 
     function test_hold_keysAndShopKinds() public {
-        Allowances.Allowance memory a = _allowance(alice, address(0), cardKey, uint128(80 * USD), uint128(60 * USD), uint128(500 * USD));
+        Allowances.Allowance memory a =
+            _allowance(alice, address(0), cardKey, uint128(80 * USD), uint128(60 * USD), uint128(500 * USD));
         a.shopKinds = (1 << 5) | (1 << 7);
         bytes32 id = _grant(a);
 
@@ -403,17 +409,101 @@ contract AllowancesTest is Base {
 
         uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
         uint256 deadline = vm.getBlockTimestamp() + 30;
-        bytes memory sig =
-            _sign(cardKeyPk, allowances.hashHold(id, keccak256("auth-2"), uint128(5 * USD), 6, expiresAt, deadline));
+        bytes memory sig = _sign(
+            cardKeyPk,
+            allowances.hashHold(id, keccak256("auth-2"), uint128(5 * USD), uint128(5 * USD), 6, expiresAt, deadline)
+        );
         vm.expectRevert(abi.encodeWithSelector(Allowances.ShopKindNotAllowed.selector, id, 6));
-        allowances.holdWithSig(id, keccak256("auth-2"), uint128(5 * USD), 6, expiresAt, deadline, sig);
+        allowances.holdWithSig(id, keccak256("auth-2"), uint128(5 * USD), uint128(5 * USD), 6, expiresAt, deadline, sig);
 
         // a bills spender key can't hold
         (, uint256 otherPk) = makeAddrAndKey("other");
-        sig = _sign(otherPk, allowances.hashHold(id, keccak256("auth-3"), uint128(5 * USD), 5, expiresAt, deadline));
+        sig = _sign(
+            otherPk,
+            allowances.hashHold(id, keccak256("auth-3"), uint128(5 * USD), uint128(5 * USD), 5, expiresAt, deadline)
+        );
         vm.expectRevert(abi.encodeWithSelector(Allowances.BadSpenderSignature.selector, id));
-        allowances.holdWithSig(id, keccak256("auth-3"), uint128(5 * USD), 5, expiresAt, deadline, sig);
+        allowances.holdWithSig(id, keccak256("auth-3"), uint128(5 * USD), uint128(5 * USD), 5, expiresAt, deadline, sig);
         _assertBooks();
+    }
+
+    /// The most per purchase applies to what the shop asked; the margin rides on top, up to 20% and a cent.
+    function test_hold_marginAboveMostPerPurchase() public {
+        Allowances.Allowance memory a =
+            _allowance(alice, address(0), cardKey, uint128(80 * USD), uint128(10 * USD), uint128(500 * USD));
+        a.shopKinds = 1 << 2;
+        bytes32 id = _grant(a);
+        uint128 asked = uint128(10 * USD);
+        uint256 most = asked + (uint256(asked) * 2_000 + 9_999) / 10_000 + allowances.MARGIN_ROUNDING();
+
+        // a $10 dinner on a $10-a-purchase card holds $12: the tip fits
+        _holdAsked(cardKeyPk, id, keccak256("dinner"), asked, uint128(12 * USD), 2);
+        assertEq(holds.heldOf(alice), 12 * USD);
+
+        uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
+        uint256 deadline = vm.getBlockTimestamp() + 30;
+        // more than the margin allows
+        bytes32 h = keccak256("too-much");
+        bytes memory sig =
+            _sign(cardKeyPk, allowances.hashHold(id, h, asked, uint128(most + 1), 2, expiresAt, deadline));
+        vm.expectRevert(abi.encodeWithSelector(Allowances.BadHoldAmount.selector, id, asked, most + 1, most));
+        allowances.holdWithSig(id, h, asked, uint128(most + 1), 2, expiresAt, deadline, sig);
+        // less than asked
+        h = keccak256("too-little");
+        sig = _sign(cardKeyPk, allowances.hashHold(id, h, asked, asked - 1, 2, expiresAt, deadline));
+        vm.expectRevert(abi.encodeWithSelector(Allowances.BadHoldAmount.selector, id, asked, asked - 1, most));
+        allowances.holdWithSig(id, h, asked, asked - 1, 2, expiresAt, deadline, sig);
+        // the shop asking more than the most per purchase is still refused, margin or not
+        h = keccak256("over");
+        uint128 over = uint128(10 * USD + 1);
+        sig = _sign(cardKeyPk, allowances.hashHold(id, h, over, over, 2, expiresAt, deadline));
+        vm.expectRevert(abi.encodeWithSelector(Allowances.OverMaxPerSpend.selector, id, over, 10 * USD));
+        allowances.holdWithSig(id, h, over, over, 2, expiresAt, deadline, sig);
+        // the margin counts in the period: $12 of $80 spent
+        (,,, uint256 spent,) = allowances.available(id);
+        assertEq(spent, 12 * USD);
+        _assertBooks();
+    }
+
+    /// The margin shrinks to the room left (period, then balance) and never turns an allowed purchase into a refusal.
+    function test_hold_marginShrinksToTheRoom() public {
+        Allowances.Allowance memory a =
+            _allowance(alice, address(0), cardKey, uint128(10 * USD), uint128(10 * USD), uint128(500 * USD));
+        a.shopKinds = 1 << 2;
+        bytes32 id = _grant(a);
+        // $10 asked on a $10-a-period card: the $2 margin has no room, so $10 is held
+        _holdAsked(cardKeyPk, id, keccak256("dinner-1"), uint128(10 * USD), uint128(12 * USD), 2);
+        assertEq(holds.heldOf(alice), 10 * USD);
+        (,,, uint256 spent,) = allowances.available(id);
+        assertEq(spent, 10 * USD);
+
+        // a balance just above the asked amount: the margin takes only what is there
+        Allowances.Allowance memory b =
+            _allowance(bob, address(0), cardKey, uint128(80 * USD), uint128(10 * USD), uint128(500 * USD));
+        b.shopKinds = 1 << 2;
+        bytes32 idB = _grant(b);
+        uint256 extra = usd.balanceOf(bob) - 5 * USD - USD / 2;
+        vm.prank(bob);
+        usd.transfer(address(0xdead), extra);
+        _holdAsked(cardKeyPk, idB, keccak256("dinner-2"), uint128(5 * USD), uint128(6 * USD), 2);
+        assertEq(holds.heldOf(bob), 5 * USD + USD / 2);
+        assertEq(usd.balanceOf(bob), 0);
+        _assertBooks();
+    }
+
+    /// A signature for one asked amount can't be replayed with another.
+    function test_hold_askedIsSigned() public {
+        Allowances.Allowance memory a =
+            _allowance(alice, address(0), cardKey, uint128(80 * USD), uint128(10 * USD), uint128(500 * USD));
+        a.shopKinds = 1 << 2;
+        bytes32 id = _grant(a);
+        uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
+        uint256 deadline = vm.getBlockTimestamp() + 30;
+        bytes32 h = keccak256("p");
+        bytes memory sig =
+            _sign(cardKeyPk, allowances.hashHold(id, h, uint128(5 * USD), uint128(6 * USD), 2, expiresAt, deadline));
+        vm.expectRevert(abi.encodeWithSelector(Allowances.BadSpenderSignature.selector, id));
+        allowances.holdWithSig(id, h, uint128(6 * USD), uint128(6 * USD), 2, expiresAt, deadline, sig);
     }
 
     function test_credit_onlyFromTheEscrows() public {

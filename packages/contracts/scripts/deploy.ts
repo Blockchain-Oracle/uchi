@@ -27,11 +27,14 @@ import {
   REFUND_RESERVE_APPROVAL,
   REFUND_RESERVE_KEY,
   UCHI_ADDRESSES,
+  UCHI_CONTRACTS,
 } from "@uchi/config"
 import { getAddress } from "viem"
 import { keyOf } from "./lib/keys.ts"
 
 const broadcast = process.argv.includes("--broadcast")
+// only the three money contracts: people's accounts (the factory) and the paymaster stay where they are
+const keepAccounts = process.argv.includes("--keep-accounts")
 const root = new URL("..", import.meta.url).pathname
 
 const limits = (l: HeldMoneyLimits) => ({
@@ -104,6 +107,7 @@ const run = spawnSync("forge", args, {
     ...process.env,
     UCHI_DEPLOYER_KEY: keyOf("deployer"),
     UCHI_RESERVE_KEY: keyOf(REFUND_RESERVE_KEY),
+    UCHI_KEEP_ACCOUNTS: keepAccounts ? "1" : "0",
   },
 })
 if (run.status !== 0) process.exit(run.status ?? 1)
@@ -146,6 +150,12 @@ for (const t of latest.transactions) {
       tx: t.hash,
       block: blockOf(t.hash),
     }
+  }
+}
+if (keepAccounts) {
+  for (const k of ["accountFactory", "accountImplementation", "paymaster"] as const) {
+    const c = UCHI_CONTRACTS[k]
+    deployed[k] = { address: c.address, tx: c.creationTx, block: c.block }
   }
 }
 for (const k of [...Object.values(names), "accountImplementation"]) {

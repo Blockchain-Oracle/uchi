@@ -258,3 +258,41 @@ export async function endSession(db: Db, token: string): Promise<void> {
 export async function passkeysOf(db: Db, accountId: string) {
   return db.select().from(passkey).where(eq(passkey.accountId, accountId))
 }
+
+/**
+ * A fresh Face ID from someone already signed in (Show details): the assertion must be over the saved challenge and
+ * from one of this account's own passkeys. No session is made.
+ */
+export async function verifyFresh(
+  db: Db,
+  viewer: Viewer,
+  challengeId: string,
+  response: Parameters<typeof verifyAuthenticationResponse>[0]["response"],
+): Promise<boolean> {
+  const expected = await takeChallenge(db, challengeId, "sign_in")
+  if (!expected) return false
+  const [row] = await db
+    .select({ p: passkey })
+    .from(passkey)
+    .where(and(eq(passkey.credentialId, response.id), eq(passkey.accountId, viewer.accountId)))
+  if (!row) return false
+  const result = await verifyAuthenticationResponse({
+    response,
+    expectedChallenge: expected,
+    expectedOrigin: env.appOrigin(),
+    expectedRPID: env.rpId(),
+    credential: {
+      id: row.p.credentialId,
+      publicKey: isoBase64URL.toBuffer(row.p.publicKey),
+      counter: row.p.counter,
+      ...(row.p.transports ? { transports: row.p.transports as never } : {}),
+    },
+    requireUserVerification: true,
+  }).catch(() => null)
+  if (!result?.verified) return false
+  await db
+    .update(passkey)
+    .set({ counter: result.authenticationInfo.newCounter, lastUsedAt: new Date() })
+    .where(eq(passkey.credentialId, row.p.credentialId))
+  return true
+}

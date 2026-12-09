@@ -48,9 +48,7 @@
         "account_address_unique": {
           "name": "account_address_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "address"
-          ]
+          "columns": ["address"]
         }
       },
       "policies": {},
@@ -251,12 +249,8 @@
           "tableFrom": "attempt",
           "tableTo": "payment",
           "schemaTo": "app",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -266,9 +260,7 @@
         "attempt_requestId_unique": {
           "name": "attempt_requestId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "request_id"
-          ]
+          "columns": ["request_id"]
         }
       },
       "policies": {},
@@ -386,10 +378,7 @@
       "compositePrimaryKeys": {
         "catalogue_variation_service_id_code_pk": {
           "name": "catalogue_variation_service_id_code_pk",
-          "columns": [
-            "service_id",
-            "code"
-          ]
+          "columns": ["service_id", "code"]
         }
       },
       "uniqueConstraints": {},
@@ -553,9 +542,7 @@
         "chain_send_hash_unique": {
           "name": "chain_send_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "hash"
-          ]
+          "columns": ["hash"]
         }
       },
       "policies": {},
@@ -939,12 +926,8 @@
           "tableFrom": "passkey",
           "tableTo": "account",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1204,12 +1187,8 @@
           "tableFrom": "payment",
           "tableTo": "account",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1218,12 +1197,8 @@
           "tableFrom": "payment",
           "tableTo": "quote",
           "schemaTo": "app",
-          "columnsFrom": [
-            "quote_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quote_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1233,23 +1208,17 @@
         "payment_quoteId_unique": {
           "name": "payment_quoteId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "quote_id"
-          ]
+          "columns": ["quote_id"]
         },
         "payment_orderId_unique": {
           "name": "payment_orderId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "order_id"
-          ]
+          "columns": ["order_id"]
         },
         "payment_receiptSlug_unique": {
           "name": "payment_receiptSlug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "receipt_slug"
-          ]
+          "columns": ["receipt_slug"]
         }
       },
       "policies": {},
@@ -1390,12 +1359,8 @@
           "tableFrom": "quote",
           "tableTo": "account",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1404,12 +1369,8 @@
           "tableFrom": "quote",
           "tableTo": "name_check",
           "schemaTo": "app",
-          "columnsFrom": [
-            "name_check_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["name_check_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1419,9 +1380,7 @@
         "quote_orderId_unique": {
           "name": "quote_orderId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "order_id"
-          ]
+          "columns": ["order_id"]
         }
       },
       "policies": {},
@@ -1596,12 +1555,8 @@
           "tableFrom": "saved_bill",
           "tableTo": "account",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1672,12 +1627,8 @@
           "tableFrom": "session",
           "tableTo": "account",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1752,12 +1703,8 @@
           "tableFrom": "starter_grant",
           "tableTo": "account",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1767,16 +1714,12 @@
         "starter_grant_accountId_unique": {
           "name": "starter_grant_accountId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "account_id"
-          ]
+          "columns": ["account_id"]
         },
         "starter_grant_credentialId_unique": {
           "name": "starter_grant_credentialId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "credential_id"
-          ]
+          "columns": ["credential_id"]
         }
       },
       "policies": {},
@@ -1958,12 +1901,8 @@
           "tableFrom": "user_op",
           "tableTo": "account",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1972,12 +1911,8 @@
           "tableFrom": "user_op",
           "tableTo": "payment",
           "schemaTo": "app",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2016,10 +1951,7 @@
       "compositePrimaryKeys": {
         "vend_slot_service_id_number_pk": {
           "name": "vend_slot_service_id_number_pk",
-          "columns": [
-            "service_id",
-            "number"
-          ]
+          "columns": ["service_id", "number"]
         }
       },
       "uniqueConstraints": {},
@@ -2032,43 +1964,22 @@
     "app.attempt_state": {
       "name": "attempt_state",
       "schema": "app",
-      "values": [
-        "prepared",
-        "dispatching",
-        "answered"
-      ]
+      "values": ["prepared", "dispatching", "answered"]
     },
     "app.chain_send_status": {
       "name": "chain_send_status",
       "schema": "app",
-      "values": [
-        "signed",
-        "sent",
-        "mined",
-        "failed",
-        "replaced"
-      ]
+      "values": ["signed", "sent", "mined", "failed", "replaced"]
     },
     "app.chain_status": {
       "name": "chain_status",
       "schema": "app",
-      "values": [
-        "none",
-        "held",
-        "released",
-        "refunded",
-        "reclaimed"
-      ]
+      "values": ["none", "held", "released", "refunded", "reclaimed"]
     },
     "app.grant_status": {
       "name": "grant_status",
       "schema": "app",
-      "values": [
-        "reserved",
-        "sending",
-        "confirmed",
-        "failed"
-      ]
+      "values": ["reserved", "sending", "confirmed", "failed"]
     },
     "app.payment_status": {
       "name": "payment_status",
@@ -2090,13 +2001,7 @@
     "app.user_op_status": {
       "name": "user_op_status",
       "schema": "app",
-      "values": [
-        "prepared",
-        "sending",
-        "included",
-        "failed",
-        "abandoned"
-      ]
+      "values": ["prepared", "sending", "included", "failed", "abandoned"]
     }
   },
   "schemas": {

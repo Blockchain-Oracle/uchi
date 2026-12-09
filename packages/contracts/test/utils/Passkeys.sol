@@ -59,9 +59,10 @@ library Passkeys {
             abi.encode(keccak256("Uchi Account"), keccak256("1"), block.chainid, account, bytes32(0));
         bytes32 structHash = keccak256(abi.encodePacked(typehash, contentsHash, domainBytes));
         bytes32 hash = keccak256(abi.encodePacked("\x19\x01", appSeparator, structHash));
-        return abi.encodePacked(
-            sign(pk, hash), appSeparator, contentsHash, contentsType, uint16(bytes(contentsType).length)
-        );
+        return
+            abi.encodePacked(
+                sign(pk, hash), appSeparator, contentsHash, contentsType, uint16(bytes(contentsType).length)
+            );
     }
 
     function _nameOf(string memory contentsType) private pure returns (string memory) {

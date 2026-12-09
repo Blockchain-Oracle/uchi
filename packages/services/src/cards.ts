@@ -4,7 +4,7 @@
  * (the token approval and the allowance with this card's key); once it is mined the card is opened at the issuer.
  * If the operation never lands, the paused card is closed, so nothing is left half-made.
  */
-import type { AssertionJSON } from "@uchi/api"
+import type { AssertionJSON, CardView, PurchaseView } from "@uchi/api"
 import {
   type Allowance,
   addresses,
@@ -17,7 +17,7 @@ import {
   verifyPasskeySignature,
 } from "@uchi/chain"
 import { CARDS_PER_ACCOUNT, type LithicEnv, PASSKEY_TIMEOUT_MS, SHOP_KINDS } from "@uchi/config"
-import { type ConditionId, centsFromUnits, shopKindsBits } from "@uchi/core"
+import { type ConditionId, centsFromUnits, shopKindsBits, withMargin } from "@uchi/core"
 import { card, type Db, purchase, purchaseStep, userOp } from "@uchi/db"
 import {
   createCard,
@@ -90,16 +90,18 @@ const LIVE_STATES = ["signing", "making", "ready", "frozen", "stopping"] as cons
 function allowanceFor(viewer: Viewer, terms: CardTerms, cardKey: Hex, nowS: number): Allowance {
   const period = CARD_PERIODS[terms.period]
   const end = Math.floor(terms.endsAt.getTime() / 1000)
-  // a one-purchase card spends at most its one purchase; otherwise the cap in every period until the end
   const periods = Math.max(1, Math.ceil((end - nowS) / period))
-  const cap = terms.onePurchase ? terms.most : terms.cap
+  // a one-purchase card: its one purchase, with room for a tip's margin on top
+  const one = withMargin(terms.most)
+  // money that comes back (a cancel, a margin not charged) returns to its period but never to the lifetime total,
+  // which is what the account approved: one period more leaves room for it
   return {
     account: viewer.address,
     spender: zeroAddress,
     cardKey,
-    capPerPeriod: cap,
+    capPerPeriod: terms.onePurchase ? one : terms.cap,
     maxPerSpend: terms.most,
-    lifetimeCap: terms.onePurchase ? terms.most : cap * BigInt(periods),
+    lifetimeCap: terms.onePurchase ? one : terms.cap * BigInt(periods + 1),
     period,
     start: nowS - 5,
     end,
@@ -150,6 +152,8 @@ export async function prepareCard(db: Db, viewer: Viewer, terms: CardTerms): Pro
       memo: `Uchi · ${terms.name}`.slice(0, 60),
       spendLimitCents: Number(centsFromUnits(terms.most)),
       state: "PAUSED",
+      // the issuer closes a single-use card after its first approval, as the gateway answers it only once
+      single: terms.onePurchase,
       tags: { card: id },
     })
   } catch (e) {
@@ -257,6 +261,34 @@ async function giveUpOnCard(db: Db, cardId: string, issuerToken: string | null) 
     .update(card)
     .set({ state: "failed", updatedAt: new Date() })
     .where(and(eq(card.id, cardId), inArray(card.state, ["signing", "making"])))
+}
+
+/** Face ID was closed: the waiting operation is dropped, and a card still being made is closed at the issuer. */
+export async function cancelCardOperation(
+  db: Db,
+  viewer: Viewer,
+  cardId: string,
+): Promise<boolean> {
+  const dropped = await db
+    .update(userOp)
+    .set({ status: "abandoned", endedAt: new Date() })
+    .where(
+      and(
+        eq(userOp.cardId, cardId),
+        eq(userOp.accountId, viewer.accountId),
+        eq(userOp.status, "prepared"),
+      ),
+    )
+    .returning({ purpose: userOp.purpose })
+  if (dropped.length === 0) return false
+  if (dropped.some((d) => d.purpose === "card-make")) {
+    const [c] = await db
+      .select({ id: card.id, issuerToken: card.issuerToken })
+      .from(card)
+      .where(and(eq(card.id, cardId), eq(card.state, "signing")))
+    if (c) await giveUpOnCard(db, c.id, c.issuerToken)
+  }
+  return true
 }
 
 export type CardSubmitResult =
@@ -456,7 +488,8 @@ export async function cardDetails(db: Db, viewer: Viewer, cardId: string) {
   const s = await detailsSession(issuer(), c.issuerToken, env.appOrigin())
   return {
     ...s,
-    base: lithicEnv() === "sandbox" ? "https://sandbox.lithic.com/v1" : "https://api.lithic.com/v1",
+    // the issuer's own frames load from its host for this environment (its browser kit knows the address)
+    env: lithicEnv() === "sandbox" ? ("SANDBOX" as const) : ("PRODUCTION" as const),
   }
 }
 
@@ -558,4 +591,154 @@ export async function cardsOf(db: Db, accountId: string) {
     .from(card)
     .where(and(eq(card.accountId, accountId), notInArray(card.state, ["failed"])))
     .orderBy(desc(card.createdAt))
+}
+
+// ------------------------------------------------------------------ what the app shows
+
+const PERIOD_NAME: Record<number, CardView["period"]> = {
+  86400: "day",
+  604800: "week",
+  2592000: "30d",
+}
+
+async function availableOf(allowanceId: string | null) {
+  if (!allowanceId) return null
+  try {
+    const [active, , periodEnd, spent, left] = (await publicClient().readContract({
+      address: addresses.allowances,
+      abi: allowancesAbi,
+      functionName: "available",
+      args: [allowanceId as Hex],
+    })) as readonly [boolean, bigint, bigint, bigint, bigint]
+    if (!active && spent === 0n && periodEnd === 0n) return null
+    return { spent, left, periodEnd }
+  } catch {
+    return null
+  }
+}
+
+export async function cardView(c: typeof card.$inferSelect): Promise<CardView> {
+  const live = ["ready", "frozen", "making", "stopping"].includes(c.state)
+  const a = live ? await availableOf(c.allowanceId) : null
+  const bits = c.shopKinds
+  return {
+    id: c.id,
+    name: c.name,
+    state: c.state === "ready" && c.endsAt.getTime() <= Date.now() ? "ended" : c.state,
+    last4: c.last4,
+    expMonth: c.expMonth,
+    expYear: c.expYear,
+    cap: c.capPerPeriod.toString(),
+    most: c.maxPerSpend.toString(),
+    period: PERIOD_NAME[c.period] ?? "30d",
+    startsAt: c.startsAt.toISOString(),
+    endsAt: c.endsAt.toISOString(),
+    shopKinds: [0, 1, 2, 3, 4].filter((k) => ((bits >> k) & 1) === 1),
+    onePurchase: c.onePurchase,
+    spent: a ? a.spent.toString() : null,
+    left: a ? a.left.toString() : null,
+    periodEndsAt: a ? new Date(Number(a.periodEnd) * 1000).toISOString() : null,
+    approveTx: c.approveTx,
+    revokeTx: c.revokeTx,
+    createdAt: c.createdAt.toISOString(),
+    stoppedAt: c.stoppedAt?.toISOString() ?? null,
+  }
+}
+
+export function purchaseView(
+  p: typeof purchase.$inferSelect,
+  c: Pick<typeof card.$inferSelect, "name" | "last4">,
+  steps: (typeof purchaseStep.$inferSelect)[],
+): PurchaseView {
+  return {
+    id: p.id,
+    cardId: p.cardId,
+    cardName: c.name,
+    last4: c.last4,
+    status: p.status,
+    shop: p.shop,
+    mcc: p.mcc,
+    shopKind: p.shopKind,
+    asked: p.asked.toString(),
+    held: p.held.toString(),
+    captured: p.captured.toString(),
+    returned: p.returned.toString(),
+    refunded: p.refunded.toString(),
+    owed: p.owed.toString(),
+    declineReason: p.declineReason,
+    declineValues: p.declineValues ?? null,
+    decidedMs: p.decidedMs,
+    holdTx: p.status === "declined" || p.status === "late_back" ? null : p.holdTx,
+    refusalTx: p.refusalTx,
+    expiresAt: p.expiresAt?.toISOString() ?? null,
+    createdAt: p.createdAt.toISOString(),
+    endedAt: p.endedAt?.toISOString() ?? null,
+    steps: steps
+      .filter((s) => s.amount > 0n || s.kind === "release_expired")
+      .map((s) => ({
+        kind: s.kind,
+        amount: s.amount.toString(),
+        tx: s.tx,
+        at: s.doneAt?.toISOString() ?? null,
+      })),
+  }
+}
+
+/** The account's cards with this period's numbers from the chain. */
+export async function cardViews(db: Db, accountId: string): Promise<CardView[]> {
+  return Promise.all((await cardsOf(db, accountId)).map(cardView))
+}
+
+/** Purchases, newest first: all of the account's, or one card's. */
+export async function purchaseViews(
+  db: Db,
+  accountId: string,
+  cardId?: string,
+  limit = 50,
+): Promise<PurchaseView[]> {
+  const rows = await db
+    .select({ p: purchase, c: card })
+    .from(purchase)
+    .innerJoin(card, eq(card.id, purchase.cardId))
+    .where(and(eq(purchase.accountId, accountId), ...(cardId ? [eq(purchase.cardId, cardId)] : [])))
+    .orderBy(desc(purchase.createdAt))
+    .limit(limit)
+  if (rows.length === 0) return []
+  const steps = await db
+    .select()
+    .from(purchaseStep)
+    .where(
+      inArray(
+        purchaseStep.purchaseId,
+        rows.map((r) => r.p.id),
+      ),
+    )
+  return rows.map((r) =>
+    purchaseView(
+      r.p,
+      r.c,
+      steps.filter((s) => s.purchaseId === r.p.id),
+    ),
+  )
+}
+
+/** One purchase, the account's own; or by the issuer's id (the Try panel follows its purchase by it). */
+export async function purchaseFor(
+  db: Db,
+  accountId: string,
+  by: { id: string } | { issuerToken: string },
+): Promise<PurchaseView | null> {
+  const [r] = await db
+    .select({ p: purchase, c: card })
+    .from(purchase)
+    .innerJoin(card, eq(card.id, purchase.cardId))
+    .where(
+      and(
+        eq(purchase.accountId, accountId),
+        "id" in by ? eq(purchase.id, by.id) : eq(purchase.issuerToken, by.issuerToken),
+      ),
+    )
+  if (!r) return null
+  const steps = await db.select().from(purchaseStep).where(eq(purchaseStep.purchaseId, r.p.id))
+  return purchaseView(r.p, r.c, steps)
 }

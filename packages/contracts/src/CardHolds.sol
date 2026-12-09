@@ -83,7 +83,9 @@ contract CardHolds is HeldMoney, ICardHolds {
     event HoldReturned(bytes32 indexed holdId, uint256 amount, uint256 stillHeld, ReturnReason reason);
     event HoldReclaimed(bytes32 indexed holdId, address caller, uint256 amount);
     event CaptureRefunded(bytes32 indexed holdId, uint256 amount, uint256 refundedTotal);
-    event OwedRecorded(address indexed account, bytes32 indexed allowanceId, bytes32 ref, uint256 amount, uint256 owedNow);
+    event OwedRecorded(
+        address indexed account, bytes32 indexed allowanceId, bytes32 ref, uint256 amount, uint256 owedNow
+    );
     event OwedPaid(address indexed account, address payer, uint256 amount, uint256 owedNow);
     event OwedCleared(address indexed account, bytes32 ref, uint256 amount, uint256 owedNow);
     event PaidOwedRefunded(address indexed account, bytes32 ref, uint256 amount, uint256 refundedTotal);

@@ -3422,6 +3422,32 @@ export const allowancesAbi = [
   },
   {
     "type": "function",
+    "name": "MARGIN_ROUNDING",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MAX_MARGIN_BPS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "PAY_BILL_TYPEHASH",
     "inputs": [],
     "outputs": [
@@ -4040,6 +4066,11 @@ export const allowancesAbi = [
         "internalType": "bytes32"
       },
       {
+        "name": "asked",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
         "name": "amount",
         "type": "uint128",
         "internalType": "uint128"
@@ -4142,6 +4173,11 @@ export const allowancesAbi = [
         "internalType": "bytes32"
       },
       {
+        "name": "asked",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
         "name": "amount",
         "type": "uint128",
         "internalType": "uint128"
@@ -4167,7 +4203,13 @@ export const allowancesAbi = [
         "internalType": "bytes"
       }
     ],
-    "outputs": [],
+    "outputs": [
+      {
+        "name": "held",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
     "stateMutability": "nonpayable"
   },
   {
@@ -4791,6 +4833,32 @@ export const allowancesAbi = [
         "name": "why",
         "type": "string",
         "internalType": "string"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "BadHoldAmount",
+    "inputs": [
+      {
+        "name": "allowanceId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "asked",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "most",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },

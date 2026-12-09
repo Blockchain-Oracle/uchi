@@ -23,7 +23,7 @@ import {
 } from "@uchi/core"
 import { card, type Db, purchase } from "@uchi/db"
 import { cardKeyAccount, holdIdOf, newId } from "@uchi/services"
-import { eq, sql } from "drizzle-orm"
+import { and, eq, notInArray, sql } from "drizzle-orm"
 import {
   type Abi,
   BaseError,
@@ -32,6 +32,7 @@ import {
   type Hex,
   keccak256,
   type PublicClient,
+  parseEventLogs,
 } from "viem"
 import type { Relayers } from "./relayers.ts"
 
@@ -137,14 +138,25 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
     return decline(m.token, ended ? "card-ended" : "card-stopped", `card is ${c.state}`)
   }
 
+  // a one-purchase card answers once (the issuer's single-use card closes after it too)
+  if (c.onePurchase) {
+    const [used] = await g.db
+      .select({ id: purchase.id })
+      .from(purchase)
+      .where(and(eq(purchase.cardId, c.id), notInArray(purchase.status, ["declined", "late_back"])))
+      .limit(1)
+    if (used) return decline(m.token, "card-used", "one-purchase card already used")
+  }
+
   const askedCents = m.amounts?.cardholder?.amount ?? m.amount ?? 0
   const issuerHoldCents = m.amounts?.hold?.amount ?? askedCents
-  const asked = unitsFromCents(askedCents)
   const mcc = m.merchant?.mcc ?? null
-  // the issuer may already hold more than asked (fuel, hotels): the margin is never added twice
-  const ours = heldFor(asked, mcc, c.maxPerSpend)
+  // the issuer may already hold more than the shop asked (fuel, hotels): that is the price, with no margin on top
+  const shopAsked = unitsFromCents(askedCents)
   const issuerHold = unitsFromCents(issuerHoldCents)
-  const held = issuerHold > ours ? issuerHold : ours
+  const asked = issuerHold > shopAsked ? issuerHold : shopAsked
+  // the contract holds the margin only as far as there is room; the receipt says what it held
+  const held = issuerHold > shopAsked ? issuerHold : heldFor(shopAsked, mcc)
   const shopKind = shopKindOf(mcc)
   const holdId = holdIdOf("lithic", m.token)
   const nowChain = Math.floor(Date.now() / 1000) + g.clockOffsetS()
@@ -211,6 +223,7 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
   const terms = {
     allowanceId: c.allowanceId as Hex,
     holdId,
+    asked,
     amount: held,
     shopKind,
     expiresAt,
@@ -220,7 +233,7 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
   const data = encodeFunctionData({
     abi: allowancesAbi,
     functionName: "holdWithSig",
-    args: [terms.allowanceId, holdId, held, shopKind, expiresAt, sigDeadline, sig],
+    args: [terms.allowanceId, holdId, asked, held, shopKind, expiresAt, sigDeadline, sig],
   })
 
   const lane = g.relayers.take()
@@ -285,9 +298,16 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
   while (performance.now() < deadline) {
     const r = await g.client.getTransactionReceipt({ hash }).catch(() => null)
     if (r?.status === "success") {
+      // what the chain held: the asked amount, plus as much of the margin as there was room for
+      const spent = parseEventLogs({
+        abi: allowancesAbi,
+        logs: r.logs,
+        eventName: "AllowanceSpent",
+      })
+      const actual = spent[0]?.args.amount
       return finish(
         { answer: { token: m.token, result: "APPROVED" }, why: "hold mined", holdTx: hash },
-        { status: "held", holdBlock: r.blockNumber },
+        { status: "held", holdBlock: r.blockNumber, ...(actual ? { held: actual } : {}) },
       )
     }
     if (r?.status === "reverted" || refused) {

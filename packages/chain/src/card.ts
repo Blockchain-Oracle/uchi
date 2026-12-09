@@ -50,6 +50,7 @@ export const HOLD_TYPES = {
   Hold: [
     { name: "allowanceId", type: "bytes32" },
     { name: "holdId", type: "bytes32" },
+    { name: "asked", type: "uint128" },
     { name: "amount", type: "uint128" },
     { name: "shopKind", type: "uint8" },
     { name: "expiresAt", type: "uint48" },
@@ -77,6 +78,9 @@ export function allowanceIdOf(a: Allowance): Hex {
 export type HoldTerms = {
   allowanceId: Hex
   holdId: Hex
+  /** What the shop asked: the card's most per purchase applies to it. */
+  asked: bigint
+  /** What to hold: asked plus any margin (the contract holds the margin only as far as there is room). */
   amount: bigint
   shopKind: number
   expiresAt: number

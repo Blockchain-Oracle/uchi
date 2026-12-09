@@ -3,12 +3,17 @@
  * answer is typed by `@uchi/api`.
  */
 import type {
+  CardDetailsAnswer,
+  CardPreparedAnswer,
+  CardTermsRequest,
+  CardView,
   Me,
   NameCheckAnswer,
   Prepared,
   Preview,
   PrivatePayment,
   PublicPayment,
+  PurchaseView,
 } from "@uchi/api"
 import type { BillKind } from "@uchi/config"
 
@@ -112,7 +117,43 @@ export const api = {
   signInVerify: (challengeId: string, response: unknown) =>
     call<Me>("/api/auth/sign-in/verify", { challengeId, response }),
   signOut: () => call<Me>("/api/auth/sign-out", {}),
+
+  cards: () => call<{ cards: CardView[]; purchases: PurchaseView[] }>("/api/cards"),
+  card: (id: string) =>
+    call<{ card: CardView; purchases: PurchaseView[] }>(`/api/cards/${encodeURIComponent(id)}`),
+  purchase: (id: string) => call<PurchaseView>(`/api/cards/purchases/${encodeURIComponent(id)}`),
+  purchaseByIssuer: (token: string) =>
+    call<PurchaseView>(`/api/cards/purchases/${encodeURIComponent(token)}?issuer=1`),
+  cardPrepare: (terms: CardTermsRequest) => call<CardPreparedAnswer>("/api/cards/prepare", terms),
+  cardSubmit: (cardId: string, assertion: unknown) =>
+    call<{ kind: "sent"; cardId: string } | { kind: "refused"; reason: string } | Condition>(
+      "/api/cards/submit",
+      { cardId, assertion },
+    ),
+  cardCancel: (cardId: string) => call<{ cancelled: boolean }>("/api/cards/cancel", { cardId }),
+  cardStop: (cardId: string) => call<CardPreparedAnswer>("/api/cards/stop", { cardId }),
+  cardFreeze: (cardId: string, frozen: boolean) =>
+    call<{ kind: string; state?: string }>("/api/cards/freeze", { cardId, frozen }),
+  cardDetailsChallenge: () => call<{ challengeId: string; options: unknown }>("/api/cards/details"),
+  cardDetails: (cardId: string, challengeId: string, response: unknown) =>
+    call<CardDetailsAnswer>("/api/cards/details", { cardId, challengeId, response }),
+  cardTry: (cardId: string, kind: TryKind, cents?: number) =>
+    call<{ kind: "sent"; issuerToken: string } | { kind: string }>("/api/cards/try", {
+      cardId,
+      kind,
+      ...(cents ? { cents } : {}),
+    }),
+  shop: (purchaseId: string, action: ShopAction) =>
+    call<{ kind: string }>("/api/cards/shop", { purchaseId, action }),
+  purchaseReclaim: (id: string) =>
+    call<{ kind: "started" } | Condition>(
+      `/api/cards/purchases/${encodeURIComponent(id)}/reclaim`,
+      {},
+    ),
 }
+
+export type TryKind = "groceries" | "streaming" | "dinner" | "travel"
+export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "refund"
 
 export const keys = {
   me: ["me"] as const,
@@ -121,4 +162,7 @@ export const keys = {
   savedBills: ["saved-bills"] as const,
   catalogue: (kind: string) => ["catalogue", kind] as const,
   rate: ["rate"] as const,
+  cards: ["cards"] as const,
+  card: (id: string) => ["card", id] as const,
+  purchase: (id: string) => ["purchase", id] as const,
 }

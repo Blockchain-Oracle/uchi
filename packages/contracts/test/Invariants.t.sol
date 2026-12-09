@@ -136,9 +136,12 @@ contract Handler is Test {
         bytes32 holdId = keccak256(abi.encode("purchase", ++salt));
         uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
         uint256 deadline = vm.getBlockTimestamp() + 30;
+        // every other hold carries the most margin a shop's ask allows (a tip): the books must hold either way
+        uint128 asked = salt % 2 == 0 ? a : uint128((uint256(a) * 10_000) / 12_000);
+        if (asked == 0) asked = a;
         bytes memory sig =
-            _sign(cardKeyPk, allowances.hashHold(cardAllowance[i], holdId, a, 5, expiresAt, deadline));
-        allowances.holdWithSig(cardAllowance[i], holdId, a, 5, expiresAt, deadline, sig);
+            _sign(cardKeyPk, allowances.hashHold(cardAllowance[i], holdId, asked, a, 5, expiresAt, deadline));
+        allowances.holdWithSig(cardAllowance[i], holdId, asked, a, 5, expiresAt, deadline, sig);
         holdIds.push(holdId);
         holdAmount[holdId] = a;
     }
@@ -181,7 +184,11 @@ contract Handler is Test {
 
     // ------------------------------------------------------------------ holds out
 
-    function _pickHold(uint256 seed) internal view returns (bytes32 id, uint128 held, uint128 captured, uint128 refunded) {
+    function _pickHold(uint256 seed)
+        internal
+        view
+        returns (bytes32 id, uint128 held, uint128 captured, uint128 refunded)
+    {
         if (holdIds.length == 0) return (bytes32(0), 0, 0, 0);
         id = holdIds[seed % holdIds.length];
         (,,, held, captured,, refunded,,,) = holds.holds(id);
@@ -262,10 +269,7 @@ contract Invariants is Base {
         address carol = makeAddr("carol");
         usd.mint(carol, 1_000 * USD);
         handler = new Handler(
-            this,
-            [alice, bob, carol],
-            [quoterPk, spenderPk, cardKeyPk],
-            [fulfiller, refunder, settler, pauser, admin]
+            this, [alice, bob, carol], [quoterPk, spenderPk, cardKeyPk], [fulfiller, refunder, settler, pauser, admin]
         );
         supply = usd.totalSupply();
         targetContract(address(handler));

@@ -12,6 +12,7 @@ import {UchiDeploy} from "./UchiDeploy.sol";
 /// packages/config and passes the keys in the environment (never on the command line, never printed):
 ///   UCHI_DEPLOYER_KEY  deploys, holds the admin role, grants the roles, funds the paymaster and the reserve's gas
 ///   UCHI_RESERVE_KEY   the refund reserve (the settlement key on testnet): approves both escrows for a bounded amount
+///   UCHI_KEEP_ACCOUNTS "1" redeploys only Allowances, BillEscrow and CardHolds (accounts and the paymaster stay)
 contract Deploy is Script, UchiDeploy {
     function run() external returns (Deployed memory d) {
         string memory json = vm.readFile("deploy/params.json");
@@ -22,10 +23,11 @@ contract Deploy is Script, UchiDeploy {
         require(p.admin == deployer, "admin must be the deployer key");
         require(p.reserve == vm.addr(reserveKey), "reserve key does not match params");
 
+        bool keepAccounts = vm.envOr("UCHI_KEEP_ACCOUNTS", uint256(0)) == 1;
         vm.startBroadcast(deployerKey);
-        d = _deployUchi(p, deployer);
+        d = keepAccounts ? _deployMoney(p, deployer) : _deployUchi(p, deployer);
         _grant(d, json);
-        d.paymaster.deposit{value: vm.parseJsonUint(json, ".paymasterDepositWei")}();
+        if (!keepAccounts) d.paymaster.deposit{value: vm.parseJsonUint(json, ".paymasterDepositWei")}();
         uint256 reserveGas = vm.parseJsonUint(json, ".reserveGasWei");
         if (p.reserve.balance < reserveGas) payable(p.reserve).transfer(reserveGas - p.reserve.balance);
         vm.stopBroadcast();
@@ -39,6 +41,7 @@ contract Deploy is Script, UchiDeploy {
         console.log("Allowances", address(d.allowances));
         console.log("BillEscrow", address(d.escrow));
         console.log("CardHolds", address(d.holds));
+        if (keepAccounts) return d;
         console.log("BillAccountFactory", address(d.factory));
         console.log("BillAccount implementation", address(d.factory.IMPLEMENTATION()));
         console.log("BillPaymaster", address(d.paymaster));

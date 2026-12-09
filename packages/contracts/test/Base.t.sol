@@ -79,10 +79,12 @@ abstract contract Base is Test, UchiDeploy {
         p.reserve = reserve;
         p.admin = admin;
         p.billCeilings = Ceilings(1_000 * USD, 2_000 * USD, 50_000 * USD, 20_000 * USD);
-        p.billLimits = HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(2_000 * USD));
+        p.billLimits =
+            HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(2_000 * USD));
         p.billWindows = BillEscrow.Windows(2 minutes, 48 hours, 30 days);
         p.cardCeilings = Ceilings(1_000 * USD, 2_000 * USD, 50_000 * USD, 20_000 * USD);
-        p.cardLimits = HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(2_000 * USD));
+        p.cardLimits =
+            HeldMoney.Limits(uint128(100 * USD), uint128(200 * USD), uint128(5_000 * USD), uint128(2_000 * USD));
         p.cardWindows = CardHolds.Windows(1 minutes, 31 days, 180 days);
         p.paymasterSigner = paymasterSigner;
         p.paymasterMaxCostPerOp = 0.05 ether;
@@ -154,11 +156,23 @@ abstract contract Base is Test, UchiDeploy {
     }
 
     function _holdKind(uint256 cardKeyPk, bytes32 allowanceId, bytes32 holdId, uint128 amount, uint8 kind) internal {
+        _holdAsked(cardKeyPk, allowanceId, holdId, amount, amount, kind);
+    }
+
+    /// @dev A hold of `amount` for a shop that asked `asked` (a margin when `amount` is more).
+    function _holdAsked(
+        uint256 cardKeyPk,
+        bytes32 allowanceId,
+        bytes32 holdId,
+        uint128 asked,
+        uint128 amount,
+        uint8 kind
+    ) internal {
         uint48 expiresAt = uint48(vm.getBlockTimestamp() + 8 days);
         uint256 deadline = vm.getBlockTimestamp() + 30;
         bytes memory sig =
-            _sign(cardKeyPk, allowances.hashHold(allowanceId, holdId, amount, kind, expiresAt, deadline));
-        allowances.holdWithSig(allowanceId, holdId, amount, kind, expiresAt, deadline, sig);
+            _sign(cardKeyPk, allowances.hashHold(allowanceId, holdId, asked, amount, kind, expiresAt, deadline));
+        allowances.holdWithSig(allowanceId, holdId, asked, amount, kind, expiresAt, deadline, sig);
     }
 
     // ------------------------------------------------------------------ checks
