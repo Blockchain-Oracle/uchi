@@ -6,6 +6,7 @@ import { t } from "@uchi/i18n"
 import { ArrowLeft, BadgeCheck, LifeBuoy, RefreshCw, Share2 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { planName } from "@/components/app/pay/spec"
 import { useMe } from "@/components/app/providers"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
@@ -149,17 +150,31 @@ export function PaymentPage({ id }: { id: string }) {
           <Field label={t("payment.field.paid")} align="right">
             <span className="amount block truncate">{usd(p.usd)}</span>
           </Field>
-          <Field label={t("payment.field.name")}>
-            <span className="flex items-center gap-1 truncate uppercase">
-              {p.verifiedName ?? "—"}
-              {p.verifiedName ? (
+          {/* the third field: the checked name, else the plan; airtime has neither, so the date takes the row */}
+          {p.verifiedName ? (
+            <Field label={t("payment.field.name")}>
+              <span className="flex items-center gap-1 truncate uppercase">
+                {p.verifiedName}
                 <BadgeCheck className="size-4 shrink-0 text-delivered" aria-hidden />
-              ) : null}
-            </span>
-          </Field>
-          <Field label={t("payment.field.date")} align="right">
+              </span>
+            </Field>
+          ) : p.plan ? (
+            <Field label={t("payment.field.plan")}>
+              <span className="block">{planName(p.plan)}</span>
+            </Field>
+          ) : null}
+          <Field
+            label={t("payment.field.date")}
+            align={p.verifiedName || p.plan ? "right" : "left"}
+            className={p.verifiedName || p.plan ? undefined : "col-span-2"}
+          >
             <span className="block">{dateTime(p.createdAt)}</span>
           </Field>
+          {p.verifiedName && p.plan ? (
+            <Field label={t("payment.field.plan")} className="col-span-2">
+              <span className="block">{planName(p.plan)}</span>
+            </Field>
+          ) : null}
         </dl>
       </section>
 

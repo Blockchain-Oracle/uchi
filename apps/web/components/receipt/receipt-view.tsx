@@ -4,6 +4,7 @@ import { AEVUM_EXPLORER_URL, TAKE_IT_BACK_AFTER_MS, UCHI_CONTRACTS } from "@uchi
 import { t } from "@uchi/i18n"
 import { BadgeCheck, ExternalLink, Printer, RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
+import { planName } from "@/components/app/pay/spec"
 import { headline, isOpen, Timeline } from "@/components/app/payment/timeline"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
@@ -173,7 +174,7 @@ export function ReceiptStub({ p }: { p: PublicPayment }) {
           </Field>
         ) : p.plan ? (
           <Field label={t("payment.field.plan")}>
-            <span className="block">{p.plan}</span>
+            <span className="block">{planName(p.plan)}</span>
           </Field>
         ) : null}
         <Field
@@ -185,7 +186,7 @@ export function ReceiptStub({ p }: { p: PublicPayment }) {
         </Field>
         {p.nameChecked && p.plan ? (
           <Field label={t("payment.field.plan")} className="col-span-2">
-            <span className="block">{p.plan}</span>
+            <span className="block">{planName(p.plan)}</span>
           </Field>
         ) : null}
         <Field label={t("receipt.rate")} className="col-span-2">

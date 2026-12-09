@@ -2,6 +2,7 @@
 import type { PrivatePayment } from "@uchi/api"
 import { t } from "@uchi/i18n"
 import { Check, Lock, Share2 } from "lucide-react"
+import { planName } from "@/components/app/pay/spec"
 import { billerName } from "@/components/ui/biller"
 import { CopyButton } from "@/components/ui/copy"
 import { fours, naira } from "@/lib/app/format"
@@ -21,10 +22,10 @@ export function Delivered({ p }: { p: PrivatePayment }) {
         ? t("payment.postpaid")
         : p.kind === "tv"
           ? p.plan
-            ? t("payment.planOnSmartcard", { plan: p.plan, last4: p.numberLast4 })
+            ? t("payment.planOnSmartcard", { plan: planName(p.plan), last4: p.numberLast4 })
             : t("payment.planRenewed", { last4: p.numberLast4 })
           : p.plan
-            ? t("payment.planOn", { plan: p.plan, last4: p.numberLast4 })
+            ? t("payment.planOn", { plan: planName(p.plan), last4: p.numberLast4 })
             : t("payment.credited", { amount: naira(p.kobo), last4: p.numberLast4 })
     return (
       <section className="flex items-start gap-4 rounded-xl bg-delivered-surface p-5 sm:p-6">
