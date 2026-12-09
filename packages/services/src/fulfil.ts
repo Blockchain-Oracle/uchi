@@ -152,6 +152,16 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
     secret: bill.secret,
   }
 
+  // "Taking longer" shows on time, wherever the requery ladder happens to be
+  const longerAt =
+    p.status === "sent"
+      ? (p.sentAt?.getTime() ?? now) + TAKING_LONGER_AFTER_MS
+      : Number.POSITIVE_INFINITY
+  if (now >= longerAt) await db.transaction((tx) => movePayment(tx, p.id, "taking_longer"))
+  const wakeAt = (at: number) => ({
+    afterMs: Math.max(0, (longerAt > now ? Math.min(at, longerAt) : at) - now),
+  })
+
   let step: Step = decideOnPickup(a.state, clock(a))
   let outcome: ProviderOutcome | null = null
   if (step.do === "dispatch") {
@@ -175,7 +185,7 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
     step = decideAfterPay(outcome, expected, clock(a))
   } else if (step.do === "requery") {
     const due = a.nextCheckAt ? a.nextCheckAt.getTime() : 0
-    if (due - now > 500) return { afterMs: due - now }
+    if (due - now > 500) return wakeAt(due)
     const answer = await vtpass().requery(a.requestId)
     outcome = outcomeOf(answer, "requery")
     await saveAnswer(db, a, "requery", answer, outcome)
@@ -193,11 +203,7 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
         .update(attempt)
         .set({ nextCheckAt: new Date(now + step.afterMs) })
         .where(eq(attempt.id, a.id))
-      const sentAt = p.sentAt?.getTime() ?? now
-      if (p.status === "sent" && now - sentAt >= TAKING_LONGER_AFTER_MS) {
-        await db.transaction((tx) => movePayment(tx, p.id, "taking_longer"))
-      }
-      return { afterMs: step.afterMs }
+      return wakeAt(now + step.afterMs)
     }
     case "new_attempt":
       await db.update(attempt).set({ live: false }).where(eq(attempt.id, a.id))
