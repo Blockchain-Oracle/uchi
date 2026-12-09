@@ -1,0 +1,22 @@
+# Only the repo's own sources go into the build context: never notes, references or secrets.
+context
+refs
+.claude
+AGENTS.md
+CLAUDE.md
+.firecrawl
+.git
+.env
+.env.*
+.env-*
+*.env
+*.pem
+*.key
+*.jks
+*.keystore
+keystore*.json
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage

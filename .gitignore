@@ -6,10 +6,21 @@ AGENTS.md
 CLAUDE.md
 .claude/
 
-# Secrets
+# Secrets (keys live in ~/.uchi/, never here; these catch a stray copy)
 .env
 .env.*
+.env-*
+*.env
 !.env.example
+deployer.json
+quoter.json
+fulfiller.json
+refunder.json
+relayer.json
+keeper.json
+paymaster-signer.json
+settlement.json
+treasury.json
 *.pem
 *.key
 *.jks
