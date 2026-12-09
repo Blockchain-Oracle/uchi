@@ -1,100 +1,167 @@
 @import "tailwindcss";
 
-/* Tokens: design/DESIGN.md (Praline's own values). */
+/* Tokens: design/DESIGN.md (measured live from the reference at 1440 px on 9 Dec). */
 @theme {
-  --color-ink: #0a0d1c;
-  --color-night: #070b1a;
-  --color-cobalt: #2f4bff;
-  --color-cobalt-deep: #0a1499;
-  --color-lime: #c6f432;
-  --color-red: #ff4a2b;
-  --color-green-deep: #245200;
-  --color-canvas: #f3f2ee;
-  --color-lilac: #d7d2ff;
-  --color-pink: #ff6fb5;
-  --color-line: rgb(10 13 28 / 0.1);
-  --color-muted: rgb(10 13 28 / 0.6);
-  --color-faint: rgb(10 13 28 / 0.42);
-  --color-on-dark-72: rgb(255 255 255 / 0.72);
-  --color-on-dark-50: rgb(255 255 255 / 0.5);
-  --color-on-dark-16: rgb(255 255 255 / 0.16);
+  --color-ink: #0a0a0a;
+  --color-slate: #5e616f;
+  --color-line: rgb(10 10 10 / 0.08);
+  --color-line-strong: rgb(10 10 10 / 0.14);
+  --color-sky: #d5edff;
+  --color-royal: #304de7;
+  --color-violet: #545fff;
+  --color-lime: #bafc5d;
+  --color-go: #1fbf5b;
+  --color-mist: #f7f7f7;
+  --color-blush: #ffdef7;
+  --color-ice: #c4e3ff;
+  --color-mint: #ddfbb1;
+  --color-lavender: #f8e8ff;
+  --color-butter: #fffbd4;
 
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-dot: var(--font-doto), var(--font-geist-mono), monospace;
 
-  --radius-tile: 24px;
-  --shadow-lift: 0 1px 2px rgb(10 13 28 / 0.06), 0 8px 24px rgb(10 13 28 / 0.06);
-  --shadow-paper: 0 24px 48px rgb(7 11 26 / 0.18);
+  --radius-card: 24px;
+  --shadow-card: 0 1px 2px rgb(10 10 10 / 0.05), 0 10px 28px rgb(10 10 10 / 0.07);
+  --shadow-float: 0 24px 48px -12px rgb(14 18 92 / 0.45);
+  --shadow-nav: 0 1px 2px rgb(10 10 10 / 0.04), 0 8px 24px rgb(10 10 10 / 0.06);
 
-  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-pop: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   html {
-    background: var(--color-canvas);
+    background: white;
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   body {
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.5;
-    letter-spacing: -0.005em;
   }
   ::selection {
-    background: var(--color-cobalt);
+    background: var(--color-royal);
     color: white;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-royal);
+    outline-offset: 3px;
   }
 }
 
-@utility label {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 11px;
-  line-height: 1.3;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+@layer components {
+  /* A coin: the logo face inside a silver rim, lit from the top left. */
+  .coin {
+    animation: float 7s ease-in-out infinite;
+  }
+  .coin-face {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 7%;
+    border-radius: 9999px;
+    background: linear-gradient(150deg, #fff 0%, #e9ecf7 45%, #b9c0dc 100%);
+    box-shadow:
+      0 22px 40px -8px rgb(14 18 92 / 0.45),
+      inset 0 -5px 10px rgb(20 26 100 / 0.18),
+      inset 0 3px 4px rgb(255 255 255 / 0.9);
+  }
+  .coin-face::after {
+    content: "";
+    position: absolute;
+    inset: 7%;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.55), transparent 48%);
+    box-shadow: inset 0 0 0 1px rgb(14 18 92 / 0.08);
+    pointer-events: none;
+  }
+
+  .marquee {
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .marquee-track {
+    animation: marquee 70s linear infinite;
+  }
+
+  .globe-route {
+    animation: route 2.4s linear infinite;
+  }
+  .globe-pulse,
+  .status-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulse 2s var(--ease-out) infinite;
+  }
+  .delivered {
+    animation: pop-in 0.7s var(--ease-out) 0.9s both;
+  }
 }
 
-@utility display {
-  font-weight: 400;
-  font-size: clamp(56px, 9vw, 132px);
-  line-height: 0.88;
-  letter-spacing: -0.06em;
+/* Entrances: rise 24 px and fade in, staggered 120 ms (design/DESIGN.md § Motion). */
+@utility rise {
+  animation: rise 0.9s var(--ease-out) both;
 }
 
-/* Hero reveal: rise 28 px and fade in, lines 0.25 s apart (design/DESIGN.md `heroReveal`). */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    translate: 0 24px;
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: 0 0;
   }
 }
-@keyframes pop {
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -14px;
+  }
+}
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+@keyframes route {
+  to {
+    stroke-dashoffset: -140;
+  }
+}
+@keyframes pulse {
   from {
-    transform: scale(0);
+    scale: 0.6;
+    opacity: 0.9;
   }
   to {
-    transform: scale(1);
+    scale: 2.2;
+    opacity: 0;
   }
 }
-
-@utility rise {
-  animation: rise 1.6s var(--ease-reveal) both;
-}
-@utility pop {
-  animation: pop 0.6s var(--ease-pop) 0.9s both;
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rise,
-  .pop {
+  .coin,
+  .marquee-track,
+  .globe-route,
+  .globe-pulse,
+  .status-ping,
+  .delivered {
     animation: none;
   }
 }

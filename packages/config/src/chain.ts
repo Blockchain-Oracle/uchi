@@ -14,6 +14,8 @@ export const AEVUM_MAX_LOG_RANGE = 1_000n
 export const AEVUM_DISCORD_URL = "https://discord.gg/bYPhjmrSfK"
 /** QDay's web faucet asks the recipient to hold a little ETH, USDT or USDC on Ethereum mainnet. */
 export const QDAY_WEB_FAUCET_URL = "https://faucet.qday.info/en"
+/** QDay's own site: QDay makes Aevum. */
+export const QDAY_SITE_URL = "https://qday.io"
 
 /** Contracts that already exist on Aevum testnet. */
 export const AEVUM_CONTRACTS = {
@@ -27,3 +29,9 @@ export const AEVUM_CONTRACTS = {
 /** tUSD8 has six decimals; people type and read two. */
 export const TOKEN_DECIMALS = 6
 export const DISPLAY_DECIMALS = 2
+
+/**
+ * WalletConnect (Reown) project for "Pay from a wallet". Shared with another of Abu's projects (the free plan
+ * allows one per team); its domain allowlist is empty, so every domain is allowed. Public by design.
+ */
+export const WALLETCONNECT_PROJECT_ID = "2de915dd04a14643992bab7a5e420cdd"

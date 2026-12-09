@@ -27,5 +27,7 @@ export const NIGERIA_BILLERS = {
   exam: ["waec", "jamb"],
 } as const satisfies Record<BillKind, readonly string[]>
 
+export type BillerId = (typeof NIGERIA_BILLERS)[BillKind][number]
+
 /** VTpass's international airtime service, for the countries in `AIRTIME_ABROAD`. */
 export const VTPASS_FOREIGN_AIRTIME = "foreign-airtime"

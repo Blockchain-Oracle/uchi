@@ -1,6 +1,6 @@
 # Working notes and agent setup stay local (never shipped)
 context/
-refs/
+/refs
 .firecrawl/
 AGENTS.md
 CLAUDE.md
