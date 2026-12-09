@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Supply-chain guard: never install a version published less than a day ago.
+minimumReleaseAge: 1440
+
+# Only these packages may run install scripts.
+allowBuilds:
+  esbuild: true
+  sharp: true
+
+# One version per shared dependency across apps and packages.
+catalog:
+  typescript: 7.0.2
+  "@types/node": 24.19.4
+  tsx: 4.23.15
+  zod: 4.6.7
+  viem: 2.58.10
+  next: 16.5.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0

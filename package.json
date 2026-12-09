@@ -1,0 +1,26 @@
+{
+  "name": "uchi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "lint": "biome check . && pnpm --filter @uchi/i18n glossary",
+    "lint:fix": "biome check --write .",
+    "ci": "biome ci . && pnpm --filter @uchi/i18n glossary && turbo typecheck test && turbo build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "catalog:",
+    "turbo": "2.11.14",
+    "typescript": "catalog:"
+  },
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=24"
+  }
+}

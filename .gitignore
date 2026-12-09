@@ -1,0 +1,35 @@
+# Working notes and agent setup stay local (never shipped)
+context/
+refs/
+.firecrawl/
+AGENTS.md
+CLAUDE.md
+.claude/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+keystore*.json
+
+# Build output and caches
+node_modules/
+.next/
+.turbo/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.ponder/
+
+# Foundry: its cache keeps RPC URLs; dry runs are scratch
+packages/contracts/cache/
+packages/contracts/broadcast/**/dry-run/
+
+# OS
+.DS_Store
