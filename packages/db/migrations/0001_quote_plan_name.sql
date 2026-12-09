@@ -1,0 +1,1 @@
+ALTER TABLE "app"."quote" ADD COLUMN "plan_name" text;

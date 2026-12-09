@@ -53,6 +53,11 @@ export function useMethodName(title = false): string {
   )
 }
 
+/** The device's method, for its glyph: "other" on the server and during hydration, like the name. */
+export function useMethodKind(): ReturnType<typeof methodOf> {
+  return useSyncExternalStore(never, methodOf, () => "other")
+}
+
 function why(e: unknown): "cancelled" | "failed" {
   if (e instanceof WebAuthnError && e.code === "ERROR_CEREMONY_ABORTED") return "cancelled"
   if (e instanceof Error && (e.name === "NotAllowedError" || e.name === "AbortError"))

@@ -140,8 +140,9 @@ function Balance({
 }) {
   const href = useHref()
   const unread = me.balance === null || failed
+  // phone tiles on max-sm variants: cn only joins, so a plain class can lose to the button's own size by CSS order
   const action =
-    "h-auto flex-col gap-1.5 rounded-2xl py-3 text-[13px] sm:h-11 sm:flex-row sm:gap-2 sm:rounded-full sm:py-0 sm:text-sm"
+    "max-sm:h-auto max-sm:flex-col max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1 max-sm:py-3 max-sm:text-[13px] sm:text-sm"
   return (
     <section
       aria-labelledby="balance"
@@ -634,7 +635,12 @@ export function Saved({
                   </p>
                 </div>
               </div>
-              <ButtonLink href={`${href(`/pay/${b.kind}`)}?${q}`} size="sm" className="mt-4 w-full">
+              <ButtonLink
+                href={`${href(`/pay/${b.kind}`)}?${q}`}
+                size="sm"
+                className="mt-4 w-full"
+                aria-label={t("home.saved.payLabel", { label: b.label })}
+              >
                 {t("home.saved.pay")}
               </ButtonLink>
             </li>

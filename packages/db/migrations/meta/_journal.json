@@ -8,6 +8,13 @@
       "when": 1796845148610,
       "tag": "0000_s02",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796854360261,
+      "tag": "0001_quote_plan_name",
+      "breakpoints": true
     }
   ]
 }

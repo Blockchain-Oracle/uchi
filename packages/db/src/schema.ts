@@ -191,6 +191,8 @@ export const quote = app.table("quote", {
   ask: jsonb().notNull(),
   nameCheckId: uuid().references(() => nameCheck.id),
   verifiedName: text(),
+  /** The plan bought, by its catalogue name, for the receipt (data, TV change, Showmax, exams). */
+  planName: text(),
   kobo: money().notNull(),
   usd: money().notNull(),
   rateScaled: text().notNull(),

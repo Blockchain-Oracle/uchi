@@ -3,7 +3,14 @@ import { useQueryClient } from "@tanstack/react-query"
 import type { Prepared, Preview } from "@uchi/api"
 import { STARTER_USD } from "@uchi/config"
 import { t } from "@uchi/i18n"
-import { BadgeCheck, ShieldCheck } from "lucide-react"
+import {
+  BadgeCheck,
+  Fingerprint,
+  KeyRound,
+  MessageSquareText,
+  ScanFace,
+  ShieldCheck,
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -17,8 +24,8 @@ import { TestNetworkChip } from "@/components/ui/qday"
 import { Sheet } from "@/components/ui/sheet"
 import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody, keys } from "@/lib/app/client"
-import { clock, naira, usd } from "@/lib/app/format"
-import { createAccount, signHash, signIn, useMethodName } from "@/lib/app/passkey"
+import { clock, countdown, naira, phoneGroups, usd } from "@/lib/app/format"
+import { createAccount, signHash, signIn, useMethodKind, useMethodName } from "@/lib/app/passkey"
 import { numberValues } from "./spec"
 
 type Ready = Extract<Prepared, { kind: "ready" }>
@@ -68,6 +75,9 @@ export function Review({
   const askKey = JSON.stringify(ask)
   const busy = ["creating", "preparing", "signing", "sending", "done"].includes(phase)
   const method = useMethodName()
+  const methodKind = useMethodKind()
+  // Pay asks for the passkey: its glyph says so before the press
+  const Glyph = methodKind === "iphone" ? ScanFace : methodKind === "mac" ? Fingerprint : KeyRound
 
   const price = useCallback(async () => {
     setRepricing(true)
@@ -269,10 +279,12 @@ export function Review({
     )
   else
     primary = (
-      <Wide onClick={() => void pay(true)}>{t("pay.review.pay", { usd: usd(preview.usd) })}</Wide>
+      <Wide onClick={() => void pay(true)}>
+        <Glyph className="size-5" aria-hidden />
+        {t("pay.review.pay", { usd: usd(preview.usd) })}
+      </Wide>
     )
 
-  const left = Math.max(0, Math.ceil((endsAt - now) / 1000))
   const deliverAt = preview ? Date.now() + preview.deliverWindowS * 1000 : 0
 
   return (
@@ -291,7 +303,7 @@ export function Review({
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-paper px-2.5 py-1 font-mono text-[11px] tracking-[0.04em] text-ink"
                     >
                       <span aria-hidden className="size-1.5 rounded-full bg-live" />
-                      {repricing ? "…" : t("pay.review.held", { seconds: left })}
+                      {repricing ? "…" : t("pay.review.held", { time: countdown(endsAt, now) })}
                     </span>
                   ) : null}
                 </div>
@@ -316,13 +328,16 @@ export function Review({
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="shrink-0 text-mute">{t("pay.review.rateLine")}</dt>
-                    <dd className="amount text-right font-semibold text-pretty">
-                      {t("pay.review.rate", {
-                        rate: preview.rate.text,
-                        source:
-                          preview.rate.source === "paycrest" ? "Paycrest" : preview.rate.source,
-                        time: clock(preview.rate.at),
-                      })}
+                    {/* the rate, then where and when it came from: two lines that never orphan a word */}
+                    <dd className="amount text-right font-semibold">
+                      {t("pay.review.rate", { rate: preview.rate.text })}
+                      <span className="block text-[13px] font-normal text-mute">
+                        {t("pay.review.rateFrom", {
+                          source:
+                            preview.rate.source === "paycrest" ? "Paycrest" : preview.rate.source,
+                          time: clock(preview.rate.at),
+                        })}
+                      </span>
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
@@ -392,7 +407,19 @@ export function Review({
                 {t("pay.review.promise", { time: clock(deliverAt) })}
               </p>
               {sms ? (
-                <p className="text-body-sm text-mute">{t("pay.review.sms", { phone: sms })}</p>
+                <p className="flex gap-2.5 text-[14px] text-mute">
+                  <MessageSquareText className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {t(
+                    ask.kind === "electricity"
+                      ? "pay.review.sms.token"
+                      : ask.kind === "exam"
+                        ? "pay.review.sms.pins"
+                        : ask.serviceId === "showmax"
+                          ? "pay.review.sms.voucher"
+                          : "pay.review.sms",
+                    { phone: phoneGroups(sms) },
+                  )}
+                </p>
               ) : null}
               <TestNetworkChip mark />
             </>

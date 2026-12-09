@@ -85,6 +85,7 @@ export function publicPayment(p: PaymentRow, q: QuoteRow): PublicPayment {
     kind: p.kind,
     serviceId: p.serviceId,
     variant: (q.ask as { variant?: string } | null)?.variant ?? null,
+    plan: q.planName,
     numberLast4: p.numberLast4,
     nameChecked: p.verifiedName !== null,
     kobo: p.kobo.toString(),

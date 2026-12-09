@@ -33,5 +33,11 @@ export function countdown(untilMs: number, now = Date.now()): string {
 /** Digits in groups of four, as tokens and meter numbers are read out. */
 export const fours = (digits: string) => digits.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ")
 
+/** A Nigerian phone number as people read it: "0801 111 1111". */
+export const phoneGroups = (digits: string) =>
+  /^\d{11}$/.test(digits)
+    ? `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`
+    : digits
+
 /** "0x1234…abcd". */
 export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`

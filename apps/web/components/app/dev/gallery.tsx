@@ -36,6 +36,7 @@ function sample(status: PaymentStatus): PrivatePayment {
     kind: "electricity",
     serviceId: "ikeja-electric",
     variant: "prepaid",
+    plan: null,
     numberLast4: "4823",
     nameChecked: true,
     kobo: "100000",

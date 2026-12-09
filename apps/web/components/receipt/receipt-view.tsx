@@ -163,19 +163,31 @@ export function ReceiptStub({ p }: { p: PublicPayment }) {
         <Field label={t("payment.field.paid")} align="right">
           <span className="amount block truncate">{usd(p.usd)}</span>
         </Field>
-        <Field label={t("payment.field.name")}>
-          {p.nameChecked ? (
+        {/* the third field: the checked name, else the plan; airtime has neither, so the date takes the row */}
+        {p.nameChecked ? (
+          <Field label={t("payment.field.name")}>
             <span className="flex items-center gap-1">
               <BadgeCheck className="size-4 shrink-0 text-delivered" aria-hidden />
               {t("receipt.nameCheckedShort")}
             </span>
-          ) : (
-            "—"
-          )}
-        </Field>
-        <Field label={t("payment.field.date")} align="right">
+          </Field>
+        ) : p.plan ? (
+          <Field label={t("payment.field.plan")}>
+            <span className="block">{p.plan}</span>
+          </Field>
+        ) : null}
+        <Field
+          label={t("payment.field.date")}
+          align={p.nameChecked || p.plan ? "right" : "left"}
+          className={p.nameChecked || p.plan ? undefined : "col-span-2"}
+        >
           <span className="block">{hydrated ? dateTime(p.createdAt) : "—"}</span>
         </Field>
+        {p.nameChecked && p.plan ? (
+          <Field label={t("payment.field.plan")} className="col-span-2">
+            <span className="block">{p.plan}</span>
+          </Field>
+        ) : null}
         <Field label={t("receipt.rate")} className="col-span-2">
           <span className="amount block">
             {p.rate.text}{" "}

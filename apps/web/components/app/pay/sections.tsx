@@ -126,11 +126,11 @@ export function NameCard({
             ? t("condition.test-number-no-name")
             : t("pay.name.noCheck", { biller: billerName(biller) })}
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Button size="lg" onClick={onYes}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Button size="lg" onClick={onYes} className="max-sm:w-full">
             {t("pay.number.continue")}
           </Button>
-          <Button variant="secondary" size="lg" onClick={onChangeNumber}>
+          <Button variant="secondary" size="lg" onClick={onChangeNumber} className="max-sm:w-full">
             {t("pay.name.change")}
           </Button>
         </div>
@@ -155,6 +155,10 @@ export function NameCard({
         </div>
         <p className="mt-3 font-display text-[26px] leading-[1.1] font-semibold tracking-[-0.03em] break-words uppercase sm:text-[30px]">
           {answer.name}
+          <BadgeCheck
+            className="ml-2 inline size-6 align-[-0.1em] text-delivered"
+            aria-label={t("receipt.nameCheckedShort")}
+          />
         </p>
         {facts.length > 0 ? (
           <ul className="mt-2 flex flex-col gap-0.5 text-body-sm text-mute">
@@ -164,11 +168,12 @@ export function NameCard({
           </ul>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Button size="lg" onClick={onYes}>
+      {/* phones: both full width, the main action on top */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Button size="lg" onClick={onYes} className="max-sm:w-full">
           {t("pay.name.yes")}
         </Button>
-        <Button variant="secondary" size="lg" onClick={onChangeNumber}>
+        <Button variant="secondary" size="lg" onClick={onChangeNumber} className="max-sm:w-full">
           {t("pay.name.change")}
         </Button>
       </div>

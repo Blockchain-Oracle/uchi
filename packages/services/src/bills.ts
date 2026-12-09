@@ -23,6 +23,8 @@ export type Bill = {
   secret: SecretNeeded
   /** VTpass's own product name, from the catalogue (it echoes it as `product_name`). */
   productName: string
+  /** The plan bought, by its catalogue name (data, TV change, Showmax, exams); null for typed amounts. */
+  planName: string | null
   /** The name check this number gets. */
   check: { kind: "verify"; type: string | undefined } | { kind: "none" } | { kind: "test-number" }
   testNumber: boolean
@@ -63,7 +65,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
     return variationRow(db, ask.serviceId, ask.plan)
   }
   const kobo = ask.kobo ? BigInt(ask.kobo) : null
-  const base = { productName: service.name, testNumber }
+  const base = { productName: service.name, planName: null, testNumber }
   const phone = contact(ask)
 
   switch (ask.kind) {
@@ -112,6 +114,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
           variationCode: p.code,
         },
         kobo: p.kobo,
+        planName: p.name,
         quantity: 1,
         secret: "none",
         check: { kind: "none" },
@@ -130,6 +133,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
             variationCode: p.code,
           },
           kobo: p.kobo,
+          planName: p.name,
           quantity: 1,
           secret: "voucher",
           check: { kind: "none" },
@@ -165,6 +169,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
           phone,
         },
         kobo: p.kobo,
+        planName: p.name,
         quantity: 1,
         secret: "none",
         check: verify(),
@@ -188,6 +193,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
             phone,
           },
           kobo: p.kobo * BigInt(quantity),
+          planName: p.name,
           quantity,
           secret: "cards",
           check: { kind: "none" },
@@ -204,6 +210,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
           phone,
         },
         kobo: p.kobo,
+        planName: p.name,
         quantity: 1,
         secret: "pin",
         // the profile check needs the PIN type (UTME or Direct Entry)

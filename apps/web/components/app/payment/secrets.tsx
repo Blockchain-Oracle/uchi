@@ -20,8 +20,12 @@ export function Delivered({ p }: { p: PrivatePayment }) {
       p.kind === "electricity"
         ? t("payment.postpaid")
         : p.kind === "tv"
-          ? t("payment.planRenewed", { last4: p.numberLast4 })
-          : t("payment.credited", { amount: naira(p.kobo), last4: p.numberLast4 })
+          ? p.plan
+            ? t("payment.planOnSmartcard", { plan: p.plan, last4: p.numberLast4 })
+            : t("payment.planRenewed", { last4: p.numberLast4 })
+          : p.plan
+            ? t("payment.planOn", { plan: p.plan, last4: p.numberLast4 })
+            : t("payment.credited", { amount: naira(p.kobo), last4: p.numberLast4 })
     return (
       <section className="flex items-start gap-4 rounded-xl bg-delivered-surface p-5 sm:p-6">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-delivered text-white">

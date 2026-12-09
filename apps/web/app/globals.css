@@ -305,6 +305,12 @@
     backdrop-filter: blur(3px);
     animation: fade-in 0.25s ease both;
   }
+  /* tablets: a bottom sheet the width of a phone, centred, so labels and values stay close */
+  @media (40rem <= width < 64rem) {
+    dialog.sheet {
+      max-width: 480px;
+    }
+  }
   @media (width >= 64rem) {
     dialog.sheet {
       margin: 12px 12px 12px auto;

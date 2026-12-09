@@ -6,7 +6,7 @@ import { useHref } from "@/lib/app/base"
 import type { PaymentRow as Row } from "@/lib/app/client"
 import { clock, naira, usd } from "@/lib/app/format"
 
-/** A payment in a list: the biller's logo on its kind's tint, who it was for, both amounts and the state. */
+/** A payment in a list: the biller's logo on its kind's tint, who it was for, both amounts and the state (under the detail on phones). */
 export function PaymentRow({ p }: { p: Row }) {
   const href = useHref()
   return (
@@ -22,13 +22,14 @@ export function PaymentRow({ p }: { p: Row }) {
             <span className="digits">•••• {p.numberLast4}</span>
             {p.verifiedName ? ` · ${p.verifiedName}` : ""} · {clock(p.createdAt)}
           </span>
+          {/* phones: the state under the detail, so the number keeps its width */}
+          <StatusPill status={p.status} className="mt-1.5 sm:hidden" />
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <span className="amount font-display text-[17px] font-semibold tracking-[-0.02em]">
             {naira(p.kobo)}
           </span>
-          <span className="amount hidden text-body-sm text-mute sm:block">{usd(p.usd)}</span>
-          <StatusPill status={p.status} className="sm:hidden" />
+          <span className="amount text-body-sm text-mute">{usd(p.usd)}</span>
         </span>
         <StatusPill status={p.status} className="w-[132px] justify-center max-sm:hidden" />
       </Link>

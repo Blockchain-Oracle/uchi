@@ -133,6 +133,7 @@ const rowFrom = (p: Priced, id: string, accountId: string | null, now: number) =
   ask: p.ask,
   nameCheckId: p.nameCheckId,
   verifiedName: p.verifiedName,
+  planName: p.bill.planName,
   kobo: p.bill.kobo,
   usd: p.usd,
   rateScaled: p.rate.rate.scaled.toString(),

@@ -156,6 +156,8 @@ export type PublicPayment = {
   serviceId: string
   /** Electricity: prepaid or postpaid; TV: renew or change. Not private (Pay again uses it). */
   variant: string | null
+  /** The plan bought, by its catalogue name (data, TV change, Showmax, exams); null for typed amounts. */
+  plan: string | null
   numberLast4: string
   nameChecked: boolean
   kobo: string
