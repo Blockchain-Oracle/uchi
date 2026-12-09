@@ -104,8 +104,8 @@ export function decide(g: Gateway, m: ApprovalRequest, arrivedAt: number): Promi
   const known = inflight.get(m.token)
   if (known) return known
   const work = decideOnce(g, m, arrivedAt).finally(() => {
-    // keep the answer a while for late repeats; the row has it after that
-    setTimeout(() => inflight.delete(m.token), 60_000)
+    // keep the answer a while for late repeats; the row has it after that (a cleanup never holds the process open)
+    setTimeout(() => inflight.delete(m.token), 60_000).unref()
   })
   inflight.set(m.token, work)
   return work
