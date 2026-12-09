@@ -21,10 +21,14 @@ const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }))
 
 export class Relayers {
-  private constructor(
-    private readonly client: PublicClient,
-    readonly lanes: Lane[],
-  ) {}
+  // plain fields, not constructor parameter properties: Node runs this file by stripping its types
+  private readonly client: PublicClient
+  readonly lanes: Lane[]
+
+  private constructor(client: PublicClient, lanes: Lane[]) {
+    this.client = client
+    this.lanes = lanes
+  }
 
   static async start(
     client: PublicClient,

@@ -86,9 +86,11 @@ export function ShopGlyph({ kind, className }: { kind: number; className?: strin
   )
 }
 
-/** The amount a purchase shows: what was paid once charged, else what is (or was) held or asked. */
+/** The amount a purchase shows: what the shop charged once charged, else what is (or was) held or asked. */
 export function purchaseAmount(p: PurchaseView): string {
-  if (p.status === "paid" || p.status === "owed") return p.captured
+  // a charge above the hold: the hold paid part, Uchi the rest (owed, or paid back since)
+  if (p.status === "paid" || p.status === "owed")
+    return (BigInt(p.captured) + BigInt(p.owed)).toString()
   if (p.status === "paid_some_held") return p.captured
   if (p.status === "held") return p.held
   return p.asked

@@ -524,6 +524,33 @@ export const card = app.table(
   (t) => [index("card_account").on(t.accountId, t.createdAt)],
 )
 
+/**
+ * Every limit a card has had, one allowance on chain each. Changing the limit revokes the live one and approves the
+ * next in one Face ID; the card's page keeps the old ones as history.
+ */
+export const cardLimit = app.table(
+  "card_limit",
+  {
+    allowanceId: text().primaryKey(),
+    cardId: text()
+      .notNull()
+      .references(() => card.id),
+    /** `pending` until its operation is mined; then `live`, and `replaced` once a newer one is. */
+    state: text().$type<"pending" | "live" | "replaced" | "dropped">().notNull().default("pending"),
+    capPerPeriod: money().notNull(),
+    maxPerSpend: money().notNull(),
+    period: integer().notNull(),
+    shopKinds: integer().notNull(),
+    startsAt: at().notNull(),
+    /** The operation that approves it (and revokes the one before). */
+    opHash: text(),
+    approveTx: text(),
+    createdAt: created(),
+    endedAt: at(),
+  },
+  (t) => [index("card_limit_card").on(t.cardId, t.createdAt)],
+)
+
 /** One purchase the issuer asked about: its hold on chain and everything that followed. */
 export const purchase = app.table(
   "purchase",
@@ -581,7 +608,9 @@ export const purchaseStep = app.table(
       .notNull()
       .references(() => purchase.id),
     kind: text()
-      .$type<"capture" | "release" | "release_expired" | "refund" | "owed" | "late_back">()
+      .$type<
+        "capture" | "release" | "release_expired" | "refund" | "owed" | "owed_paid" | "late_back"
+      >()
       .notNull(),
     amount: money().notNull(),
     /** The issuer's event this step follows: each moves money once (the contract's `ref`). */

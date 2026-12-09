@@ -10,6 +10,7 @@ import {
   addresses,
   allowanceIdOf,
   allowancesAbi,
+  cardHoldsAbi,
   challengeFromHash,
   encodePasskeySignature,
   fromBrowserAssertion,
@@ -23,8 +24,8 @@ import {
   PASSKEY_TIMEOUT_MS,
   SHOP_KINDS,
 } from "@uchi/config"
-import { type ConditionId, centsFromUnits, shopKindsBits, withMargin } from "@uchi/core"
-import { card, type Db, purchase, purchaseStep, userOp } from "@uchi/db"
+import { type ConditionId, centsFromUnits, formatUsd, shopKindsBits, withMargin } from "@uchi/core"
+import { card, cardLimit, type Db, purchase, purchaseStep, userOp } from "@uchi/db"
 import {
   createCard,
   detailsSession,
@@ -36,7 +37,7 @@ import {
   simulateRefund,
   updateCard,
 } from "@uchi/issuers"
-import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, lte, notInArray, sql } from "drizzle-orm"
 import { erc20Abi, type Hex, zeroAddress, zeroHash } from "viem"
 import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
@@ -117,6 +118,16 @@ function allowanceFor(viewer: Viewer, terms: CardTerms, cardKey: Hex, nowS: numb
   }
 }
 
+/** Amounts and kinds a limit can have: something to spend, the most per purchase within the limit, a kind on. */
+function termsOk(terms: Pick<CardTerms, "cap" | "most" | "shopKinds">) {
+  return (
+    terms.most > 0n &&
+    terms.cap > 0n &&
+    terms.most <= terms.cap &&
+    terms.shopKinds.some((k) => k <= SHOP_KINDS.everythingElse)
+  )
+}
+
 /** Get a card: the issuer's card (paused), then the operation the person signs. */
 export async function prepareCard(db: Db, viewer: Viewer, terms: CardTerms): Promise<CardPrepared> {
   await dropStaleOperations(db, viewer.accountId)
@@ -130,17 +141,7 @@ export async function prepareCard(db: Db, viewer: Viewer, terms: CardTerms): Pro
     .where(and(eq(card.accountId, viewer.accountId), inArray(card.state, [...LIVE_STATES])))
   if (live.length >= CARDS_PER_ACCOUNT) return condition("card-max", { n: live.length })
   const days = (terms.endsAt.getTime() - now) / 86_400_000
-  if (
-    terms.most <= 0n ||
-    terms.cap <= 0n ||
-    terms.most > terms.cap ||
-    days < 1 ||
-    days > MAX_CARD_DAYS + 1
-  ) {
-    return condition("card-terms")
-  }
-  if (terms.shopKinds.filter((k) => k <= SHOP_KINDS.everythingElse).length === 0)
-    return condition("card-terms")
+  if (!termsOk(terms) || days < 1 || days > MAX_CARD_DAYS + 1) return condition("card-terms")
 
   const id = newId("card")
   const [{ n: keyIndex }] = (await db.execute(
@@ -402,7 +403,79 @@ export async function settleCardOperation(
     case "card-make": {
       if (!outcome.success) return giveUpOnCard(db, c.id, c.issuerToken)
       await moveCard(db, c.id, "making", { approveTx: outcome.txHash })
+      await keepFirstLimit(db, c, outcome.txHash)
       await openAtIssuer(db, c.id)
+      return
+    }
+    case "card-limit": {
+      const [next] = await db.select().from(cardLimit).where(eq(cardLimit.opHash, hash))
+      if (!next) return
+      if (!outcome.success) {
+        await db
+          .update(cardLimit)
+          .set({ state: "dropped", endedAt: new Date() })
+          .where(eq(cardLimit.allowanceId, next.allowanceId))
+        return
+      }
+      await keepFirstLimit(db, c, c.approveTx)
+      await db.transaction(async (tx) => {
+        await tx
+          .update(cardLimit)
+          .set({ state: "replaced", endedAt: new Date() })
+          .where(and(eq(cardLimit.cardId, c.id), eq(cardLimit.state, "live")))
+        await tx
+          .update(cardLimit)
+          .set({ state: "live", approveTx: outcome.txHash })
+          .where(eq(cardLimit.allowanceId, next.allowanceId))
+        await tx
+          .update(card)
+          .set({
+            allowanceId: next.allowanceId,
+            capPerPeriod: next.capPerPeriod,
+            maxPerSpend: next.maxPerSpend,
+            period: next.period,
+            shopKinds: next.shopKinds,
+            startsAt: next.startsAt,
+            approveTx: outcome.txHash,
+            updatedAt: new Date(),
+          })
+          .where(eq(card.id, c.id))
+      })
+      return
+    }
+    case "card-owed": {
+      if (!outcome.success) return
+      // what the payment covered: every purchase whose owed step was done before it was prepared
+      const owed = await db
+        .select({ p: purchase, s: purchaseStep })
+        .from(purchaseStep)
+        .innerJoin(purchase, eq(purchase.id, purchaseStep.purchaseId))
+        .innerJoin(card, eq(card.id, purchase.cardId))
+        .where(
+          and(
+            eq(card.accountId, row.op.accountId),
+            eq(purchase.status, "owed"),
+            eq(purchaseStep.kind, "owed"),
+            lte(purchaseStep.doneAt, row.op.createdAt),
+          ),
+        )
+      for (const { p, s } of owed) {
+        await db
+          .insert(purchaseStep)
+          .values({
+            purchaseId: p.id,
+            kind: "owed_paid",
+            amount: s.amount,
+            ref: `owed_paid:${hash}:${s.id}`,
+            tx: outcome.txHash,
+            doneAt: new Date(),
+          })
+          .onConflictDoNothing()
+        await db
+          .update(purchase)
+          .set({ status: "paid", updatedAt: new Date() })
+          .where(and(eq(purchase.id, p.id), eq(purchase.status, "owed")))
+      }
       return
     }
     case "card-stop": {
@@ -467,6 +540,209 @@ export async function prepareStop(db: Db, viewer: Viewer, cardId: string): Promi
   const stored = await storeOperation(db, viewer, hash, op, c.id, "card-stop")
   if (stored) return stored
   return ready(c.id, hash, keys)
+}
+
+/** The card's first limit, kept as the start of its history (once; a card made before the history began too). */
+async function keepFirstLimit(db: Db, c: typeof card.$inferSelect, approveTx: string | null) {
+  if (!c.allowanceId) return
+  const [any] = await db
+    .select({ id: cardLimit.allowanceId })
+    .from(cardLimit)
+    .where(and(eq(cardLimit.cardId, c.id), inArray(cardLimit.state, ["live", "replaced"])))
+    .limit(1)
+  if (any) return
+  await db
+    .insert(cardLimit)
+    .values({
+      allowanceId: c.allowanceId,
+      cardId: c.id,
+      state: "live",
+      capPerPeriod: c.capPerPeriod,
+      maxPerSpend: c.maxPerSpend,
+      period: c.period,
+      shopKinds: c.shopKinds,
+      startsAt: c.startsAt,
+      approveTx,
+      createdAt: c.createdAt,
+    })
+    .onConflictDoNothing()
+}
+
+export type LimitTerms = Pick<CardTerms, "cap" | "most" | "period" | "shopKinds">
+
+/**
+ * Change the limit: one Face ID revokes the card's allowance and approves the next with the same card key, its end
+ * date kept. The token approval is set to exactly what every live card can still spend after the change. The new
+ * limit's period starts now.
+ */
+export async function prepareLimit(
+  db: Db,
+  viewer: Viewer,
+  cardId: string,
+  next: LimitTerms,
+): Promise<CardPrepared> {
+  await dropStaleOperations(db, viewer.accountId)
+  const [c] = await db
+    .select()
+    .from(card)
+    .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
+  const keys = await passkeysOf(db, viewer.accountId)
+  if (!keys[0]) return condition("session-expired")
+  if (!c?.allowanceId || (c.state !== "ready" && c.state !== "frozen")) {
+    return condition("card-not-live")
+  }
+  // a one-purchase card keeps being one: its limit is its one purchase
+  const terms: CardTerms = {
+    name: c.name,
+    onePurchase: c.onePurchase,
+    cap: c.onePurchase ? next.most : next.cap,
+    most: next.most,
+    period: next.period,
+    endsAt: c.endsAt,
+    shopKinds: next.shopKinds,
+  }
+  if (!termsOk(terms)) return condition("card-terms")
+  if (c.endsAt.getTime() - Date.now() < 3_600_000) return condition("card-not-live")
+
+  const nowS = Number((await publicClient().getBlock({ blockTag: "latest" })).timestamp)
+  const a = allowanceFor(viewer, terms, c.cardKey as Hex, nowS)
+  const allowanceId = allowanceIdOf(a)
+  const [required, old] = await Promise.all([
+    publicClient().readContract({
+      address: addresses.allowances,
+      abi: allowancesAbi,
+      functionName: "requiredApproval",
+      args: [viewer.address],
+    }) as Promise<bigint>,
+    publicClient().readContract({
+      address: addresses.allowances,
+      abi: allowancesAbi,
+      functionName: "allowances",
+      args: [c.allowanceId as Hex],
+    }) as Promise<readonly unknown[]>,
+  ])
+  // what the revoke takes out of the required approval: the old limit's lifetime not yet spent
+  const oldLeft = old[5] ? 0n : (old[9] as bigint) - (old[10] as bigint)
+  const key = keys[0]
+  const { op, hash } = await buildOperation(
+    viewer.address,
+    { qx: key.qx as Hex, qy: key.qy as Hex },
+    [
+      {
+        to: addresses.allowances,
+        abi: allowancesAbi,
+        functionName: "revoke",
+        args: [c.allowanceId as Hex],
+      },
+      {
+        to: addresses.tusd8,
+        abi: erc20Abi,
+        functionName: "approve",
+        args: [addresses.allowances, required - oldLeft + a.lifetimeCap],
+      },
+      { to: addresses.allowances, abi: allowancesAbi, functionName: "approve", args: [a] },
+    ],
+    null,
+  )
+  const stored = await storeOperation(db, viewer, hash, op, c.id, "card-limit")
+  if (stored) return stored
+  await db.delete(cardLimit).where(and(eq(cardLimit.cardId, c.id), eq(cardLimit.state, "pending")))
+  await db.insert(cardLimit).values({
+    allowanceId,
+    cardId: c.id,
+    state: "pending",
+    capPerPeriod: a.capPerPeriod,
+    maxPerSpend: a.maxPerSpend,
+    period: a.period,
+    shopKinds: Number(a.shopKinds),
+    startsAt: new Date(a.start * 1000),
+    opHash: hash,
+  })
+  return ready(c.id, hash, keys)
+}
+
+/** What the account owes: a shop charged more than was held and Uchi paid the rest (read on chain). */
+export async function owedOf(address: Hex): Promise<bigint> {
+  try {
+    return (await publicClient().readContract({
+      address: addresses.cardHolds,
+      abi: cardHoldsAbi,
+      functionName: "owed",
+      args: [address],
+    })) as bigint
+  } catch {
+    return 0n
+  }
+}
+
+/** Pay what is owed: one Face ID approves exactly that amount and pays it; new purchases go through again. */
+export async function prepareOwed(
+  db: Db,
+  viewer: Viewer,
+  cardId: string,
+): Promise<CardPrepared | { kind: "none" }> {
+  await dropStaleOperations(db, viewer.accountId)
+  const [c] = await db
+    .select({ id: card.id })
+    .from(card)
+    .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
+  const keys = await passkeysOf(db, viewer.accountId)
+  if (!keys[0]) return condition("session-expired")
+  if (!c) return condition("card-not-live")
+  const [owed, balance] = await Promise.all([
+    owedOf(viewer.address),
+    publicClient().readContract({
+      address: addresses.tusd8,
+      abi: erc20Abi,
+      functionName: "balanceOf",
+      args: [viewer.address],
+    }) as Promise<bigint>,
+  ])
+  if (owed === 0n) return { kind: "none" }
+  if (balance < owed) {
+    return condition("not-enough-dollars", { balance: formatUsd(balance), total: formatUsd(owed) })
+  }
+  const key = keys[0]
+  const { op, hash } = await buildOperation(
+    viewer.address,
+    { qx: key.qx as Hex, qy: key.qy as Hex },
+    [
+      {
+        to: addresses.tusd8,
+        abi: erc20Abi,
+        functionName: "approve",
+        args: [addresses.cardHolds, owed],
+      },
+      {
+        to: addresses.cardHolds,
+        abi: cardHoldsAbi,
+        functionName: "payOwed",
+        args: [viewer.address, owed],
+      },
+    ],
+    null,
+  )
+  const stored = await storeOperation(db, viewer, hash, op, c.id, "card-owed")
+  if (stored) return stored
+  return ready(c.id, hash, keys)
+}
+
+/** The card's earlier limits, newest first (the live one is the card itself). */
+export async function limitHistory(db: Db, cardId: string) {
+  const rows = await db
+    .select()
+    .from(cardLimit)
+    .where(and(eq(cardLimit.cardId, cardId), eq(cardLimit.state, "replaced")))
+    .orderBy(desc(cardLimit.createdAt))
+  return rows.map((r) => ({
+    cap: r.capPerPeriod.toString(),
+    most: r.maxPerSpend.toString(),
+    period: PERIOD_NAME[r.period] ?? "30d",
+    shopKinds: [0, 1, 2, 3, 4].filter((k) => ((r.shopKinds >> k) & 1) === 1),
+    startsAt: r.startsAt.toISOString(),
+    endedAt: r.endedAt?.toISOString() ?? null,
+    approveTx: r.approveTx,
+  }))
 }
 
 /** Freeze or unfreeze: at the issuer only (no Face ID, nothing on chain); holds already made still finish. */

@@ -4,7 +4,7 @@ import { AEVUM_EXPLORER_URL } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { ArrowLeft, ArrowUpRight, Pause, Play, Snowflake } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CardFace } from "@/components/app/card-teaser"
 import { useMe } from "@/components/app/providers"
 import { Button, ButtonLink } from "@/components/ui/button"
@@ -28,6 +28,7 @@ import { useMethodName } from "@/lib/app/passkey"
 import { faceState } from "./cards-page"
 import { CardDetails } from "./details"
 import { NewCard } from "./new-card"
+import { PayOwed } from "./pay-owed"
 import { PurchaseRow } from "./purchase-row"
 import { TryPanel } from "./try-panel"
 
@@ -61,6 +62,13 @@ export function CardPage({ id }: { id: string }) {
   const [stopping, setStopping] = useState(false)
   const [stopNote, setStopNote] = useState<{ id?: string; text?: string } | null>(null)
   const [making, setMaking] = useState(false)
+  const [changing, setChanging] = useState(false)
+  const loaded = q.data !== undefined
+  // a decline's fix lands here with ?change=1: the change sheet opens at once
+  useEffect(() => {
+    if (!loaded) return
+    if (new URLSearchParams(window.location.search).get("change") === "1") setChanging(true)
+  }, [loaded])
 
   if (me && !me.signedIn)
     return (
@@ -85,7 +93,7 @@ export function CardPage({ id }: { id: string }) {
       </Panel>
     )
 
-  const { card: c, purchases } = q.data
+  const { card: c, purchases, owed, limits } = q.data
   const live = isLive(c)
   const refresh = () => qc.invalidateQueries({ queryKey: keys.card(id) })
 
@@ -158,6 +166,12 @@ export function CardPage({ id }: { id: string }) {
               ) : null}
             </div>
             {c.spent !== null && !c.onePurchase ? <LimitBar spent={c.spent} cap={c.cap} /> : null}
+
+            {BigInt(owed) > 0n ? (
+              <div className="mt-4">
+                <PayOwed cardId={c.id} owed={owed} />
+              </div>
+            ) : null}
 
             {c.state === "frozen" ? (
               <p className="mt-4 flex items-start gap-2 rounded-lg bg-wash p-3 text-body-sm">
@@ -250,6 +264,44 @@ export function CardPage({ id }: { id: string }) {
                   <span className="sr-only">{t("app.newTab")}</span>
                 </a>
               ) : null}
+              {live ? (
+                <div>
+                  <Button variant="secondary" onClick={() => setChanging(true)}>
+                    {t("card.limit.change")}
+                  </Button>
+                </div>
+              ) : null}
+              {limits.length > 0 ? (
+                <div className="border-t border-rule pt-4">
+                  <p className="label text-mute">{t("card.limit.before")}</p>
+                  <ul className="mt-2 flex flex-col gap-2">
+                    {limits.map((l) => (
+                      <li key={`${l.startsAt}-${l.cap}`} className="text-body-sm">
+                        <span className="text-mute line-through decoration-rule">
+                          {sentence({ ...l, endsAt: c.endsAt, onePurchase: c.onePurchase })}
+                        </span>{" "}
+                        {l.endedAt ? (
+                          <span className="text-mute">
+                            · {t("card.limit.until", { date: shortDate(l.endedAt) })}
+                          </span>
+                        ) : null}
+                        {l.approveTx ? (
+                          <a
+                            href={`${AEVUM_EXPLORER_URL}/tx/${l.approveTx}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="ml-1.5 inline-flex items-center gap-0.5 font-semibold underline-offset-4 hover:underline"
+                          >
+                            {t("purchase.step.link")}
+                            <ArrowUpRight className="size-3.5" aria-hidden />
+                            <span className="sr-only">{t("app.newTab")}</span>
+                          </a>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </Panel>
           </section>
 
@@ -301,6 +353,14 @@ export function CardPage({ id }: { id: string }) {
         </div>
       </Sheet>
       <NewCard open={making} onClose={() => setMaking(false)} />
+      {live ? (
+        <NewCard
+          key={c.approveTx ?? c.id}
+          open={changing}
+          onClose={() => setChanging(false)}
+          change={c}
+        />
+      ) : null}
     </div>
   )
 }

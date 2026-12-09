@@ -16,6 +16,7 @@ import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { clock, countdown, dateTime, usd } from "@/lib/app/format"
 import { useHydrated } from "@/lib/app/hydrated"
+import { PayOwed } from "./pay-owed"
 import { PurchasePill, ShopGlyph } from "./purchase-row"
 
 const big = (s: string) => BigInt(s)
@@ -33,7 +34,11 @@ function headline(p: PurchaseView): { line: string; sub: string | null } {
         sub: t("purchase.sub.held", { date: until }),
       }
     case "paid":
-      return { line: t("purchase.line.paid", { usd: usd(p.captured), shop }), sub: null }
+      // a charge above the hold that was paid back counts whole
+      return {
+        line: t("purchase.line.paid", { usd: usd(big(p.captured) + big(p.owed)), shop }),
+        sub: null,
+      }
     case "paid_some_held": {
       const rest = big(p.held) - big(p.captured) - big(p.returned)
       return {
@@ -109,7 +114,7 @@ function stepsOf(p: PurchaseView): Step[] {
   for (const s of p.steps) {
     const label = tMaybe(`purchase.step.${s.kind}`, { usd: usd(s.amount) })
     if (!label) continue
-    const back = s.kind !== "capture" && s.kind !== "owed"
+    const back = s.kind !== "capture" && s.kind !== "owed" && s.kind !== "owed_paid"
     steps.push({
       key: `${s.kind}-${s.tx ?? s.at ?? s.amount}`,
       label,
@@ -128,7 +133,14 @@ function fixFor(p: PurchaseView, href: (p: string) => string) {
   const r = p.declineReason ?? ""
   const label = tMaybe(`decline.fix.${r}`)
   if (!label) return null
-  return { label, to: r === "not-enough-dollars" ? href("/") : href(`/card/${p.cardId}`) }
+  const change = ["card-limit-reached", "over-per-purchase", "shop-kind-off"].includes(r)
+  return {
+    label,
+    to:
+      r === "not-enough-dollars"
+        ? href("/")
+        : href(`/card/${p.cardId}${change ? "?change=1" : ""}`),
+  }
 }
 
 /** A purchase (`/app/purchases/[id]`): its state, what is held and why, every step with its transaction. */
@@ -144,6 +156,13 @@ export function PurchasePage({ id }: { id: string }) {
     retry: false,
     refetchInterval: (query) =>
       query.state.data && purchaseOpen(query.state.data) ? 2_500 : false,
+  })
+  // what the account owes is on chain per account, not per purchase: the card's answer carries it
+  const cardId = q.data?.cardId ?? ""
+  const owedQ = useQuery({
+    queryKey: keys.card(cardId),
+    queryFn: () => api.card(cardId),
+    enabled: q.data?.status === "owed",
   })
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -235,6 +254,11 @@ export function PurchasePage({ id }: { id: string }) {
               margin: usd(margin),
             })}
           </p>
+        ) : null}
+        {p.status === "owed" && owedQ.data && BigInt(owedQ.data.owed) > 0n ? (
+          <div className="mt-4">
+            <PayOwed cardId={p.cardId} owed={owedQ.data.owed} />
+          </div>
         ) : null}
         {fix ? (
           <div className="mt-4">

@@ -246,6 +246,8 @@ async function finish(
   const owed = steps.filter((s) => s.kind === "owed" && s.doneAt).reduce((a, s) => a + s.amount, 0n)
   const late = steps.some((s) => s.kind === "late_back" && s.doneAt)
   const expired = steps.some((s) => s.kind === "release_expired" && s.doneAt)
+  // what was owed and has been paid back: the purchase is paid
+  const owedPaid = steps.some((s) => s.kind === "owed_paid" && s.doneAt)
   type Status = (typeof purchase.$inferSelect)["status"]
   let status: Status
   if (o.declined || p.status === "declined") status = late ? "late_back" : "declined"
@@ -253,7 +255,7 @@ async function finish(
   else if (hold.status === 0)
     status = p.status // nothing on chain (still deciding, or declined before a hold)
   else if (hold.refunded > 0n) status = "refunded"
-  else if (owed > 0n) status = "owed"
+  else if (owed > 0n) status = owedPaid ? "paid" : "owed"
   else if (hold.captured > 0n) status = "paid"
   else status = expired ? "reclaimed" : "refunded"
   const ended = hold.status !== OPEN && hold.status !== 0

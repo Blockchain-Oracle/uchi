@@ -3,8 +3,11 @@
  * answer is typed by `@uchi/api`.
  */
 import type {
+  CardAnswer,
   CardDetailsAnswer,
+  CardLimitRequest,
   CardPreparedAnswer,
+  CardsAnswer,
   CardTermsRequest,
   CardView,
   Me,
@@ -118,9 +121,8 @@ export const api = {
     call<Me>("/api/auth/sign-in/verify", { challengeId, response }),
   signOut: () => call<Me>("/api/auth/sign-out", {}),
 
-  cards: () => call<{ cards: CardView[]; purchases: PurchaseView[] }>("/api/cards"),
-  card: (id: string) =>
-    call<{ card: CardView; purchases: PurchaseView[] }>(`/api/cards/${encodeURIComponent(id)}`),
+  cards: () => call<CardsAnswer>("/api/cards"),
+  card: (id: string) => call<CardAnswer>(`/api/cards/${encodeURIComponent(id)}`),
   purchase: (id: string) => call<PurchaseView>(`/api/cards/purchases/${encodeURIComponent(id)}`),
   purchaseByIssuer: (token: string) =>
     call<PurchaseView>(`/api/cards/purchases/${encodeURIComponent(token)}?issuer=1`),
@@ -132,6 +134,9 @@ export const api = {
     ),
   cardCancel: (cardId: string) => call<{ cancelled: boolean }>("/api/cards/cancel", { cardId }),
   cardStop: (cardId: string) => call<CardPreparedAnswer>("/api/cards/stop", { cardId }),
+  cardLimit: (req: CardLimitRequest) => call<CardPreparedAnswer>("/api/cards/limit", req),
+  cardOwed: (cardId: string) =>
+    call<CardPreparedAnswer | { kind: "none" }>("/api/cards/owed", { cardId }),
   cardFreeze: (cardId: string, frozen: boolean) =>
     call<{ kind: string; state?: string }>("/api/cards/freeze", { cardId, frozen }),
   cardDetailsChallenge: () => call<{ challengeId: string; options: unknown }>("/api/cards/details"),

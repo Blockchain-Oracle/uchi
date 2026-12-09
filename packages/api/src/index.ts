@@ -217,6 +217,15 @@ export const CardTermsRequest = z.object({
 export type CardTermsRequest = z.infer<typeof CardTermsRequest>
 
 export const CardIdRequest = z.object({ cardId: z.string().min(4).max(64) })
+/** Change the limit: the new amounts, period and kinds; the card keeps its name and end date. */
+export const CardLimitRequest = z.object({
+  cardId: z.string().min(4).max(64),
+  cap: money,
+  most: money,
+  period: z.enum(["day", "week", "30d"]),
+  shopKinds: z.array(z.number().int().min(0).max(4)).min(1).max(5),
+})
+export type CardLimitRequest = z.infer<typeof CardLimitRequest>
 export const CardSubmitRequest = z.object({
   cardId: z.string().min(4).max(64),
   assertion: AssertionJSON,
@@ -281,6 +290,26 @@ export type CardView = {
   createdAt: string
   stoppedAt: string | null
 }
+
+/** A limit the card had before: its numbers, and when it was replaced. */
+export type CardLimitView = {
+  cap: string
+  most: string
+  period: "day" | "week" | "30d"
+  shopKinds: number[]
+  startsAt: string
+  endedAt: string | null
+  approveTx: string | null
+}
+
+/** One card with its purchases, what the account owes (on chain) and the card's earlier limits. */
+export type CardAnswer = {
+  card: CardView
+  purchases: PurchaseView[]
+  owed: string
+  limits: CardLimitView[]
+}
+export type CardsAnswer = { cards: CardView[]; purchases: PurchaseView[]; owed: string }
 
 export type PurchaseStatus =
   | "deciding"

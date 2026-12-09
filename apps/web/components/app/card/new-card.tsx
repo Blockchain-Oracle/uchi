@@ -1,5 +1,6 @@
 "use client"
 import { useQueryClient } from "@tanstack/react-query"
+import type { CardView } from "@uchi/api"
 import { parseUsd } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import { useRouter } from "next/navigation"
@@ -20,6 +21,13 @@ const ENDS = [7, 30, 90] as const
 const KINDS = [0, 1, 2, 3, 4] as const
 const CENT = 10_000n
 
+/** An amount as people type it: "5", or "2.50" when there are cents. */
+function typed(units: string): string {
+  const cents = BigInt(units) / CENT
+  const r = cents % 100n
+  return r === 0n ? `${cents / 100n}` : `${cents / 100n}.${r.toString().padStart(2, "0")}`
+}
+
 /** A limit suggested from the balance: up to $5, in whole dollars where there are any. */
 function suggested(balance: bigint): { cap: string; most: string } {
   const dollars = balance / (100n * CENT)
@@ -30,22 +38,32 @@ function suggested(balance: bigint): { cap: string; most: string } {
 /**
  * Get a card: one sheet, the sentence built as the person chooses (flows/card.md § Get a card), then one Face ID that
  * puts the limit on Aevum. The card issuer makes the card once it's mined; the sheet waits and opens the card.
+ * With `change`, the same sheet changes that card's limit (§ Freeze, stop, change): its name, kind of card and end
+ * date stay; one Face ID stops the old limit and puts the new one on Aevum.
  */
-export function NewCard({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function NewCard({
+  open,
+  onClose,
+  change,
+}: {
+  open: boolean
+  onClose: () => void
+  change?: CardView
+}) {
   const me = useMe().data
   const method = useMethodName()
   const router = useRouter()
   const href = useHref()
   const qc = useQueryClient()
   const balance = BigInt((me?.signedIn ? (me.balance ?? me.lastBalance) : null) ?? "0")
-  const start = suggested(balance)
-  const [name, setName] = useState(t("newCard.namePlaceholder"))
+  const start = change ? { cap: typed(change.cap), most: typed(change.most) } : suggested(balance)
+  const [name, setName] = useState(change?.name ?? t("newCard.namePlaceholder"))
   const [cap, setCap] = useState(start.cap)
   const [most, setMost] = useState(start.most)
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>("30d")
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>(change?.period ?? "30d")
   const [days, setDays] = useState<(typeof ENDS)[number]>(30)
-  const [kinds, setKinds] = useState<number[]>([...KINDS])
-  const [one, setOne] = useState(false)
+  const [kinds, setKinds] = useState<number[]>(change ? [...change.shopKinds] : [...KINDS])
+  const [one, setOne] = useState(change?.onePurchase ?? false)
   const [busy, setBusy] = useState<null | "signing" | "making">(null)
   const [problem, setProblem] = useState<{ id: string; values: Record<string, string> } | null>(
     null,
@@ -55,7 +73,7 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
 
   const capUnits = parseUsd(cap)
   const mostUnits = parseUsd(most)
-  const endsAt = new Date(Date.now() + days * 86_400_000)
+  const endsAt = change ? new Date(change.endsAt) : new Date(Date.now() + days * 86_400_000)
   const fieldError =
     !mostUnits || mostUnits <= 0n
       ? null
@@ -86,17 +104,25 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
     setProblem(null)
     setNote(null)
     setBusy("signing")
-    const prepared = await api
-      .cardPrepare({
-        name: name.trim(),
-        cap: (one ? mostUnits : (capUnits ?? mostUnits)).toString(),
-        most: mostUnits.toString(),
-        period,
-        endsAt: endsAt.toISOString(),
-        shopKinds: kinds,
-        onePurchase: one,
-      })
-      .catch(() => null)
+    const capText = (one ? mostUnits : (capUnits ?? mostUnits)).toString()
+    const prepared = await (change
+      ? api.cardLimit({
+          cardId: change.id,
+          cap: capText,
+          most: mostUnits.toString(),
+          period,
+          shopKinds: kinds,
+        })
+      : api.cardPrepare({
+          name: name.trim(),
+          cap: capText,
+          most: mostUnits.toString(),
+          period,
+          endsAt: endsAt.toISOString(),
+          shopKinds: kinds,
+          onePurchase: one,
+        })
+    ).catch(() => null)
     if (!prepared) {
       setBusy(null)
       setProblem({ id: "issuer-down", values: {} })
@@ -105,7 +131,7 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
     const out = await signCardOperation(prepared)
     if (out.kind === "cancelled") {
       setBusy(null)
-      setNote(t("newCard.cancelled"))
+      setNote(change ? t("card.limit.cancelled") : t("newCard.cancelled"))
       return
     }
     if (out.kind === "condition") {
@@ -116,6 +142,20 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
     if (out.kind === "failed") {
       setBusy(null)
       setProblem({ id: "issuer-down", values: {} })
+      return
+    }
+    if (change) {
+      // mined: the card's page shows the new limit once it is the card's own
+      setBusy("making")
+      for (let i = 0; i < 30; i++) {
+        const r = await api.card(change.id).catch(() => null)
+        if (r && r.card.approveTx !== change.approveTx) break
+        await new Promise((ok) => setTimeout(ok, 1000))
+      }
+      await qc.invalidateQueries({ queryKey: keys.card(change.id) })
+      await qc.invalidateQueries({ queryKey: keys.cards })
+      setBusy(null)
+      onClose()
       return
     }
     // mined: the issuer opens the card; wait for it here, then show it
@@ -133,25 +173,34 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={t("newCard.title")} locked={busy !== null}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={change ? t("card.limit.change") : t("newCard.title")}
+      locked={busy !== null}
+    >
       <div className="flex flex-col gap-5 px-5 pt-4 pb-6 lg:px-6">
-        <label className="flex flex-col gap-1.5">
-          <span className="label text-mute">{t("newCard.name")}</span>
-          <input
-            value={name}
-            maxLength={24}
-            onChange={(e) => setName(e.target.value)}
-            className="h-12 w-full rounded-md border border-input bg-card px-4 text-[16px] outline-none focus:border-ink focus:ring-3 focus:ring-ink/15"
-          />
-        </label>
+        {change ? null : (
+          <label className="flex flex-col gap-1.5">
+            <span className="label text-mute">{t("newCard.name")}</span>
+            <input
+              value={name}
+              maxLength={24}
+              onChange={(e) => setName(e.target.value)}
+              className="h-12 w-full rounded-md border border-input bg-card px-4 text-[16px] outline-none focus:border-ink focus:ring-3 focus:ring-ink/15"
+            />
+          </label>
+        )}
 
-        <Toggle
-          id={`${ids}-one`}
-          on={one}
-          onChange={setOne}
-          label={t("newCard.one")}
-          line={t("newCard.one.body")}
-        />
+        {change ? null : (
+          <Toggle
+            id={`${ids}-one`}
+            on={one}
+            onChange={setOne}
+            label={t("newCard.one")}
+            line={t("newCard.one.body")}
+          />
+        )}
 
         <div className={cn("grid gap-3", one ? "grid-cols-1" : "grid-cols-2")}>
           {one ? null : (
@@ -178,16 +227,18 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
           </fieldset>
         )}
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="label mb-1.5 text-mute">{t("newCard.until")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {ENDS.map((d) => (
-              <Pick key={d} on={days === d} onClick={() => setDays(d)}>
-                {t("newCard.days", { n: String(d) })}
-              </Pick>
-            ))}
-          </div>
-        </fieldset>
+        {change ? null : (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="label mb-1.5 text-mute">{t("newCard.until")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {ENDS.map((d) => (
+                <Pick key={d} on={days === d} onClick={() => setDays(d)}>
+                  {t("newCard.days", { n: String(d) })}
+                </Pick>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <fieldset className="flex flex-col gap-1">
           <legend className="label mb-1.5 text-mute">{t("newCard.kinds")}</legend>
@@ -215,7 +266,9 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
           <p className="font-display text-[20px] leading-snug font-semibold tracking-[-0.02em] text-balance">
             {words ?? "—"}
           </p>
-          <p className="mt-3 text-body-sm text-mute">{t("newCard.readback")}</p>
+          <p className="mt-3 text-body-sm text-mute">
+            {change ? t("card.limit.changeLine", { method }) : t("newCard.readback")}
+          </p>
         </div>
 
         {problem ? <ConditionLine id={problem.id} values={problem.values} /> : null}
@@ -228,7 +281,13 @@ export function NewCard({ open, onClose }: { open: boolean; onClose: () => void 
           busy={busy !== null}
           aria-busy={busy !== null}
         >
-          {busy === "making" ? t("card.making") : t("newCard.allow", { method })}
+          {busy === "making"
+            ? change
+              ? t("card.limit.changing")
+              : t("card.making")
+            : change
+              ? t("card.limit.confirm", { method })
+              : t("newCard.allow", { method })}
         </Button>
         <p className="text-center text-body-sm text-mute">{t("card.testNote")}</p>
       </div>
