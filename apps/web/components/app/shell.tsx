@@ -27,6 +27,7 @@ import { Wordmark } from "@/components/uchi-mark"
 import { CopyButton } from "@/components/ui/copy"
 import { TestNetworkChip } from "@/components/ui/qday"
 import { useBase, useHref } from "@/lib/app/base"
+import { isLive, leftLine } from "@/lib/app/card"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { shortAddress, usd } from "@/lib/app/format"
@@ -46,7 +47,7 @@ const ITEMS: Item[] = [
   { path: "/", label: "app.nav.home", Icon: House },
   { path: "/pay", label: "app.nav.pay", Icon: Zap },
   { path: "/bills", label: "app.nav.bills", Icon: Bookmark },
-  { path: "/card", label: "app.nav.card", Icon: CreditCard, soon: true },
+  { path: "/card", label: "app.nav.card", Icon: CreditCard },
   { path: "/activity", label: "app.nav.activity", Icon: History },
   { path: "/autopay", label: "app.nav.autopay", Icon: Repeat, soon: true },
 ]
@@ -304,7 +305,8 @@ function SidebarCard() {
   ]
   const doneCount = steps.filter((s) => s.done).length
   // Home, sign-in and the card's own page already show the card large: one face per screen
-  const showsCard = path === "/" || path === "/card" || path === "/sign-in"
+  const showsCard =
+    path === "/" || path === "/card" || path.startsWith("/card/") || path === "/sign-in"
   if (!member || hidden || doneCount === steps.length)
     return showsCard ? null : <SidebarCardTeaser />
   return (
@@ -371,9 +373,34 @@ function SidebarCard() {
   )
 }
 
-/** The card, waiting for S03: its face small and one line, opening the Card page. */
+/** The card small: the person's newest live card with what it has left, or the card's promise before they have one. */
 function SidebarCardTeaser() {
   const href = useHref()
+  const member = useMe().data?.signedIn === true
+  const cards = useQuery({ queryKey: keys.cards, queryFn: api.cards, enabled: member })
+  const mine = cards.data?.cards.find(isLive)
+  if (mine)
+    return (
+      <Link
+        href={href(`/card/${mine.id}`)}
+        className="group block w-full rounded-2xl bg-white/[0.06] p-4 transition-colors hover:bg-white/10"
+      >
+        <span className="flex items-center justify-between">
+          <span className="text-sm font-semibold">{t("home.card.row")}</span>
+          <ArrowUpRight
+            className="size-4 shrink-0 text-on-ink/50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            aria-hidden
+          />
+        </span>
+        <CardFace
+          name={mine.name}
+          last4={mine.last4}
+          state={mine.state === "frozen" ? "frozen" : undefined}
+          className="mt-3 ring-1 ring-white/10"
+        />
+        <span className="mt-2.5 block text-xs text-on-ink/55">{leftLine(mine)}</span>
+      </Link>
+    )
   return (
     <Link
       href={href("/card")}

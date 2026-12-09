@@ -1,6 +1,6 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
-import type { Me } from "@uchi/api"
+import type { Me, PurchaseView } from "@uchi/api"
 import { BILL_KINDS, type BillerId, NIGERIA_BILLERS } from "@uchi/config"
 import { nairaAbout } from "@uchi/core"
 import { t } from "@uchi/i18n"
@@ -32,6 +32,7 @@ import { cn } from "@/lib/app/cn"
 import { clock, naira, usd } from "@/lib/app/format"
 import { BILLER_LOGO, QDAY_LOGO } from "@/lib/biller-logos"
 import { AddMoney } from "./add-money"
+import { PurchaseRow } from "./card/purchase-row"
 import { CardTeaser } from "./card-teaser"
 import { PaymentRow } from "./payment-row"
 import { useMe } from "./providers"
@@ -48,7 +49,17 @@ export function Home() {
   const member = me?.signedIn === true
   const payments = useQuery({ queryKey: keys.payments, queryFn: api.payments, enabled: member })
   const saved = useQuery({ queryKey: keys.savedBills, queryFn: api.savedBills, enabled: member })
+  const cards = useQuery({ queryKey: keys.cards, queryFn: api.cards, enabled: member })
   const list = payments.data?.payments ?? []
+  // bills and card purchases together, newest first
+  const recent: Recent[] = [
+    ...list.map((p) => ({ type: "payment" as const, at: p.createdAt, p })),
+    ...(cards.data?.purchases ?? []).map((p) => ({
+      type: "purchase" as const,
+      at: p.createdAt,
+      p,
+    })),
+  ].sort((a, b) => b.at.localeCompare(a.at))
   const needs = list.filter((p) => p.status === "taking_longer" || p.status === "unresolved")
   const [adding, setAdding] = useState(false)
 
@@ -86,7 +97,7 @@ export function Home() {
         ) : (
           <TryCard />
         )}
-        <CardTeaser />
+        <CardTeaser cards={member ? (cards.data?.cards ?? []) : []} />
       </div>
 
       {!member ? <Intro /> : null}
@@ -114,8 +125,8 @@ export function Home() {
               </div>
             ))}
           </Panel>
-        ) : list.length > 0 ? (
-          <Recent list={list.slice(0, 5)} />
+        ) : recent.length > 0 ? (
+          <RecentList list={recent.slice(0, 5)} />
         ) : (
           <Checklist />
         )
@@ -673,7 +684,11 @@ export function Saved({
   )
 }
 
-function Recent({ list }: { list: Parameters<typeof PaymentRow>[0]["p"][] }) {
+type Recent =
+  | { type: "payment"; at: string; p: Parameters<typeof PaymentRow>[0]["p"] }
+  | { type: "purchase"; at: string; p: PurchaseView }
+
+function RecentList({ list }: { list: Recent[] }) {
   const href = useHref()
   return (
     <section aria-labelledby="recent" className="flex flex-col gap-3">
@@ -687,9 +702,13 @@ function Recent({ list }: { list: Parameters<typeof PaymentRow>[0]["p"][] }) {
         }
       />
       <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-card">
-        {list.map((p) => (
-          <PaymentRow key={p.id} p={p} />
-        ))}
+        {list.map((r) =>
+          r.type === "payment" ? (
+            <PaymentRow key={r.p.id} p={r.p} />
+          ) : (
+            <PurchaseRow key={r.p.id} p={r.p} />
+          ),
+        )}
       </ul>
     </section>
   )

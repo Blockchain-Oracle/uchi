@@ -227,7 +227,7 @@ export const CardFreezeRequest = z.object({
 })
 export const CardTryRequest = z.object({
   cardId: z.string().min(4).max(64),
-  kind: z.enum(["groceries", "streaming", "dinner", "travel"]),
+  kind: z.enum(["groceries", "streaming", "dinner", "travel", "casino"]),
   /** A custom amount in cents (the "Over your limit" chip sends more than the card allows). */
   cents: z.number().int().min(1).max(100_000).optional(),
 })
@@ -295,6 +295,9 @@ export type PurchaseStatus =
 
 export type PurchaseView = {
   id: string
+  /** The card issuer's id for it, last six characters (for help), and the hold's id on Aevum. */
+  issuerRef: string
+  holdId: string
   cardId: string
   cardName: string
   last4: string | null

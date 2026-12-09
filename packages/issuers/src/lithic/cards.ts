@@ -34,7 +34,6 @@ export async function createCard(
   call: Lithic,
   input: {
     memo: string
-    spendLimitCents: number
     state?: "OPEN" | "PAUSED"
     /** A single-use card: the issuer closes it after its first approved purchase. */
     single?: boolean
@@ -44,8 +43,8 @@ export async function createCard(
   const c = await call<Record<string, unknown>>("POST", "/cards", {
     type: input.single ? "SINGLE_USE" : "VIRTUAL",
     memo: input.memo,
-    spend_limit: input.spendLimitCents,
-    spend_limit_duration: "TRANSACTION",
+    // no limit at the issuer: every purchase reaches Uchi's gateway, and every decline is a refusal on Aevum with
+    // its reason (the most per purchase is enforced there, on every hold)
     state: input.state ?? "OPEN",
     tags: { app: "uchi", ...input.tags },
   })

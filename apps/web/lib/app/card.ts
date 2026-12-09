@@ -1,0 +1,89 @@
+"use client"
+/**
+ * The card's words built from its numbers (flows/card.md): the limit's sentence, what is left, a decline's reason
+ * with its values, and the one Face ID step that makes or stops a card.
+ */
+import type { CardPreparedAnswer, CardView, PurchaseView } from "@uchi/api"
+import { t, tMaybe } from "@uchi/i18n"
+import { api } from "./client"
+import { usd } from "./format"
+import { signHash } from "./passkey"
+
+/** "8 Mar" (or "8 Mar 2027" in another year). */
+export function shortDate(at: string | number | Date): string {
+  const d = new Date(at)
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+  }).format(d)
+}
+
+export const periodWord = (p: CardView["period"]) => t(`card.period.${p}`)
+export const kindName = (k: number) => tMaybe(`card.kind.${k}`) ?? String(k)
+export const kindShort = (k: number) => tMaybe(`card.kindShort.${k}`) ?? kindName(k).toLowerCase()
+
+/** "This card can spend up to $5.00 every 30 days, at most $2.00 a purchase, until 8 Mar." */
+export function sentence(c: Pick<CardView, "cap" | "most" | "period" | "endsAt" | "onePurchase">) {
+  return c.onePurchase
+    ? t("card.sentence.one", { most: usd(c.most), date: shortDate(c.endsAt) })
+    : t("card.sentence", {
+        cap: usd(c.cap),
+        period: periodWord(c.period),
+        most: usd(c.most),
+        date: shortDate(c.endsAt),
+      })
+}
+
+/** "$3.75 left until 8 Jan · ends 8 Mar", from the chain's own numbers. */
+export function leftLine(c: CardView): string {
+  const ends = t("card.ends", { date: shortDate(c.endsAt) })
+  if (c.onePurchase) return `${t("card.one", { most: usd(c.most) })} · ${ends}`
+  if (c.left === null || c.periodEndsAt === null) return ends
+  return `${t("card.left", { left: usd(c.left), date: shortDate(c.periodEndsAt) })} · ${ends}`
+}
+
+const live = new Set<CardView["state"]>(["ready", "frozen"])
+export const isLive = (c: CardView) => live.has(c.state)
+
+/** A decline in the product's words, its amounts and dates filled in from the refusal. */
+export function declineText(p: Pick<PurchaseView, "declineReason" | "declineValues">): string {
+  const v = p.declineValues ?? {}
+  const reason = p.declineReason ?? "aevum-late"
+  const values: Record<string, string> = {}
+  for (const [k, raw] of Object.entries(v)) {
+    if (k === "until" || k === "end") values.date = shortDate(Number(raw) * 1000)
+    else if (k === "kind") values.kind = kindShort(Number(raw))
+    else if (/^\d+$/.test(raw)) values[k] = usd(raw)
+    else values[k] = raw
+  }
+  values.date ??= "—"
+  const line = tMaybe(`decline.${reason}`, values) ?? t("decline.aevum-late")
+  return `${t("pstatus.declined")}: ${line.charAt(0).toLowerCase()}${line.slice(1)}`
+}
+
+export type SignOutcome =
+  | { kind: "sent"; cardId: string }
+  | { kind: "cancelled" }
+  | { kind: "failed" }
+  | { kind: "condition"; id: string; values: Record<string, string> }
+
+/** One Face ID over a prepared card operation (make or stop), then sent; a closed prompt drops it. */
+export async function signCardOperation(prepared: CardPreparedAnswer): Promise<SignOutcome> {
+  if (prepared.kind === "condition") return prepared
+  const s = await signHash(prepared)
+  if (!s.ok) {
+    void api.cardCancel(prepared.cardId).catch(() => undefined)
+    return s.reason === "cancelled" ? { kind: "cancelled" } : { kind: "failed" }
+  }
+  const out = await api.cardSubmit(prepared.cardId, s.value).catch(() => null)
+  if (!out) return { kind: "failed" }
+  if (out.kind === "sent") return { kind: "sent", cardId: prepared.cardId }
+  if (out.kind === "condition") return out as SignOutcome
+  return { kind: "failed" }
+}
+
+/** Purchases still moving: their pages and the card follow them every couple of seconds. */
+export const purchaseOpen = (p: PurchaseView) =>
+  p.status === "deciding" || p.status === "held" || p.status === "paid_some_held"

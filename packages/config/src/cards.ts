@@ -85,3 +85,15 @@ export const CARDS_PER_ACCOUNT = 5
 
 /** The hardened path of the card keys' parent: card `n`'s key is its non-hardened child `n`. */
 export const CARD_KEYS_PATH = "m/44'/60'/7'"
+
+/**
+ * The Try panel's test purchases (test network): a shop, its kind's code and an amount in cents, small like the test
+ * meters'. Gambling is always off, so the casino shows a refusal on Aevum whatever the card allows.
+ */
+export const CARD_TRY_PURCHASES = {
+  groceries: { shop: "UCHI GROCER", mcc: "5411", cents: 25 },
+  streaming: { shop: "UCHI STREAMING", mcc: "5815", cents: 10 },
+  dinner: { shop: "UCHI DINER", mcc: "5812", cents: 20 },
+  travel: { shop: "UCHI TAXI", mcc: "4121", cents: 15 },
+  casino: { shop: "UCHI CASINO", mcc: "7995", cents: 10 },
+} as const

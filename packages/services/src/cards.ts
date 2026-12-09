@@ -16,7 +16,13 @@ import {
   type RpcUserOp,
   verifyPasskeySignature,
 } from "@uchi/chain"
-import { CARDS_PER_ACCOUNT, type LithicEnv, PASSKEY_TIMEOUT_MS, SHOP_KINDS } from "@uchi/config"
+import {
+  CARD_TRY_PURCHASES,
+  CARDS_PER_ACCOUNT,
+  type LithicEnv,
+  PASSKEY_TIMEOUT_MS,
+  SHOP_KINDS,
+} from "@uchi/config"
 import { type ConditionId, centsFromUnits, shopKindsBits, withMargin } from "@uchi/core"
 import { card, type Db, purchase, purchaseStep, userOp } from "@uchi/db"
 import {
@@ -150,7 +156,6 @@ export async function prepareCard(db: Db, viewer: Viewer, terms: CardTerms): Pro
   try {
     made = await createCard(issuer(), {
       memo: `Uchi · ${terms.name}`.slice(0, 60),
-      spendLimitCents: Number(centsFromUnits(terms.most)),
       state: "PAUSED",
       // the issuer closes a single-use card after its first approval, as the gateway answers it only once
       single: terms.onePurchase,
@@ -495,13 +500,7 @@ export async function cardDetails(db: Db, viewer: Viewer, cardId: string) {
 
 // ------------------------------------------------------------------ the test network's shop
 
-/** The Try panel's test purchases: a shop, its kind's code, and an amount in cents. */
-export const TRY_PURCHASES = {
-  groceries: { shop: "UCHI GROCER", mcc: "5411", cents: 25 },
-  streaming: { shop: "UCHI STREAMING", mcc: "5815", cents: 10 },
-  dinner: { shop: "UCHI DINER", mcc: "5812", cents: 20 },
-  travel: { shop: "UCHI TAXI", mcc: "4121", cents: 15 },
-} as const
+export const TRY_PURCHASES = CARD_TRY_PURCHASES
 export type TryPurchase = keyof typeof TRY_PURCHASES
 
 /** Sends a test purchase through the issuer's simulator: the issuer asks our gateway as a shop's terminal would. */
@@ -652,6 +651,8 @@ export function purchaseView(
 ): PurchaseView {
   return {
     id: p.id,
+    issuerRef: p.issuerToken.slice(-6),
+    holdId: p.holdId,
     cardId: p.cardId,
     cardName: c.name,
     last4: c.last4,

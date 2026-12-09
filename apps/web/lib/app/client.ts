@@ -152,7 +152,7 @@ export const api = {
     ),
 }
 
-export type TryKind = "groceries" | "streaming" | "dinner" | "travel"
+export type TryKind = "groceries" | "streaming" | "dinner" | "travel" | "casino"
 export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "refund"
 
 export const keys = {
