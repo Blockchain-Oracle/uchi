@@ -1,6 +1,7 @@
 "use client"
 import { useQueryClient } from "@tanstack/react-query"
 import type { CardView } from "@uchi/api"
+import { CARD_TRY_PURCHASES } from "@uchi/config"
 import { parseUsd } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import { useRouter } from "next/navigation"
@@ -28,11 +29,23 @@ function typed(units: string): string {
   return r === 0n ? `${cents / 100n}` : `${cents / 100n}.${r.toString().padStart(2, "0")}`
 }
 
-/** A limit suggested from the balance: up to $5, in whole dollars where there are any. */
+/** The largest test purchase on the Try panel, in cents. */
+const TRY_MOST_CENTS = BigInt(Math.max(...Object.values(CARD_TRY_PURCHASES).map((p) => p.cents)))
+
+/**
+ * A limit suggested from the balance: up to $5 in whole dollars where there are any; under a dollar (a starter
+ * grant), the balance in 5¢ steps, at most a purchase what the test purchases need.
+ */
 function suggested(balance: bigint): { cap: string; most: string } {
   const dollars = balance / (100n * CENT)
-  const cap = dollars >= 5n ? 5n : dollars >= 1n ? dollars : 1n
-  return { cap: `${cap}`, most: cap >= 2n ? `${cap / 2n}` : "1" }
+  if (dollars >= 1n) {
+    const cap = dollars >= 5n ? 5n : dollars
+    return { cap: `${cap}`, most: cap >= 2n ? `${cap / 2n}` : "1" }
+  }
+  const cents = balance / CENT
+  const capCents = cents >= 10n ? cents - (cents % 5n) : 10n
+  const mostCents = capCents > TRY_MOST_CENTS ? TRY_MOST_CENTS : capCents
+  return { cap: typed((capCents * CENT).toString()), most: typed((mostCents * CENT).toString()) }
 }
 
 /**

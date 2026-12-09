@@ -453,7 +453,7 @@ export const enApp = {
   "signin.side.bills":
     "Your dollars wait in an escrow on Aevum until the bill arrives, or come back by themselves.",
   "signin.side.card":
-    "Next, a card on the same dollars, each purchase held on Aevum before it's approved.",
+    "And a card on the same dollars: each purchase is held on Aevum before it's approved.",
   "signin.body": "With {method}, on any device that has your passkey.",
   "signin.button": "Sign in with {method}",
   "signin.waiting": "Waiting for {method}…",

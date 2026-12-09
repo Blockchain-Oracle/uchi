@@ -37,7 +37,7 @@ import {
   simulateRefund,
   updateCard,
 } from "@uchi/issuers"
-import { and, desc, eq, inArray, lte, notInArray, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, lt, lte, notInArray, sql } from "drizzle-orm"
 import { erc20Abi, type Hex, zeroAddress, zeroHash } from "viem"
 import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
@@ -253,7 +253,7 @@ export async function dropStaleCards(db: Db, accountId?: string) {
     .where(
       and(
         eq(card.state, "signing"),
-        sql`${card.createdAt} < ${cutoff}`,
+        lt(card.createdAt, cutoff),
         ...(accountId ? [eq(card.accountId, accountId)] : []),
       ),
     )
