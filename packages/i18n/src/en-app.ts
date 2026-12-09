@@ -109,7 +109,7 @@ export const enApp = {
   "home.balance.ready": "Ready to spend",
   "home.balance.held": "Held for bills",
   "home.balance.none": "Nothing",
-  "home.balance.unit": "Digital dollars on the Aevum test network",
+  "home.balance.naira": "≈ {naira} at today's rate",
   "home.balance.visitor": "Create your account with your first payment",
   "home.balance.error": "Couldn't read your balance · {value} at {time}",
   "home.balance.heldIn": "{amount} on its way to billers",
@@ -170,8 +170,7 @@ export const enApp = {
   "home.card.label": "Test card",
   "home.card.face": "Virtual · dollars",
   "home.network.title": "Test network",
-  "home.network.body":
-    "Test dollars and the billers' test system: nothing real is bought, and every step can be checked on Aevum.",
+  "home.network.body": "Test dollars and the billers' test system: nothing real is bought.",
 
   // ── places that open later
   "soon.title": "{place} is on its way",

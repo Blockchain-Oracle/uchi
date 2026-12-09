@@ -45,6 +45,15 @@ export function usdForKobo(kobo: bigint, rate: Rate): bigint {
   return cents * CENT
 }
 
+/**
+ * About what dollars are worth in naira at a rate, rounded **down** to a whole naira: for an "≈ ₦" line beside a
+ * balance, never for a price (prices go naira → dollars through `usdForKobo`).
+ */
+export function nairaAbout(units: bigint, rate: Rate): bigint {
+  const kobo = (units * rate.scaled * KOBO_PER_NAIRA) / (10n ** BigInt(rate.decimals) * USD)
+  return (kobo / KOBO_PER_NAIRA) * KOBO_PER_NAIRA
+}
+
 /** Rounds base units up to the next whole cent. */
 export function ceilToCent(units: bigint): bigint {
   return ceilDiv(units, CENT) * CENT

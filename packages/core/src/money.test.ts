@@ -6,6 +6,7 @@ import {
   formatNaira,
   formatUsd,
   koboFromProvider,
+  nairaAbout,
   parseNaira,
   parseRate,
   rateToString,
@@ -25,6 +26,15 @@ test("naira to dollars rounds up to the cent, exactly", () => {
   assert.equal(usdForKobo(147_234n, rate), USD)
   // many decimals
   assert.equal(usdForKobo(100_000n, parseRate("1500.123456789")), 67n * CENT)
+})
+
+test("dollars to naira for a balance rounds down to the naira", () => {
+  const rate = parseRate("1472.34")
+  // $0.07 × 1472.34 = ₦103.06… → ₦103
+  assert.equal(nairaAbout(7n * CENT, rate), 10_300n)
+  // $1.00 → ₦1,472
+  assert.equal(nairaAbout(USD, rate), 147_200n)
+  assert.equal(nairaAbout(0n, rate), 0n)
 })
 
 test("rates read and print without loss", () => {

@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query"
 import type { Me } from "@uchi/api"
 import { BILL_KINDS, type BillerId, NIGERIA_BILLERS } from "@uchi/config"
+import { nairaAbout } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import {
   ArrowRight,
@@ -28,7 +29,7 @@ import { LiveDot, Panel, SectionHead, Skeleton } from "@/components/ui/panel"
 import { useHref } from "@/lib/app/base"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
-import { clock, usd } from "@/lib/app/format"
+import { clock, naira, usd } from "@/lib/app/format"
 import { BILLER_LOGO, QDAY_LOGO } from "@/lib/biller-logos"
 import { AddMoney } from "./add-money"
 import { CardTeaser } from "./card-teaser"
@@ -140,6 +141,10 @@ function Balance({
 }) {
   const href = useHref()
   const unread = me.balance === null || failed
+  const rate = useQuery({ queryKey: keys.rate, queryFn: api.rate, staleTime: 30_000 })
+  const rateParts = rate.data
+    ? { scaled: BigInt(rate.data.scaled), decimals: rate.data.decimals }
+    : null
   // phone tiles on max-sm variants: cn only joins, so a plain class can lose to the button's own size by CSS order
   const action =
     "max-sm:h-auto max-sm:flex-col max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1 max-sm:py-3 max-sm:text-[13px] sm:text-sm"
@@ -164,7 +169,14 @@ function Balance({
       <p className="amount relative mt-3 font-display text-money-xl">
         {usd(me.balance ?? me.lastBalance)}
       </p>
-      <p className="relative mt-1.5 text-sm text-on-ink/60">{t("home.balance.unit")}</p>
+      {/* what the dollars are worth back home, at the live rate (dollars first, naira after) */}
+      <p className="amount relative mt-1.5 min-h-5 text-sm text-on-ink/60">
+        {rateParts
+          ? t("home.balance.naira", {
+              naira: naira(nairaAbout(BigInt(me.balance ?? me.lastBalance ?? "0"), rateParts)),
+            })
+          : null}
+      </p>
       {unread ? (
         <div className="relative mt-2 flex flex-wrap items-center gap-2 text-sm text-on-ink/80">
           <span>
@@ -204,7 +216,7 @@ function Balance({
         />
       ) : null}
 
-      <dl className="relative mt-6 grid grid-cols-2 gap-2">
+      <dl className="relative mt-auto grid grid-cols-2 gap-2 pt-6">
         <div className="rounded-2xl bg-white/[0.07] p-3.5">
           <dt className="text-xs text-on-ink/60">{t("home.balance.ready")}</dt>
           <dd className="amount mt-1 text-lg font-semibold">{usd(me.balance ?? me.lastBalance)}</dd>
@@ -217,7 +229,7 @@ function Balance({
         </div>
       </dl>
 
-      <div className="relative mt-auto grid grid-cols-3 gap-2 pt-7 sm:flex sm:flex-wrap">
+      <div className="relative grid grid-cols-3 gap-2 pt-7 sm:flex sm:flex-wrap">
         <ButtonLink href={href("/pay")} variant="onInk" className={action}>
           <Zap className="size-5 sm:size-4" aria-hidden />
           {t("home.action.pay")}
@@ -506,20 +518,25 @@ export function Kinds({ title = true }: { title?: boolean }) {
 /** Overlapping discs with a white ring for a few billers; a wrapping row and "+n" for electricity's twelve. */
 function KindLogos({ logos, wide }: { logos: string[]; wide: boolean }) {
   if (wide) {
+    // phones draw five, wider screens eight: each "+n" counts from what its width shows
+    const phone = 5
     const shown = 8
+    const more =
+      "grid h-9 place-items-center rounded-full bg-wash px-2.5 font-mono text-xs font-semibold text-mute sm:h-10"
     return (
       <span className="flex flex-wrap items-center gap-1.5">
         {logos.slice(0, shown).map((src, i) => (
           <LogoDisc
             key={src}
             src={src}
-            className={cn("size-9 ring-1 ring-rule sm:size-10", i >= 5 && "max-sm:hidden")}
+            className={cn("size-9 ring-1 ring-rule sm:size-10", i >= phone && "max-sm:hidden")}
           />
         ))}
+        {logos.length > phone ? (
+          <span className={cn(more, "sm:hidden")}>+{logos.length - phone}</span>
+        ) : null}
         {logos.length > shown ? (
-          <span className="grid h-9 place-items-center rounded-full bg-wash px-2.5 font-mono text-xs font-semibold text-mute sm:h-10">
-            +{logos.length - shown}
-          </span>
+          <span className={cn(more, "max-sm:hidden")}>+{logos.length - shown}</span>
         ) : null}
       </span>
     )
@@ -530,10 +547,15 @@ function KindLogos({ logos, wide }: { logos: string[]; wide: boolean }) {
         <LogoDisc
           key={src}
           src={src}
-          // under 360 px a fourth disc pushes the arrow out of the tile
+          // under 360 px a fourth disc pushes the arrow out of the tile: a "+n" disc takes its place
           className={cn("size-8 ring-2 ring-card sm:size-11", i === 3 && "max-xs:hidden")}
         />
       ))}
+      {logos.length > 3 ? (
+        <span className="relative grid size-8 place-items-center rounded-full bg-wash font-mono text-[11px] font-semibold text-mute ring-2 ring-card xs:hidden">
+          +{logos.length - 3}
+        </span>
+      ) : null}
     </span>
   )
 }
@@ -637,7 +659,7 @@ export function Saved({
               </div>
               <ButtonLink
                 href={`${href(`/pay/${b.kind}`)}?${q}`}
-                size="sm"
+                variant="secondary"
                 className="mt-4 w-full"
                 aria-label={t("home.saved.payLabel", { label: b.label })}
               >

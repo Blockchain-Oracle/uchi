@@ -19,7 +19,7 @@ export function CardTeaser({ className }: { className?: string }) {
         </h2>
       </div>
       {/* between 640 and 1024 px the face sits beside its words instead of filling the row */}
-      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6 lg:flex-col lg:items-stretch lg:gap-4">
+      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6 lg:flex-col lg:items-stretch lg:gap-4">
         <CardFace className="w-full sm:max-w-[320px] lg:max-w-none" />
         <div>
           <p className="text-body-sm text-mute">{t("home.card.body")}</p>
