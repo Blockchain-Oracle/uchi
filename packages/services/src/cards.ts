@@ -120,7 +120,7 @@ export async function prepareCard(db: Db, viewer: Viewer, terms: CardTerms): Pro
     .select({ id: card.id })
     .from(card)
     .where(and(eq(card.accountId, viewer.accountId), inArray(card.state, [...LIVE_STATES])))
-  if (live.length >= CARDS_PER_ACCOUNT) return condition("card-max", { count: live.length })
+  if (live.length >= CARDS_PER_ACCOUNT) return condition("card-max", { n: live.length })
   const days = (terms.endsAt.getTime() - now) / 86_400_000
   if (
     terms.most <= 0n ||

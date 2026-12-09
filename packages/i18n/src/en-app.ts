@@ -52,7 +52,7 @@ export const enApp = {
     "{biller} changed {what} before we could buy it, so nothing was bought: your money is back",
   "condition.provider-terms-changed.fix": "Pay again",
   "condition.not-yet-reclaimable": "You can take it back from {time} if it hasn't arrived",
-  "condition.card-max": "You have {count} cards · Stop one first",
+  "condition.card-max": "You have {n} cards · Stop one first",
   "condition.card-max.fix": "See your cards",
   "condition.issuer-down": "We can't make cards right now",
   "condition.issuer-down.fix": "Try again",
