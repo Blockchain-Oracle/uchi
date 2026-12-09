@@ -18,6 +18,7 @@ import {
   CHAIN_SEND_CONFIRMATIONS,
   CHAIN_SEND_MAX_BUMPS,
   CHAIN_SEND_STUCK_AFTER_MS,
+  UCHI_ADDRESSES,
 } from "@uchi/config"
 import { chainSend, type Db, lane } from "@uchi/db"
 import { and, eq, inArray, sql } from "drizzle-orm"
@@ -139,7 +140,12 @@ function serial<T>(name: LaneName, work: () => Promise<T>): Promise<T> {
   return next
 }
 
-const addressOf = (name: LaneName) => privateKeyToAccount(env.key(LANES[name])).address
+/** The sending address of a lane this process holds the key for; a key that isn't the lane's own stops here. */
+const addressOf = (name: LaneName) => {
+  const from = privateKeyToAccount(env.key(LANES[name])).address
+  if (from !== UCHI_ADDRESSES[name]) throw new Error(`${LANES[name]}_KEY is not the ${name} key`)
+  return from
+}
 
 async function laneRow(db: Db, name: LaneName) {
   await db.insert(lane).values({ name }).onConflictDoNothing()
@@ -332,7 +338,8 @@ export function send(
 }
 
 /** The lane's key's address (public). */
-export const laneAddress = addressOf
+/** A lane's public address, from config: any process may read it, only the lane's owner holds the key. */
+export const laneAddress = (name: LaneName): Address => UCHI_ADDRESSES[name]
 
 /** For the alarms: lanes stopped right now. */
 export async function stoppedLanes(db: Db): Promise<string[]> {

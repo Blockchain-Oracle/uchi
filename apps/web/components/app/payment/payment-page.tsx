@@ -48,6 +48,7 @@ export function PaymentPage({ id }: { id: string }) {
     const t0 = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t0)
   }, [])
+  const method = useMethodName()
 
   if (q.isPending) return <PageSkeleton />
   if (q.isError || !p) {
@@ -71,7 +72,6 @@ export function PaymentPage({ id }: { id: string }) {
     )
   }
 
-  const method = useMethodName()
   const { line, sub } = headline(p, method)
   const deliverBy = p.deliverBy ? new Date(p.deliverBy).getTime() : null
   const waiting = WAITING.has(p.status)

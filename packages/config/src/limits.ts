@@ -8,10 +8,11 @@ const CENTS = USD / 100n
 const NAIRA = 100n
 
 /**
- * Test dollars each new account gets from the treasury, once. $0.40 until QDay's test dollars arrive (then $2.00):
- * the pool held about $0.45 on 9 Dec (acceptance/S02.md D-S02-5).
+ * Test dollars each new account gets from the treasury, once. $0.35 until QDay's test dollars arrive (then $2.00):
+ * the whole pool was $0.45 on 9 Dec (acceptance/S02.md D-S02-5). A test meter (₦500, about $0.34) fits inside it,
+ * and with settlement keeping nothing the paid bill comes back to the pool, so each new account costs it about a cent.
  */
-export const STARTER_USD = 40n * CENTS
+export const STARTER_USD = 35n * CENTS
 
 /** "Try a test meter" pays this much, or the DisCo's minimum when that is higher, and only if it fits one grant. */
 export const TEST_METER_KOBO = 500n * NAIRA
@@ -31,8 +32,12 @@ export const WAEC_MAX_PINS = 10
 export const SPONSORED_OPS_PER_ACCOUNT_PER_DAY = 30
 export const SPONSORED_OPS_PER_DAY = 2_000
 
-/** On the test network, settlement keeps this much and gives the rest back to the treasury (the money loop). */
-export const SETTLEMENT_KEEP_USD = 1n * USD
+/**
+ * On the test network, settlement keeps this much and gives the rest back to the treasury (the money loop). $0 while
+ * the whole pool is under a dollar, so every delivered bill refills the starter pool; $1 once QDay's test dollars
+ * arrive (the reserve only pays the operator's refunds after delivery, S07).
+ */
+export const SETTLEMENT_KEEP_USD = 0n * USD
 
 /** Alarm floors: below these the operator is told (acceptance/S02.md D-S02-21). */
 export const ALARM_FLOORS = {
