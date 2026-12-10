@@ -101,7 +101,8 @@ export async function paymentNotices(db: NoticeDb, p: PaymentRow, was: string): 
       href,
       dedupe: `taking-longer:${p.id}`,
     })
-  if (p.status === "refunded")
+  // money back either way: the biller failed (refunded) or the deadline passed first (reclaimed)
+  if (p.status === "refunded" || p.status === "reclaimed")
     await addNotice(db, p.accountId, {
       kind: was === "delivered" ? "payment-reversed" : "refunded",
       values,

@@ -297,7 +297,8 @@ export async function purchaseNotices(db: Db, now = Date.now()): Promise<void> {
         href,
         dedupe: `purchase-different:${p.id}`,
       })
-    } else if (p.status === "refunded" && p.held > 0n) {
+    } else if ((p.status === "refunded" || p.status === "reclaimed") && p.held > 0n) {
+      // a hold the shop never charged comes back at its date: told like a refund
       await addNotice(db, p.accountId, {
         kind: "purchase-refunded",
         values: { ...base, usd: formatUsd(p.refunded > 0n ? p.refunded : p.held - p.captured) },
