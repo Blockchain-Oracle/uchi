@@ -333,6 +333,8 @@ export type PurchaseView = {
   cardId: string
   cardName: string
   last4: string | null
+  /** The card's own state now: a decline's fix on a card that can no longer spend is Get a new card. */
+  cardState: CardView["state"]
   status: PurchaseStatus
   shop: string
   mcc: string | null

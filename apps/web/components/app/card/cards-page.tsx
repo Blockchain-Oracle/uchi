@@ -4,7 +4,7 @@ import type { CardView } from "@uchi/api"
 import { t } from "@uchi/i18n"
 import { ArrowRight, Plus } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CardFace } from "@/components/app/card-teaser"
 import { useMe } from "@/components/app/providers"
 import { Button, ButtonLink } from "@/components/ui/button"
@@ -25,6 +25,10 @@ export function CardsPage() {
   const me = useMe().data
   const member = me?.signedIn === true
   const [making, setMaking] = useState(false)
+  // a decline on a stopped card lands here with ?new=1: Get a card opens at once
+  useEffect(() => {
+    if (member && new URLSearchParams(window.location.search).get("new") === "1") setMaking(true)
+  }, [member])
   const q = useQuery({
     queryKey: keys.cards,
     queryFn: api.cards,

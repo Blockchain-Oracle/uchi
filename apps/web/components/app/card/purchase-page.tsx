@@ -137,6 +137,9 @@ function stepsOf(p: PurchaseView): Step[] {
 /** Where a decline's fix goes: the card (its limit, freeze, a new card), or Home to add money. */
 function fixFor(p: PurchaseView, href: (p: string) => string) {
   const r = p.declineReason ?? ""
+  // a card that can no longer spend can't change its limit or kinds: its fix is a new card
+  if (!["ready", "frozen"].includes(p.cardState) && r !== "not-enough-dollars")
+    return { label: t("card.getNew"), to: href("/card?new=1") }
   const label = tMaybe(`decline.fix.${r}`)
   if (!label) return null
   const change = ["card-limit-reached", "over-per-purchase", "shop-kind-off"].includes(r)

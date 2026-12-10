@@ -950,7 +950,7 @@ export async function cardView(c: typeof card.$inferSelect): Promise<CardView> {
 
 export function purchaseView(
   p: typeof purchase.$inferSelect,
-  c: Pick<typeof card.$inferSelect, "name" | "last4">,
+  c: Pick<typeof card.$inferSelect, "name" | "last4" | "state">,
   steps: (typeof purchaseStep.$inferSelect)[],
 ): PurchaseView {
   return {
@@ -960,6 +960,7 @@ export function purchaseView(
     cardId: p.cardId,
     cardName: c.name,
     last4: c.last4,
+    cardState: c.state,
     status: p.status,
     shop: p.shop,
     mcc: p.mcc,
