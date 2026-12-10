@@ -317,6 +317,8 @@ export const payLink = app.table(
     verifiedName: text(),
     kobo: money().notNull(),
     savedBillId: uuid().references(() => savedBill.id),
+    /** Made by a tap on this sticker, to pay it from a wallet (acceptance/S04.md D-S04-9). */
+    stickerId: text(),
     status: text().$type<"open" | "cancelled" | "replaced">().notNull().default("open"),
     replacedBy: text(),
     /** The payer holding the lease ("account:<id>" or "wallet:<address>") and until when. */
@@ -492,6 +494,36 @@ export const savedBill = app.table(
     createdAt: created(),
   },
   (t) => [uniqueIndex("saved_bill_once").on(t.accountId, t.serviceId, t.number)],
+)
+
+/**
+ * A tap sticker (acceptance/S04.md D-S04-9): one NFC tag or printed QR holding `/t/<id>`, pointing to a saved bill.
+ * Each sticker has its own code, so a lost one is revoked alone. A report flags it for review and never pauses it.
+ */
+export const sticker = app.table(
+  "sticker",
+  {
+    /** 9 random bytes, base64url: the address `/t/<id>`. */
+    id: text().primaryKey(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    /** Null once the bill is deleted: the sticker no longer points anywhere. */
+    savedBillId: uuid().references(() => savedBill.id),
+    label: text().notNull(),
+    /** Who the tapper is told made it ("Mama Tunde's home"). */
+    madeBy: text().notNull(),
+    presetKobo: money(),
+    /** Where the biller texts the token: the home's phone (electricity, TV and exam need one). */
+    phone: text(),
+    writtenAt: at(),
+    lockedAt: at(),
+    revokedAt: at(),
+    reportedAt: at(),
+    reports: integer().notNull().default(0),
+    createdAt: created(),
+  },
+  (t) => [index("sticker_bill").on(t.savedBillId, t.createdAt)],
 )
 
 /** "Try a test meter": one row per DisCo's test meter, held for one visitor at a time. */

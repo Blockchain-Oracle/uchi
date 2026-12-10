@@ -7,15 +7,21 @@ export const usd = (units: string | bigint | null | undefined) =>
 /** Naira from kobo ("₦10,000"). */
 export const naira = (kobo: string | bigint) => formatNaira(BigInt(kobo))
 
+/**
+ * Times read the same on the server and in the browser ("9 Dec 2026", never "Dec 9"), in the viewer's own time zone;
+ * a server-rendered time wraps in `When` so the browser may correct the hour.
+ */
+const LOCALE = "en-GB"
+
 /** A time in the payer's own clock, 24-hour ("14:32"). */
 export const clock = (at: string | number | Date) =>
-  new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }).format(
+  new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: false }).format(
     new Date(at),
   )
 
 /** A date and time ("9 Dec 2026, 14:32"). */
 export const dateTime = (at: string | number | Date) =>
-  new Intl.DateTimeFormat(undefined, {
+  new Intl.DateTimeFormat(LOCALE, {
     day: "numeric",
     month: "short",
     year: "numeric",

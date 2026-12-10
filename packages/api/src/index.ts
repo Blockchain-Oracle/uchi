@@ -415,6 +415,47 @@ export type LinkView = {
 
 export type MadeLink = { kind: "made"; link: LinkView }
 
+/** Where a tap sticker stands for whoever opens `/t/<id>` (D-S04-9). */
+export type StickerState = "active" | "revoked" | "orphaned" | "name_changed"
+
+/** A tap sticker as its owner sees it on the saved bill's page. */
+export type StickerView = {
+  id: string
+  label: string
+  madeBy: string
+  presetKobo: string | null
+  createdAt: string
+  writtenAt: string | null
+  lockedAt: string | null
+  revokedAt: string | null
+  reportedAt: string | null
+  reports: number
+}
+
+/** `/t/<id>`: what anyone who taps sees, before any signature; never the full number or the full name. */
+export type TapView = {
+  id: string
+  state: StickerState
+  madeBy: string
+  createdAt: string
+  presetKobo: string | null
+  bill: {
+    kind: string
+    serviceId: string
+    variant: string | null
+    numberLast4: string
+    nameMasked: string | null
+    /** The live check at open: false when the biller couldn't be asked just now. */
+    checked: boolean
+  } | null
+  /** A TV bill renews its current bouquet: the price the biller gives now. */
+  renewKobo: string | null
+  paidBefore: boolean
+  viewer: { owner: boolean; signedIn: boolean }
+  /** The owner's own: the saved bill, to ask family to pay it. */
+  savedBillId: string | null
+}
+
 /** A saved bill's page (D-S04-8): its payments and tokens, its links, and the name as last checked. */
 export type SavedBillView = {
   id: string
@@ -430,6 +471,7 @@ export type SavedBillView = {
   nameNow: string | null
   payments: PrivatePayment[]
   links: LinkView[]
+  stickers: StickerView[]
 }
 
 export const LinkPayRequest = z.object({ previewId: z.string().min(4).max(64) })

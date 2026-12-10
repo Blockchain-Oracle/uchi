@@ -3,11 +3,12 @@
  * the name checked again with the time it was checked, and rename, Confirm a new name, and delete.
  */
 import type { LinkView, PrivatePayment, SavedBillView } from "@uchi/api"
-import { type Db, nameCheck, payLink, payment, quote, savedBill } from "@uchi/db"
-import { and, desc, eq } from "drizzle-orm"
+import { type Db, nameCheck, payLink, payment, quote, savedBill, sticker } from "@uchi/db"
+import { and, desc, eq, inArray, or } from "drizzle-orm"
 import { type Actor, myLinks } from "./links.ts"
 import { nameCheckAnswer } from "./name-check.ts"
 import { privatePayment } from "./payments.ts"
+import { stickersOf } from "./stickers.ts"
 
 type Row = typeof savedBill.$inferSelect
 
@@ -38,15 +39,22 @@ export async function savedBillView(
   const accountId = actor.viewer.accountId
   const b = await own(db, accountId, id)
   if (!b) return null
+  // its links (asked of family, or made by a sticker tap): what others paid through them belongs here too
+  const linkIds = (
+    await db.select({ id: payLink.id }).from(payLink).where(eq(payLink.savedBillId, b.id))
+  ).map((l) => l.id)
   const rows = await db
     .select({ p: payment, q: quote })
     .from(payment)
     .innerJoin(quote, eq(quote.id, payment.quoteId))
     .where(
       and(
-        eq(payment.accountId, accountId),
         eq(payment.serviceId, b.serviceId),
         eq(payment.number, b.number),
+        or(
+          eq(payment.accountId, accountId),
+          linkIds.length ? inArray(payment.linkId, linkIds) : undefined,
+        ),
       ),
     )
     .orderBy(desc(payment.createdAt))
@@ -71,6 +79,7 @@ export async function savedBillView(
     nameNow: found ? ((check.result as { name?: string }).name ?? null) : null,
     payments,
     links,
+    stickers: await stickersOf(db, accountId, b.id),
   }
 }
 
@@ -124,7 +133,7 @@ export async function renameSavedBill(
   return done.length > 0
 }
 
-/** Deletes the bill; links made from it keep working, they just no longer point back to it. */
+/** Deletes the bill; links made from it keep working and its stickers stop, neither pointing back to it. */
 export async function deleteSavedBill(db: Db, accountId: string, id: string): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [b] = await tx
@@ -134,6 +143,8 @@ export async function deleteSavedBill(db: Db, accountId: string, id: string): Pr
       .for("update")
     if (!b) return false
     await tx.update(payLink).set({ savedBillId: null }).where(eq(payLink.savedBillId, id))
+    // its stickers stay, pointing nowhere: a tap says so (flows/tap-sticker.md)
+    await tx.update(sticker).set({ savedBillId: null }).where(eq(sticker.savedBillId, id))
     await tx.delete(savedBill).where(eq(savedBill.id, id))
     return true
   })

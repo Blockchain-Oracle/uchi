@@ -54,6 +54,19 @@ export const ALARM_FLOORS = {
   vtpassFloatKobo: 50_000n * NAIRA,
 } as const
 
+/** The bills a sticker can sit on: a meter, a decoder, a phone. */
+export const STICKER_KINDS = ["electricity", "airtime", "data", "tv"] as const
+
+/** Tap stickers (acceptance/S04.md D-S04-9). */
+export const STICKER_LIMITS = {
+  labelMax: 40,
+  madeByMax: 40,
+  /** Stickers one saved bill may have (each is revoked alone). */
+  perBill: 10,
+  /** Payments started from one sticker by one address in a minute. */
+  tapsPerMinute: 6,
+} as const
+
 /** Pay links (acceptance/S04.md D-S04-2): what the asker types. */
 export const LINK_LIMITS = {
   askedByMax: 40,

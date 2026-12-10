@@ -223,7 +223,7 @@ function Banner({ link, stop }: { link: LinkView; stop: Stop | null }) {
 }
 
 /** The two ways to pay: Face ID (the review sheet, through the link) and a wallet. */
-function Payable({
+export function Payable({
   link,
   preview,
   onPreview,

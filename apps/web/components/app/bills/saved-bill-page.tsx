@@ -1,12 +1,13 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import type { LinkView, PrivatePayment, SavedBillView } from "@uchi/api"
-import type { BillKind } from "@uchi/config"
+import type { LinkView, PrivatePayment, SavedBillView, StickerView } from "@uchi/api"
+import { type BillKind, STICKER_KINDS } from "@uchi/config"
 import { t, tMaybe } from "@uchi/i18n"
-import { ArrowLeft, BadgeCheck, Pencil, RefreshCw, Send } from "lucide-react"
+import { ArrowLeft, BadgeCheck, Nfc, Pencil, RefreshCw, Send } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { StickerSheet } from "@/components/app/bills/sticker-sheet"
 import { left } from "@/components/app/links/bill-card"
 import { specFor } from "@/components/app/pay/spec"
 import { PaymentRow } from "@/components/app/payment-row"
@@ -61,6 +62,11 @@ function Bill({ b }: { b: SavedBillView }) {
   const tokens = b.payments.filter((p) => p.status === "delivered" && p.secrets?.token)
   const [now, setNow] = useState<Check | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [sticker, setSticker] = useState<{ open: boolean; start: StickerView | null }>({
+    open: false,
+    start: null,
+  })
+  const stickers = (STICKER_KINDS as readonly string[]).includes(b.kind)
   const shown = now?.name ?? b.nameNow
   // D-S04-6: a name the biller gives differently stops Pay and Ask until the owner confirms it
   const changed =
@@ -140,6 +146,24 @@ function Bill({ b }: { b: SavedBillView }) {
       </section>
 
       {b.links.length ? <Links links={b.links} /> : null}
+
+      {stickers ? (
+        <Stickers
+          b={b}
+          onMake={() => setSticker({ open: true, start: null })}
+          onLock={(s) => setSticker({ open: true, start: s })}
+          onChange={refresh}
+        />
+      ) : null}
+      {stickers ? (
+        <StickerSheet
+          open={sticker.open}
+          onClose={() => setSticker({ open: false, start: null })}
+          bill={b}
+          start={sticker.start}
+          onChange={refresh}
+        />
+      ) : null}
 
       <Delete b={b} open={deleting} setOpen={setDeleting} />
     </div>
@@ -363,6 +387,112 @@ function Links({ links }: { links: LinkView[] }) {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+/** Its tap stickers: locked or not, turned off or reported; Make one, Lock one, Turn one off. */
+function Stickers({
+  b,
+  onMake,
+  onLock,
+  onChange,
+}: {
+  b: SavedBillView
+  onMake: () => void
+  onLock: (s: StickerView) => void
+  onChange: () => void
+}) {
+  const [off, setOff] = useState<StickerView | null>(null)
+  const [busy, setBusy] = useState(false)
+  const revoke = async () => {
+    if (!off) return
+    setBusy(true)
+    try {
+      await api.markSticker(off.id, "revoked")
+      onChange()
+      setOff(null)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <SectionTitle>{t("sticker.list")}</SectionTitle>
+        <Button variant="quiet" size="sm" onClick={onMake}>
+          <Nfc className="size-4" aria-hidden />
+          {t("sticker.make")}
+        </Button>
+      </div>
+      {b.stickers.length ? (
+        <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-card">
+          {b.stickers.map((s) => (
+            <li
+              key={s.id}
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-semibold">
+                  {s.label}
+                  {s.presetKobo ? (
+                    <span className="font-normal text-mute"> · {naira(s.presetKobo)}</span>
+                  ) : null}
+                </p>
+                <p
+                  className={
+                    s.reportedAt && !s.revokedAt
+                      ? "text-[13px] font-medium text-warning"
+                      : "text-[13px] text-mute"
+                  }
+                >
+                  {s.revokedAt
+                    ? t("sticker.state.revoked", { date: dateTime(s.revokedAt) })
+                    : s.reportedAt
+                      ? s.reports > 1
+                        ? t("sticker.state.reported", { count: String(s.reports) })
+                        : t("sticker.state.reportedOnce")
+                      : s.lockedAt
+                        ? t("sticker.state.locked")
+                        : s.writtenAt
+                          ? t("sticker.state.unlocked")
+                          : t("sticker.state.unwritten")}
+                </p>
+              </div>
+              {s.revokedAt ? null : (
+                <div className="flex gap-2">
+                  {s.lockedAt ? null : (
+                    <Button variant="secondary" size="sm" onClick={() => onLock(s)}>
+                      {s.writtenAt ? t("sticker.lock") : t("sticker.write")}
+                    </Button>
+                  )}
+                  <Button variant="quiet" size="sm" onClick={() => setOff(s)}>
+                    {t("sticker.revoke")}
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[15px] text-mute">{t("sticker.line")}</p>
+      )}
+      <Sheet
+        open={off !== null}
+        onClose={() => setOff(null)}
+        title={t("sticker.revoke.title", { label: off?.label ?? "" })}
+        locked={busy}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-[15px] text-body">{t("sticker.revoke.body")}</p>
+          <Button size="lg" className="w-full" busy={busy} onClick={() => void revoke()}>
+            {t("sticker.revoke")}
+          </Button>
+          <Button variant="quiet" className="w-full" disabled={busy} onClick={() => setOff(null)}>
+            {t("sticker.revoke.keep")}
+          </Button>
+        </div>
+      </Sheet>
     </section>
   )
 }

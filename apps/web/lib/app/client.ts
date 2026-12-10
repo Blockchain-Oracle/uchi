@@ -18,6 +18,7 @@ import type {
   PublicPayment,
   PurchaseView,
   SavedBillView,
+  StickerView,
   WalletPrepared,
 } from "@uchi/api"
 import type { BillKind } from "@uchi/config"
@@ -124,6 +125,20 @@ export const api = {
     call<{ confirmed: boolean }>(`/api/saved-bills/${encodeURIComponent(id)}/confirm`, {}),
   renameBill: (id: string, label: string) =>
     call<{ label: string }>(`/api/saved-bills/${encodeURIComponent(id)}/rename`, { label }),
+  stickerPhone: () => call<{ phone: string | null }>("/api/stickers"),
+  makeSticker: (b: {
+    savedBillId: string
+    label: string
+    madeBy: string
+    presetKobo: string | null
+    phone: string | null
+  }) => call<{ kind: "made"; sticker: StickerView } | Condition>("/api/stickers", b),
+  markSticker: (id: string, what: "written" | "locked" | "revoked") =>
+    call<{ sticker: StickerView }>(`/api/stickers/${encodeURIComponent(id)}/mark`, { what }),
+  tapLink: (id: string, b: { kobo?: string; plan?: string }) =>
+    call<{ kind: "link"; link: LinkView } | Condition>(`/api/t/${encodeURIComponent(id)}/link`, b),
+  reportSticker: (id: string) =>
+    call<{ reported: boolean }>(`/api/t/${encodeURIComponent(id)}/report`, {}),
   deleteBill: (id: string) =>
     call<{ deleted: boolean }>(`/api/saved-bills/${encodeURIComponent(id)}/delete`, {}),
   registerOptions: () =>

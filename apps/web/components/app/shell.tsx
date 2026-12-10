@@ -72,7 +72,12 @@ function useCurrent() {
 
 /** A payment and a bill being filled in own the whole page on a phone: no dock under them. */
 function isFocused(path: string) {
-  return path.startsWith("/payments/") || path.startsWith("/p/") || /^\/pay\/[^/]+/.test(path)
+  return (
+    path.startsWith("/payments/") ||
+    path.startsWith("/p/") ||
+    path.startsWith("/t/") ||
+    /^\/pay\/[^/]+/.test(path)
+  )
 }
 
 export function Shell({ children }: { children: ReactNode }) {

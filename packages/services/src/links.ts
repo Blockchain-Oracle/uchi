@@ -24,7 +24,7 @@ import {
   mayChange,
   mayLease,
 } from "@uchi/core"
-import { account, chainSend, type Db, payLink, payment, quote } from "@uchi/db"
+import { account, chainSend, type Db, payLink, payment, quote, sticker } from "@uchi/db"
 import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql } from "drizzle-orm"
 import {
   type Address,
@@ -115,8 +115,9 @@ export async function viewLink(
     ((actor.viewer !== null && row.p.accountId === actor.viewer.accountId) ||
       (actor.device !== null && row.p.payerDeviceId === actor.device.id))
   const ask = link.ask as BillAsk
+  const entitled = owner || payer || (await stickerOwner(db, link, actor))
   let paymentView: PublicPayment | PrivatePayment | null = null
-  if (row) paymentView = owner || payer ? privatePayment(row.p, row.q) : publicPayment(row.p, row.q)
+  if (row) paymentView = entitled ? privatePayment(row.p, row.q) : publicPayment(row.p, row.q)
   return {
     id: link.id,
     state: stateOf(link, row?.p.status ?? null, now),
@@ -145,8 +146,18 @@ export async function viewLink(
   }
 }
 
+/** A link a tap sticker made has no owner: the sticker's owner is its asker for the token (D-S04-5). */
+async function stickerOwner(db: Db, link: LinkRow, actor: Actor): Promise<boolean> {
+  if (!link.stickerId || !actor.viewer) return false
+  const [row] = await db
+    .select({ id: sticker.id })
+    .from(sticker)
+    .where(and(eq(sticker.id, link.stickerId), eq(sticker.accountId, actor.viewer.accountId)))
+  return row !== undefined
+}
+
 /** Our own payment rows, delivered to this biller and number, from this account or this browser's wallets. */
-async function paidBefore(db: Db, ask: BillAsk, actor: Actor): Promise<boolean> {
+export async function paidBefore(db: Db, ask: BillAsk, actor: Actor): Promise<boolean> {
   const whose = []
   if (actor.viewer) whose.push(eq(payment.accountId, actor.viewer.accountId))
   if (actor.device) whose.push(eq(payment.payerDeviceId, actor.device.id))
@@ -765,7 +776,7 @@ export async function linkEntitled(
   if (actor.device && p.payerDeviceId === actor.device.id) return true
   if (!p.linkId) return false
   const [link] = await db.select().from(payLink).where(eq(payLink.id, p.linkId))
-  return link ? isOwner(link, actor) : false
+  return link ? isOwner(link, actor) || (await stickerOwner(db, link, actor)) : false
 }
 
 /**

@@ -71,6 +71,10 @@ export const CONDITIONS = {
   "wallet-not-enough": { fix: dialog("add-money#faucet") },
   "wallet-wrong-network": { fix: action("add-network") },
   "wallet-unsupported": { fix: action("pay-face-id") },
+  // tap stickers
+  "sticker-revoked": { fix: null },
+  "sticker-kind": { fix: null },
+  "sticker-limit": { fix: null },
 } as const satisfies Record<string, { fix: Fix | null; alt?: Fix; note?: boolean }>
 
 export type ConditionId = keyof typeof CONDITIONS
