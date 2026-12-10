@@ -290,7 +290,10 @@ function AccountCard({ collapsed }: { collapsed: boolean }) {
       >
         <Identicon address={me.address} className="size-10 shrink-0" />
         <span className={cn("min-w-0 flex-1", collapsed && "sr-only")}>
-          <span className="block truncate font-semibold">{shortAddress(me.address)}</span>
+          {/* the name they chose (Settings → Account), else the address */}
+          <span className="block truncate font-semibold">
+            {me.displayName || shortAddress(me.address)}
+          </span>
           <span className="amount block truncate text-sm text-on-ink/65">
             {usd(me.balance ?? me.lastBalance)}
             {held ? ` · ${t("app.balance.held", { amount: usd(held) })}` : ""}
@@ -594,7 +597,7 @@ function AccountMenu({
           <div className="flex items-center gap-3 p-2.5">
             <Identicon address={me.address} className="size-11" />
             <div className="min-w-0">
-              <p className="font-semibold">{t("app.account.name")}</p>
+              <p className="truncate font-semibold">{me.displayName || t("app.account.name")}</p>
               <p className="digits text-[13px] text-mute">{shortAddress(me.address)}</p>
             </div>
           </div>

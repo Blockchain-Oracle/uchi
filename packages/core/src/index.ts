@@ -1,3 +1,4 @@
+export * from "./auto-run.ts"
 export * from "./card.ts"
 export * from "./fulfilment.ts"
 export * from "./graph.ts"

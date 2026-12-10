@@ -38,14 +38,17 @@ import {
   TEST_CONTACT_PHONE,
 } from "@uchi/config"
 import {
+  balanceRetryAt,
+  billerRetryAt,
   type ConditionId,
+  capWaitFrom,
   formatNaira,
   formatUsd,
   lagosDate,
+  nameMoved,
   nextRuns,
   type PaymentStatus,
   parseDueDate,
-  sameName,
   usdForKobo,
   validSchedule,
 } from "@uchi/core"
@@ -259,11 +262,11 @@ export async function prepareAuto(
     if (priced.kind === "condition") return condition(priced.id, priced.values)
     return condition("auto-terms")
   }
-  if (bill.verifiedName && priced.verifiedName && !sameName(bill.verifiedName, priced.verifiedName))
+  if (nameMoved(bill.verifiedName, priced.verifiedName))
     return condition("name-changed", {
       label: bill.label,
-      newName: priced.verifiedName,
-      savedName: bill.verifiedName,
+      newName: priced.verifiedName ?? "",
+      savedName: bill.verifiedName ?? "",
     })
   const dueDate = schedule.every === "tv-due" ? await dueDateOf(db, bill) : null
   if (schedule.every === "tv-due" && !dueDate)
@@ -914,9 +917,9 @@ async function startRun(
         ? condition(priced.id, priced.values)
         : condition("biller-unavailable")
     // the biller or the rate: an hour later, then the next day, twice in all
-    if (row.retries < AUTO_LIMITS.billerRetries) {
-      const retryAt =
-        row.retries === 0 ? new Date(now + AUTO_LIMITS.billerRetryMs) : new Date(now + DAY_MS)
+    const retryMs = billerRetryAt(row.retries, now)
+    if (retryMs !== null) {
+      const retryAt = new Date(retryMs)
       await needsYou(
         db,
         row,
@@ -941,15 +944,11 @@ async function startRun(
     }
     return c
   }
-  if (
-    bill.verifiedName &&
-    priced.verifiedName &&
-    !sameName(bill.verifiedName, priced.verifiedName)
-  ) {
+  if (nameMoved(bill.verifiedName, priced.verifiedName)) {
     const c = condition("name-changed", {
       label: bill.label,
-      newName: priced.verifiedName,
-      savedName: bill.verifiedName,
+      newName: priced.verifiedName ?? "",
+      savedName: bill.verifiedName ?? "",
     })
     await needsYou(db, row, slot, c, {
       pausedAt: new Date(now),
@@ -960,9 +959,15 @@ async function startRun(
   }
   const usd = priced.usd
   const room = await availableOf(row.allowanceId)
-  if (usd > row.maxPerSpend || (room && room.left < usd)) {
-    const periodEnd = room ? Number(room.periodEnd) * 1000 : now
-    const next = after(Math.max(periodEnd, slot.getTime()))
+  const waitFrom = capWaitFrom(
+    usd,
+    row.maxPerSpend,
+    room ? { left: room.left, periodEndMs: Number(room.periodEnd) * 1000 } : null,
+    slot.getTime(),
+    now,
+  )
+  if (waitFrom !== null) {
+    const next = after(waitFrom)
     const c = condition("cap-reached", {
       cap: formatUsd(row.capPerPeriod),
       date: next ? shortDate(next) : "",
@@ -985,14 +990,14 @@ async function startRun(
       bill: bill.id,
     })
     // tried again through the run's Lagos day; then it waits for the next date
-    const sameDay = sameLagosDay(now + AUTO_LIMITS.balanceRetryMs, slot.getTime())
+    const retryMs = balanceRetryAt(slot.getTime(), now)
     await needsYou(
       db,
       row,
       slot,
       c,
-      sameDay
-        ? { retryAt: new Date(now + AUTO_LIMITS.balanceRetryMs), retrySlotAt: slot }
+      retryMs !== null
+        ? { retryAt: new Date(retryMs), retrySlotAt: slot }
         : { retryAt: null, retrySlotAt: null, nextRunAt: after(slot.getTime()) },
     )
     return c
