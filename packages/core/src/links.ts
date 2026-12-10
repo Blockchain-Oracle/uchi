@@ -33,9 +33,12 @@ export function linkState(f: LinkFacts, now: number): LinkState {
   const p = f.payment?.status
   // money on chain beats every clock: a funding that landed makes the link paid (Codex #4)
   if (p && p !== "signing" && p !== "not_funded" && !ENDED_UNPAID.includes(p)) return "paid"
-  if (f.leaseUntil !== null && f.leaseUntil > now) return "being_paid"
+  // a lease beside an attempt that already ended unpaid was that payer's, and it's over: the link is open again at
+  // once, not "someone is paying" for the rest of their quote (a new payer's lease starts with no payment)
+  const ended = p !== undefined && ENDED_UNPAID.includes(p)
+  if (!ended && f.leaseUntil !== null && f.leaseUntil > now) return "being_paid"
   if (f.expiresAt <= now) return "expired"
-  if (p && ENDED_UNPAID.includes(p)) return "refunded"
+  if (ended) return "refunded"
   return "open"
 }
 

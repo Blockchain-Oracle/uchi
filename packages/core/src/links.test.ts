@@ -25,6 +25,8 @@ test("refunded and reclaimed reopen the link; an expired one stays expired", () 
   assert.equal(linkState(refunded, now), "refunded")
   assert.equal(linkState({ ...open, payment: { status: "reclaimed" } }, now), "refunded")
   assert.equal(linkState({ ...refunded, expiresAt: now }, now), "expired")
+  // the refunded payer's lease still runs: it no longer reads as someone paying
+  assert.equal(linkState({ ...refunded, leaseUntil: now + 60_000 }, now), "refunded")
   assert.equal(linkState({ ...open, payment: { status: "not_funded" } }, now), "open")
 })
 

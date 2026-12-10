@@ -11,8 +11,8 @@ import {
   type PaymentStatus,
   statusForChain,
 } from "@uchi/core"
-import { type Db, payment, quote } from "@uchi/db"
-import { eq } from "drizzle-orm"
+import { type Db, payLink, payment, quote } from "@uchi/db"
+import { and, eq } from "drizzle-orm"
 import { openJson } from "./crypto.ts"
 import { queuePaymentEmails } from "./email-queue.ts"
 import { notify, topics } from "./notify.ts"
@@ -48,6 +48,14 @@ export async function movePayment(
   if (!updated) throw new Error(`payment ${id} vanished`)
   await notify(tx, topics.payment(id), updated.version)
   await notify(tx, topics.account(updated.accountId), updated.version)
+  // an attempt that ended unpaid lets go of its link's lease, so the link is open again at once and its asker can
+  // cancel or ask again (the lease would otherwise run out the payer's quote)
+  if (updated.linkId && (updated.status === "refunded" || updated.status === "reclaimed")) {
+    await tx
+      .update(payLink)
+      .set({ leaseHolder: null, leaseUntil: null })
+      .where(and(eq(payLink.id, updated.linkId), eq(payLink.paymentId, id)))
+  }
   // a pay link's page follows its payment (acceptance/S04.md)
   if (updated.linkId) await notify(tx, topics.link(updated.linkId), updated.version)
   // delivered or money back: the emails go with the change, in its transaction (D-S04-11)
