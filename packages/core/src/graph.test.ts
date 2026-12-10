@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 import { messages } from "@uchi/i18n"
 import { CONDITIONS, can, type PayFacts, type SendFacts } from "./graph.ts"
@@ -12,14 +12,32 @@ test("every condition has its words, and its fix has a label", () => {
   }
 })
 
+// The capability graph is a private note outside Git. Its condition ids are copied into a
+// tracked fixture, so a clean checkout checks the code against them; where the graph is
+// present, the copy must match it.
+const graph = new URL("../../../context/product-fidelity/capability-graph.yaml", import.meta.url)
+const graphConditions: string[] = JSON.parse(
+  readFileSync(new URL("./fixtures/graph-conditions.json", import.meta.url), "utf8"),
+)
+
 test("every condition is in the capability graph", () => {
-  const yaml = readFileSync(
-    new URL("../../../context/product-fidelity/capability-graph.yaml", import.meta.url),
-    "utf8",
-  )
   for (const id of Object.keys(CONDITIONS)) {
-    assert.ok(new RegExp(`^\\s+${id}:`, "m").test(yaml), `${id} missing from capability-graph.yaml`)
+    assert.ok(graphConditions.includes(id), `${id} missing from the capability graph`)
   }
+})
+
+test("the tracked copy of the graph's conditions matches the graph", {
+  skip: !existsSync(graph) && "the capability graph is not in this checkout",
+}, () => {
+  const section = readFileSync(graph, "utf8")
+    .split(/^conditions:.*$/m)[1]
+    ?.split(/^\S/m)[0]
+  const ids = [...(section ?? "").matchAll(/^ {2}([a-z0-9-]+):/gm)].map((m) => m[1])
+  assert.deepEqual(
+    [...graphConditions].sort(),
+    ids.sort(),
+    "copy the graph's condition ids into src/fixtures/graph-conditions.json",
+  )
 })
 
 const member: PayFacts = {
