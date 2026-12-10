@@ -89,7 +89,7 @@ export const enApp = {
   "condition.agent-quote-gone.fix": "Get a new price",
   "condition.wallet-unsupported.fix": "Pay with Face ID instead",
   "condition.sponsor-low": "Uchi can't send payments for a few minutes · try again shortly",
-  "condition.no-account": "Face ID will create your account",
+  "condition.no-account": "Making a passkey here creates your account",
   "condition.passkeys-unsupported": "This browser can't use passkeys",
   "condition.signature-cancelled": "Nothing was sent",
   "condition.signature-cancelled.fix": "Try again",

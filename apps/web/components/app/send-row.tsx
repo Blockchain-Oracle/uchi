@@ -43,8 +43,9 @@ export function SendRow({ s }: { s: SendView }) {
         </span>
         {s.tx ? (
           // phones: the whole row is the way to Aevum, so the time keeps the width
-          <span className="inline-flex items-center gap-1 text-body-sm text-mute max-sm:hidden">
-            {t("activity.send.onAevum")}
+          <span className="inline-flex items-center gap-1 text-body-sm text-mute">
+            {/* phones keep the arrow (the row opens Aevum) and give the words to screen readers */}
+            <span className="max-sm:sr-only">{t("activity.send.onAevum")}</span>
             <ArrowUpRight className="size-3.5" aria-hidden />
           </span>
         ) : null}
