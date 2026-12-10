@@ -98,7 +98,10 @@ export async function buildOperation(
   ])
   const tip = withMargin(BigInt(tipHex), 10n)
   const maxFee = 2n * (block.baseFeePerGas ?? 0n) + tip
-  const validUntil = Number(block.timestamp) + SPONSORSHIP_TTL_MS / 1000
+  // Aevum's public RPC can hand back a block minutes old (10 Dec: a Send prepared on one ~10 min stale came out with
+  // 24 s left, and the bundler, which judges by the clock, refused it as expired): count from the later of the two
+  const nowS = Math.max(Number(block.timestamp), Math.floor(Date.now() / 1000))
+  const validUntil = nowS + SPONSORSHIP_TTL_MS / 1000
   const op: RpcUserOp = {
     sender,
     nonce: hexInt(nonce),
