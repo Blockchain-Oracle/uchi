@@ -137,11 +137,12 @@ export function CardPage({ id }: { id: string }) {
         <p className="label text-mute">{t("card.back")}</p>
       </header>
 
+      {/* on a phone the columns open up (contents) so the card, Try and the purchases come before the limit and Stop */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5 max-lg:contents">
           <section
             aria-labelledby="card-name"
-            className="rounded-xl border border-rule bg-card p-5 sm:p-6"
+            className="rounded-xl border border-rule bg-card p-5 max-lg:order-1 sm:p-6"
           >
             <CardFace
               name={c.name}
@@ -226,7 +227,7 @@ export function CardPage({ id }: { id: string }) {
             ) : null}
           </section>
 
-          <section aria-labelledby="limit" className="flex flex-col gap-3">
+          <section aria-labelledby="limit" className="flex flex-col gap-3 max-lg:order-4">
             <SectionHead id="limit" title={t("card.limit.title")} />
             <Panel className="flex flex-col gap-4">
               <p className="font-display text-[19px] leading-snug font-semibold tracking-[-0.02em] text-balance">
@@ -306,7 +307,7 @@ export function CardPage({ id }: { id: string }) {
           </section>
 
           {live ? (
-            <section aria-labelledby="danger" className="flex flex-col gap-3">
+            <section aria-labelledby="danger" className="flex flex-col gap-3 max-lg:order-5">
               <SectionHead id="danger" title={t("card.danger")} />
               <Panel className="flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-sm text-body-sm text-mute">{t("card.stop.body")}</p>
@@ -318,9 +319,13 @@ export function CardPage({ id }: { id: string }) {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-5">
-          {live ? <TryPanel c={c} purchases={purchases} /> : null}
-          <section aria-labelledby="purchases" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-5 max-lg:contents">
+          {live ? (
+            <div className="max-lg:order-2">
+              <TryPanel c={c} purchases={purchases} />
+            </div>
+          ) : null}
+          <section aria-labelledby="purchases" className="flex flex-col gap-3 max-lg:order-3">
             <SectionHead id="purchases" title={t("card.purchases.title")} />
             {purchases.length === 0 ? (
               <Panel>
