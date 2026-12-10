@@ -90,7 +90,8 @@ export function Bills() {
     enabled: me?.signedIn === true,
   })
   return (
-    <div data-wide className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    // one centred column, as Settings: a few tiles per kind read better there than spread over the panel
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageTitle title={t("bills.title")} line={t("bills.line")} />
       {me?.signedIn && q.isPending ? (
         <Rows />
@@ -105,7 +106,7 @@ export function Bills() {
         // grouped by kind, in the order Pay lists them
         BILL_KINDS.filter((k) => q.data.bills.some((b) => b.kind === k)).map((k) => (
           <section key={k} className="flex flex-col gap-3">
-            <SectionTitle className="px-1">{t(`kind.${k}`)}</SectionTitle>
+            <SectionTitle>{t(`kind.${k}`)}</SectionTitle>
             <Saved bills={q.data.bills.filter((b) => b.kind === k)} grid />
           </section>
         ))

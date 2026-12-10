@@ -23,6 +23,7 @@ export function runDate(at: string | number): string {
   })
     .format(d)
     .replace(",", "") // "Fri, 1 Jan 2027" with a year; "Fri 1 Jan 2027" like the dates without one
+    .replace(/ /g, "\u00a0") // a date never breaks across lines
 }
 
 /** "Monday": a weekday's name, 0 = Sunday. */

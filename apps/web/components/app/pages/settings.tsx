@@ -255,7 +255,7 @@ function DevicesTab({ s }: { s: SettingsView }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="px-1 text-body-md text-pretty text-mute">{t("settings.devices.line")}</p>
+      <p className="text-body-md text-pretty text-mute">{t("settings.devices.line")}</p>
       <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-card">
         {s.devices.map((d) => (
           <li key={d.credentialId} className="flex items-center gap-3 px-4 py-4 sm:px-5">
@@ -304,7 +304,7 @@ function DevicesTab({ s }: { s: SettingsView }) {
         ))}
       </ul>
       {active.length === 1 ? (
-        <p className="px-1 text-body-sm text-pretty text-mute">{t("settings.devices.onlyOne")}</p>
+        <p className="text-body-sm text-pretty text-mute">{t("settings.devices.onlyOne")}</p>
       ) : null}
       <Button className="w-fit" onClick={() => setAdding(true)}>
         <Plus className="size-4" aria-hidden />
@@ -578,8 +578,8 @@ function NotificationsTab({ s }: { s: SettingsView }) {
         {note ? <p className="text-body-sm">{note}</p> : null}
       </Panel>
       <section className="flex flex-col gap-3">
-        <SectionTitle className="px-1">{t("settings.notify.title")}</SectionTitle>
-        <p className="px-1 text-body-sm text-pretty text-mute">{t("settings.notify.line")}</p>
+        <SectionTitle>{t("settings.notify.title")}</SectionTitle>
+        <p className="text-body-sm text-pretty text-mute">{t("settings.notify.line")}</p>
         <Panel className="flex flex-col divide-y divide-rule py-2 sm:py-2">
           {NOTICE_TOPICS.map((topic) => (
             <TopicSwitch key={topic} topic={topic} on={s.prefs[topic] !== false} />
