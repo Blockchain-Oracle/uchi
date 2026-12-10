@@ -9,12 +9,13 @@
  * Each step is a `purchase_step` row with a unique `ref` (the contract's `refUsed` too), saved before it is sent.
  */
 import { addresses, cardHoldsAbi } from "@uchi/chain"
+import { CARD_REFUND_WINDOW_S, UCHI_ADDRESSES } from "@uchi/config"
 import { card, type Db, purchase, purchaseStep } from "@uchi/db"
 import { getTransaction, type LithicTransaction } from "@uchi/issuers"
-import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
-import { type Hex, keccak256, stringToHex } from "viem"
+import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm"
+import { type Address, erc20Abi, type Hex, keccak256, stringToHex } from "viem"
 import { issuer } from "./cards.ts"
-import { publicClient } from "./chain.ts"
+import { balanceOf, publicClient } from "./chain.ts"
 import { Refused, send } from "./lanes.ts"
 
 const UNITS_PER_CENT = 10_000n
@@ -55,6 +56,38 @@ async function readHold(holdId: Hex): Promise<Hold> {
 }
 
 const refOf = (s: string): Hex => keccak256(stringToHex(`lithic:${s}`))
+
+/**
+ * What card purchases may still be refunded from the reserve: charged (and owed) less what was paid back, for every
+ * purchase still inside the refund window. The money loop keeps at least this in settlement.
+ */
+export async function cardRefundable(db: Db, now = Date.now()): Promise<bigint> {
+  const [r] = await db
+    .select({
+      total: sql<string>`coalesce(sum(${purchase.captured} + ${purchase.owed} - ${purchase.refunded}), 0)`,
+    })
+    .from(purchase)
+    .where(gt(purchase.createdAt, new Date(now - CARD_REFUND_WINDOW_S * 1000)))
+  return BigInt(r?.total ?? "0")
+}
+
+/** A refund is paid from the reserve (settlement): if it holds less than the refund, the treasury tops it up first. */
+async function fillReserve(db: Db, amount: bigint, purchaseId: string): Promise<void> {
+  const reserve = UCHI_ADDRESSES.settlement as Address
+  const has = await balanceOf(reserve)
+  if (has >= amount) return
+  await send(
+    db,
+    "treasury",
+    {
+      to: addresses.tusd8,
+      abi: erc20Abi,
+      functionName: "transfer",
+      args: [reserve, amount - has],
+    },
+    { purpose: "reserve-fill", subject: purchaseId },
+  )
+}
 
 type Step = typeof purchaseStep.$inferSelect
 
@@ -199,6 +232,7 @@ export async function followPurchase(db: Db, purchaseId: string): Promise<Follow
       continue
     }
     const refHex = refOf(r.ref)
+    await fillReserve(db, amount, p.id)
     const sent = await send(
       db,
       "cardSettler",

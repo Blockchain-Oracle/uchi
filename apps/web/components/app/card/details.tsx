@@ -99,23 +99,30 @@ export function CardDetails({ cardId }: { cardId: string }) {
         )}
       </div>
       {/* the issuer's frames mount here; kept in the page (hidden) so they have somewhere to go */}
+      {/* the number gets a whole row: its frame is as wide as its box, and 16 digits need ~190 px */}
       <div
         className={
-          open
-            ? "grid grid-cols-[1fr_auto_auto] items-end gap-x-4 gap-y-1 rounded-lg border border-rule bg-card p-4"
-            : "hidden"
+          open ? "flex flex-col gap-4 rounded-lg border border-rule bg-card p-4" : "hidden"
         }
       >
-        <span className="label col-span-1 text-mute">{t("card.details.number")}</span>
-        <span className="label text-mute">{t("card.details.expiry")}</span>
-        <span className="label text-mute">{t("card.details.cvv")}</span>
-        <div ref={pan} className="h-7 min-w-0 font-mono text-[16px] text-ink" />
-        <div className="flex h-7 items-center gap-0.5 font-mono text-[16px] text-ink">
-          <div ref={exp} className="h-7 w-7" />
-          <span aria-hidden>/</span>
-          <div ref={expYear} className="h-7 w-12" />
+        <div className="flex flex-col gap-1">
+          <span className="label text-mute">{t("card.details.number")}</span>
+          <div ref={pan} className="h-7 w-full font-mono text-[16px] text-ink" />
         </div>
-        <div ref={cvv} className="h-7 w-12 font-mono text-[16px] text-ink" />
+        <div className="flex flex-wrap gap-x-8 gap-y-4">
+          <div className="flex flex-col gap-1">
+            <span className="label text-mute">{t("card.details.expiry")}</span>
+            <div className="flex h-7 items-center gap-0.5 font-mono text-[16px] text-ink">
+              <div ref={exp} className="h-7 w-7" />
+              <span aria-hidden>/</span>
+              <div ref={expYear} className="h-7 w-12" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="label text-mute">{t("card.details.cvv")}</span>
+            <div ref={cvv} className="h-7 w-12 font-mono text-[16px] text-ink" />
+          </div>
+        </div>
       </div>
       {phase === "loading" ? (
         <p className="text-body-sm text-mute">{t("card.details.loading")}</p>

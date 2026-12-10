@@ -18,6 +18,7 @@ import { and, eq, inArray, isNull, lt, or } from "drizzle-orm"
 import { type Address, erc20Abi, type Hex } from "viem"
 import { entryPoint07Abi } from "viem/account-abstraction"
 import { raiseAlarm, resolveAlarm } from "./alarms.ts"
+import { cardRefundable } from "./card-follow.ts"
 import { settleCardOperation } from "./cards.ts"
 import { accountNonce, balanceOf, getUserOpReceipt, publicClient, readOrders } from "./chain.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
@@ -189,8 +190,11 @@ export async function upkeep(db: Db): Promise<void> {
     }),
   ])
 
-  // the money loop: settlement keeps its reserve and gives the rest back to the treasury
-  if (settled > SETTLEMENT_KEEP_USD) {
+  // the money loop: settlement keeps its reserve (at least what card purchases may still be refunded) and gives the
+  // rest back to the treasury
+  const refundable = await cardRefundable(db)
+  const keep = refundable > SETTLEMENT_KEEP_USD ? refundable : SETTLEMENT_KEEP_USD
+  if (settled > keep) {
     await send(
       db,
       "settlement",
@@ -198,7 +202,7 @@ export async function upkeep(db: Db): Promise<void> {
         to: addresses.tusd8,
         abi: erc20Abi,
         functionName: "transfer",
-        args: [treasury, settled - SETTLEMENT_KEEP_USD],
+        args: [treasury, settled - keep],
       },
       { purpose: "refill" },
     ).catch((e) => {
