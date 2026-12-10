@@ -29,7 +29,7 @@ const SIDE_LOGOS = [
  * Sign in with the passkey; back to where the person was going (`?next=`), on this app only. Two columns from 1024 px:
  * the ways in on paper, what Uchi does on ink (the bills and the card, side by side).
  */
-export function SignIn() {
+export function SignIn({ starter }: { starter: boolean }) {
   const href = useHref()
   const router = useRouter()
   const qc = useQueryClient()
@@ -119,7 +119,7 @@ export function SignIn() {
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{t("signin.noAccount")}</span>
             <span className="mt-0.5 block text-body-sm text-mute">
-              {t("signin.starter", { usd: usd(STARTER_USD) })}
+              {starter ? t("signin.starter", { usd: usd(STARTER_USD) }) : t("signin.make")}
             </span>
           </span>
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-wash transition-colors group-hover:bg-ink group-hover:text-on-ink">

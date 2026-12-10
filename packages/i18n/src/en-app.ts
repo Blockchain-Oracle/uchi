@@ -581,6 +581,7 @@ export const enApp = {
   "signin.lead": "One passkey is your account: your dollars, your bills and your card.",
   "signin.passkey.title": "Passkey",
   "signin.starter": "Pay a bill to make one. New accounts start with {usd} in test dollars.",
+  "signin.make": "Pay a bill to make one.",
   "signin.side.label": "Bills back home · a card",
   "signin.side.titleStart": "Held until it arrives,",
   "signin.side.titleEnd": "back if it doesn't.",

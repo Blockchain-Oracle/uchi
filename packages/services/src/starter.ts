@@ -26,6 +26,23 @@ async function treasuryBalance(): Promise<bigint> {
   return value
 }
 
+/**
+ * Whether a new account would get its grant now: the treasury, less the grants still being sent, covers one more.
+ * Pages promise starter dollars only while this holds; an unreadable chain counts as no.
+ */
+export async function starterOpen(db: Db): Promise<boolean> {
+  try {
+    const balance = await treasuryBalance()
+    const [owed] = await db
+      .select({ sum: sql<string>`coalesce(sum(${starterGrant.usd}), 0)` })
+      .from(starterGrant)
+      .where(inArray(starterGrant.status, ["reserved", "sending"]))
+    return balance - BigInt(owed?.sum ?? "0") >= STARTER_USD
+  } catch {
+    return false
+  }
+}
+
 /** Reserves the account's grant if it has none and the pool can cover it. */
 export async function ensureStarter(
   db: Db,

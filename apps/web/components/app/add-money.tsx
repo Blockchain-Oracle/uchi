@@ -19,9 +19,11 @@ export function AddMoney({ open, onClose }: { open: boolean; onClose: () => void
             <CopyButton text={me.address} label={t("app.account.copy")} className="mt-4" />
           </div>
           <p className="text-body-md text-pretty">{t("add.receive")}</p>
-          <p className="rounded-lg bg-butter px-4 py-3 text-body-sm">
-            {t("add.starter", { usd: usd(STARTER_USD) })}
-          </p>
+          {me.starter === "empty" ? null : (
+            <p className="rounded-lg bg-butter px-4 py-3 text-body-sm">
+              {t("add.starter", { usd: usd(STARTER_USD) })}
+            </p>
+          )}
         </div>
       ) : (
         <p className="text-body-md">{t("add.none")}</p>
