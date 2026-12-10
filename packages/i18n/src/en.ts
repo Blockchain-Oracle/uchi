@@ -234,6 +234,13 @@ export const en = {
   "health.band.off": "{biller} is off for now",
   "health.band.billers.line":
     "Payments to it wait on Aevum and come back by themselves if it doesn't deliver.",
+  "health.band.billersMany.line":
+    "Payments to them wait on Aevum and come back by themselves if they don't deliver.",
+  "health.band.off.line":
+    "It takes no new payments until it's back. Payments already held still deliver or come back by themselves.",
+  "health.band.provider": "{provider}'s test system is down",
+  "health.band.provider.line":
+    "Since {since} it has answered every name check and payment with a system error, for every biller. Nothing new is taken, and anything already held on Aevum comes back by itself.",
   "health.band.paying": "Paying is paused",
   "health.band.paying.line":
     "New payments wait for a few minutes. Refunds and deliveries still work.",

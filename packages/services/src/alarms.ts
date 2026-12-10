@@ -1,6 +1,6 @@
 /**
  * Operator alarms (acceptance/S02.md D-S02-21): a row in `alarm`, an error line in the log, and an email through
- * Resend when `OPERATOR_EMAIL` is set. One open alarm per kind and subject: a repeat only refreshes nothing.
+ * Resend when `OPERATOR_EMAIL` is set. One open alarm per kind and subject: a repeat keeps the first time and email, and only brings its message up to date.
  */
 import { APEX_DOMAIN } from "@uchi/config"
 import { alarm, type Db } from "@uchi/db"
@@ -15,7 +15,7 @@ export async function raiseAlarm(
 ) {
   const subject = typeof data.subject === "string" ? data.subject : null
   const [open] = await db
-    .select({ id: alarm.id })
+    .select({ id: alarm.id, message: alarm.message })
     .from(alarm)
     .where(
       and(
@@ -25,7 +25,12 @@ export async function raiseAlarm(
       ),
     )
     .limit(1)
-  if (open) return
+  if (open) {
+    // the same alarm, still open: its line follows the latest numbers, without a new email
+    if (open.message !== message)
+      await db.update(alarm).set({ message }).where(eq(alarm.id, open.id))
+    return
+  }
   const [row] = await db.insert(alarm).values({ kind, message, data }).returning({ id: alarm.id })
   console.error(`alarm ${kind}: ${message}`)
   const to = env.operatorEmail()

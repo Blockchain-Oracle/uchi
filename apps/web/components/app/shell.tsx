@@ -36,7 +36,7 @@ import { shortAddress, usd } from "@/lib/app/format"
 import { Bell } from "./bell"
 import { CardFace } from "./card-teaser"
 import { Identicon } from "./identicon"
-import { PausedBanner } from "./paused-banner"
+import { PausedBanner, type Pauses } from "./paused-banner"
 import { useMe } from "./providers"
 
 /**
@@ -103,11 +103,11 @@ function isFocused(path: string) {
 
 export function Shell({
   children,
-  paused = { paused: false, reason: null },
+  paused = { paying: false, cards: false },
 }: {
   children: ReactNode
-  /** Paying paused when the page was drawn; the banner reads it again every minute. */
-  paused?: { paused: boolean; reason: string | null }
+  /** Paying or card purchases paused when the page was drawn; the banner reads it again every minute. */
+  paused?: Pauses
 }) {
   const [collapsed, setCollapsed] = useState(false)
   const path = usePath()

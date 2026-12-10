@@ -4,24 +4,25 @@ import { t } from "@uchi/i18n"
 import { ArrowUpRight, Pause } from "lucide-react"
 import { useHref } from "@/lib/app/base"
 
-type Paused = { paused: boolean; reason: string | null }
+export type Pauses = { paying: boolean; cards: boolean }
 
 /**
- * While paying is paused, a band on every page of the app (acceptance/S07.md D-S07-9): new payments wait, refunds
- * still work, and Status says why. Read every minute, so a pause reaches pages already open.
+ * While paying or card purchases are paused, a band on every page of the app (acceptance/S07.md D-S07-9): what
+ * waits, what still works, and Status says why. Read every minute, so a pause reaches pages already open.
  */
-export function PausedBanner({ initial }: { initial: Paused }) {
+export function PausedBanner({ initial }: { initial: Pauses }) {
   const href = useHref()
   const q = useQuery({
-    queryKey: ["paying-paused"],
-    queryFn: async (): Promise<Paused> => {
+    queryKey: ["app-pauses"],
+    queryFn: async (): Promise<Pauses> => {
       const r = await fetch("/api/status/paused", { cache: "no-store" })
-      return r.ok ? ((await r.json()) as Paused) : initial
+      return r.ok ? ((await r.json()) as Pauses) : initial
     },
     initialData: initial,
     refetchInterval: 60_000,
   })
-  if (!q.data.paused) return null
+  const { paying, cards } = q.data
+  if (!paying && !cards) return null
   return (
     <div
       role="status"
@@ -29,7 +30,7 @@ export function PausedBanner({ initial }: { initial: Paused }) {
     >
       <span className="inline-flex items-center gap-2">
         <Pause className="size-4 shrink-0" aria-hidden />
-        {t("app.paused.banner")}
+        {t(paying && cards ? "app.paused.both" : paying ? "app.paused.banner" : "app.paused.cards")}
       </span>
       <a
         href={href("/status")}

@@ -6,16 +6,17 @@
  */
 import { addresses, billEscrowAbi } from "@uchi/chain"
 import {
+  AEVUM_NATIVE_SYMBOL,
   ALARM_FLOORS,
   SETTLEMENT_KEEP_USD,
   SPONSORSHIP_TTL_MS,
   STARTER_USD,
   UCHI_ADDRESSES,
 } from "@uchi/config"
-import { formatNaira, koboFromProvider } from "@uchi/core"
+import { formatNaira, formatUsd, koboFromProvider } from "@uchi/core"
 import { attempt, type Db, escrowOrder, payment, starterGrant, userOp, userOpEvent } from "@uchi/db"
 import { and, eq, inArray, isNull, lt, or } from "drizzle-orm"
-import { type Address, erc20Abi, type Hex } from "viem"
+import { type Address, erc20Abi, formatEther, type Hex } from "viem"
 import { entryPoint07Abi } from "viem/account-abstraction"
 import { dropStaleJoins, resumeDeletions, settleAccountOperation } from "./account.ts"
 import { requeueAgentWork } from "./agent-pay.ts"
@@ -37,6 +38,7 @@ import { LANES, LaneBusy, laneAddress, Refused, send, stoppedLanes } from "./lan
 import { followWalletFunding } from "./links.ts"
 import { dropStaleOperations, settleUserOp } from "./pay.ts"
 import { applyChain } from "./payments.ts"
+import { probeVtpass } from "./provider-health.ts"
 import { settleSend } from "./send.ts"
 import { vtpass } from "./vtpass.ts"
 
@@ -299,22 +301,22 @@ export async function upkeep(db: Db): Promise<void> {
   await check(
     "reserve-low",
     settled < ALARM_FLOORS.reserveUsd,
-    `Refund reserve holds ${settled} base units`,
+    `Refund reserve holds ${formatUsd(settled)}`,
   )
   await check(
     "reserve-approval-low",
     approval < ALARM_FLOORS.reserveApprovalUsd,
-    `BillEscrow may pull ${approval} from the reserve`,
+    `BillEscrow may pull ${formatUsd(approval)} from the reserve`,
   )
   await check(
     "paymaster-deposit-low",
     deposit < ALARM_FLOORS.paymasterDepositWei,
-    `Paymaster deposit ${deposit} wei`,
+    `Paymaster deposit ${formatEther(deposit)} ${AEVUM_NATIVE_SYMBOL}`,
   )
   await check(
     "starter-pool-low",
     pool < STARTER_USD * 3n,
-    `Treasury holds ${pool} base units: under three grants`,
+    `Treasury holds ${formatUsd(pool)}: under three grants`,
   )
   // the worker's lanes and the gateway's four card relayers (the gateway holds those keys; their addresses are public)
   const senders = [
@@ -328,7 +330,11 @@ export async function upkeep(db: Db): Promise<void> {
   for (const [name, address] of senders) {
     const gas = await client.getBalance({ address }).catch(() => null)
     if (gas !== null)
-      await check(`gas-low:${name}`, gas < ALARM_FLOORS.keyGasWei, `${name} has ${gas} wei of gas`)
+      await check(
+        `gas-low:${name}`,
+        gas < ALARM_FLOORS.keyGasWei,
+        `${name} has ${formatEther(gas)} ${AEVUM_NATIVE_SYMBOL} of gas`,
+      )
   }
   const float = await vtpass().balance()
   const raw = (float?.body as { contents?: { balance?: string | number } } | null)?.contents
@@ -341,6 +347,8 @@ export async function upkeep(db: Db): Promise<void> {
       `VTpass float ${formatNaira(kobo)}`,
     )
   }
+  // VTpass's own system: one name check on its test meter a minute keeps the "vtpass-down" alarm true
+  await probeVtpass(db).catch(() => undefined)
   const stopped = await stoppedLanes(db)
   await check("lanes-stopped", stopped.length > 0, `Stopped lanes: ${stopped.join(", ")}`)
 }

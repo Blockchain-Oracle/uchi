@@ -229,6 +229,13 @@ export const sw = {
   "health.band.off": "{biller} imezimwa kwa sasa",
   "health.band.billers.line":
     "Malipo kwake yanasubiri kwenye Aevum na yanarudi yenyewe isipowasilisha.",
+  "health.band.billersMany.line":
+    "Malipo kwao yanasubiri kwenye Aevum na yanarudi yenyewe wasipowasilisha.",
+  "health.band.off.line":
+    "Haipokei malipo mapya hadi irudi. Malipo ambayo tayari yameshikiliwa bado yanawasilishwa au yanarudi yenyewe.",
+  "health.band.provider": "Mfumo wa majaribio wa {provider} haufanyi kazi",
+  "health.band.provider.line":
+    "Tangu {since} umejibu kila ukaguzi wa jina na kila malipo kwa hitilafu ya mfumo, kwa watoa huduma wote. Hakuna kipya kinachochukuliwa, na chochote ambacho tayari kimeshikiliwa kwenye Aevum kinarudi chenyewe.",
   "health.band.paying": "Malipo yamesimamishwa kwa muda",
   "health.band.paying.line":
     "Malipo mapya yanasubiri kwa dakika chache. Marejesho na uwasilishaji bado vinaendelea.",
@@ -395,6 +402,9 @@ export const sw = {
   "condition.name-not-found.fix": "Kagua namba",
   "condition.name-check-unavailable": "Hatukuweza kumfikia {biller} kukagua jina",
   "condition.name-check-unavailable.fix": "Jaribu tena",
+  "condition.provider-down":
+    "Mfumo wa majaribio wa {provider} haufanyi kazi kwa sasa, kwa watoa huduma wote. Hakuna kilicholipwa.",
+  "condition.provider-down.fix": "Ona hali",
   "condition.name-check-none": "{biller} haionyeshi jina kwa namba hii",
   "condition.test-number-no-name": "Namba ya majaribio: hakuna jina la kukagua",
   "condition.below-minimum": "Kiwango cha chini hapa ni {min}",
@@ -1109,12 +1119,15 @@ export const sw = {
   "add.address": "Anwani yako kwenye Aevum",
   "add.receive":
     "Tuma tUSD8 pekee, na kwenye mtandao wa majaribio wa Aevum pekee, kwa anwani hii. Zinaonekana hapa kama dola ndani ya sekunde.",
-  "add.starter": "Akaunti mpya zinaanza na {usd} za majaribio.",
-  "add.tab.receive": "Pokea",
-  "add.tab.faucet": "Pata dola za majaribio",
   "add.qrLabel": "Anwani yako kwenye Aevum",
-  "add.starterPending": "{usd} zako za kuanzia ziko njiani.",
-  "add.starterGot": "Ulipata {usd} za kuanzia ulipojiunga.",
+  "add.test.title": "Dola za majaribio",
+  "add.test.got": "Ulipata {usd} kutoka Uchi ulipojiunga",
+  "add.test.pending": "{usd} kutoka Uchi ziko njiani",
+  "add.test.once": "Kila akaunti mpya huzipata mara moja, ili zitoshe kwa kila mtu.",
+  "add.test.empty": "Dola za majaribio za Uchi zimeisha kwa sasa",
+  "add.test.empty.sub": "Zako zitakuja zenyewe zikijazwa tena. Bomba la QDay linazitoa sasa hivi.",
+  "add.test.more": "Unahitaji zaidi? Zipate kwenye bomba la QDay",
+  "add.test.faucet": "Pata dola za majaribio kwenye bomba la QDay",
   "add.faucet.1": "Jiunge na jumuiya ya Aevum kwenye Discord",
   "add.faucet.discord": "Fungua Discord",
   "add.faucet.2": "Kwenye chaneli ya #faucet, tuma hiki",
@@ -2565,5 +2578,9 @@ export const sw = {
   "condition.invoice-fix-one": "Jambo moja la kurekebisha hapo juu",
   "condition.invoice-due-date": "Chagua tarehe kuanzia leo hadi mwaka mmoja mbele",
   "app.paused.banner": "Malipo yamesimamishwa kwa dakika chache · marejesho bado yanafanya kazi",
+  "app.paused.cards":
+    "Manunuzi ya kadi yamesimamishwa kwa dakika chache · manunuzi ambayo tayari yameshikiliwa bado yanakamilika",
+  "app.paused.both":
+    "Malipo na manunuzi ya kadi yamesimamishwa kwa dakika chache · marejesho bado yanafanya kazi",
   "app.paused.status": "Hali",
 } as const satisfies Dictionary

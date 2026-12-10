@@ -355,7 +355,7 @@ function SwitchesSection({
                   setChange({
                     ask: { action: "switch", key, on: !s.on },
                     title: t(`ops.ask.switch.${key}.${s.on ? "off" : "on"}`),
-                    line: t("ops.ask.line.switch"),
+                    line: t(s.on ? "ops.ask.line.switch" : "ops.ask.line.switch.on"),
                   })
                 }
               />
@@ -391,7 +391,7 @@ function SwitchesSection({
                       title: t(on ? "ops.ask.biller.off" : "ops.ask.biller.on", {
                         biller: billerName(b.serviceId),
                       }),
-                      line: t("ops.ask.line.biller"),
+                      line: t(on ? "ops.ask.line.biller" : "ops.ask.line.biller.on"),
                     })
                   }
                 />
@@ -610,7 +610,11 @@ function CardsSection({
         <div>
           <p className="label text-mute">{t("ops.cards.live")}</p>
           <p className="mt-1 text-body-sm">
-            {cards.cards.length ? t("ops.mirror.ok", { count: agree }) : t("ops.mirror.none")}
+            {cards.cards.length
+              ? agree === 1
+                ? t("ops.mirror.okOne")
+                : t("ops.mirror.ok", { count: agree })
+              : t("ops.mirror.none")}
           </p>
           <ul className="divide-y divide-rule">
             {cards.cards.map((c) => (
@@ -658,7 +662,7 @@ function CardsSection({
                       setChange({
                         ask: { action: "freeze", cardId: c.id, on: false },
                         title: t("ops.ask.freeze.off", { last4: c.last4 ?? "" }),
-                        line: t("ops.ask.line.freeze"),
+                        line: t("ops.ask.line.freeze.off"),
                       })
                     }
                   />
@@ -735,6 +739,15 @@ function CardsSection({
 
 // ------------------------------------------------------------------ look up
 
+/** A record's field name in words: "lastOutcome" → "Last outcome", "txHash" → "Tx hash". */
+const fieldName = (k: string) => {
+  const w = k
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .toLowerCase()
+  return w.charAt(0).toUpperCase() + w.slice(1)
+}
+
 function Record({ entries }: { entries: [string, unknown][] }) {
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -742,7 +755,7 @@ function Record({ entries }: { entries: [string, unknown][] }) {
         .filter(([, v]) => v !== null && v !== undefined && v !== "")
         .map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="label text-mute">{k}</dt>
+            <dt className="label text-mute">{fieldName(k)}</dt>
             <dd className="font-mono text-[12px] break-all">
               {typeof v === "string" && /^0x[0-9a-f]{64}$/i.test(v) ? (
                 <a
@@ -901,6 +914,27 @@ const LOG_TONE: Record<string, string> = {
   running: "bg-wash text-ink",
 }
 
+/** A log row in words: the change as it was asked ("Turn Ikeja Electric off", "Freeze card 1263"). */
+function logHeadline(r: Log[number]): string {
+  const p = r.params
+  switch (p.action) {
+    case "switch":
+      return t(`ops.ask.switch.${p.key}.${p.on ? "on" : "off"}`)
+    case "biller":
+      return t(p.on ? "ops.ask.biller.on" : "ops.ask.biller.off", {
+        biller: billerName(p.serviceId),
+      })
+    case "freeze":
+      return t(p.on ? "ops.ask.freeze.on" : "ops.ask.freeze.off", { last4: r.last4 ?? "" })
+    case "refundDelivered":
+      return `${t("ops.action.refundDelivered")} · ${usd(p.usd)} · ${p.paymentId}`
+    case "reread":
+      return `${t("ops.action.reread")} · ${p.purchaseId}`
+    default:
+      return `${t(`ops.action.${p.action}` as MessageKey)} · ${p.paymentId}`
+  }
+}
+
 function LogSection({ log }: { log: Log }) {
   return (
     <Section id="log" title={t("ops.nav.log")} line={t("ops.log.line")}>
@@ -913,15 +947,7 @@ function LogSection({ log }: { log: Log }) {
                   <When at={r.createdAt} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold">
-                    {t(`ops.action.${r.action}` as MessageKey)}{" "}
-                    <span className="font-mono text-[12px] font-normal text-mute">
-                      {Object.entries(r.params)
-                        .filter(([k]) => k !== "action")
-                        .map(([k, v]) => `${k}=${String(v)}`)
-                        .join(" ")}
-                    </span>
-                  </p>
+                  <p className="text-[15px] font-semibold">{logHeadline(r)}</p>
                   <p className="text-body-sm">“{r.reason}”</p>
                   <p className="text-[13px] text-mute">
                     <span className="font-mono">{shortAddress(r.operator)}</span>

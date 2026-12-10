@@ -11,6 +11,9 @@ export const enApp = {
   "condition.name-not-found.fix": "Check the number",
   "condition.name-check-unavailable": "Couldn't reach {biller} to check the name",
   "condition.name-check-unavailable.fix": "Try again",
+  "condition.provider-down":
+    "{provider}'s test system isn't working right now, for every biller. Nothing was paid.",
+  "condition.provider-down.fix": "See status",
   "condition.name-check-none": "{biller} doesn't show a name for this number",
   "condition.test-number-no-name": "Test number: no name to check",
   "condition.below-minimum": "The minimum here is {min}",
@@ -744,12 +747,16 @@ export const enApp = {
   "add.address": "Your address on Aevum",
   "add.receive":
     "Send only tUSD8, and only on Aevum's test network, to this address. It shows here as dollars within seconds.",
-  "add.starter": "New accounts start with {usd} in test dollars.",
-  "add.tab.receive": "Receive",
-  "add.tab.faucet": "Get test dollars",
   "add.qrLabel": "Your address on Aevum",
-  "add.starterPending": "Your {usd} in starter dollars is on its way.",
-  "add.starterGot": "You got {usd} in starter dollars when you joined.",
+  "add.test.title": "Test dollars",
+  "add.test.got": "You got {usd} from Uchi when you joined",
+  "add.test.pending": "{usd} from Uchi is on its way",
+  "add.test.once": "Every new account gets them once, so they last for everyone.",
+  "add.test.empty": "Uchi's test dollars have run out for now",
+  "add.test.empty.sub":
+    "Yours come by themselves once they're refilled. QDay's faucet gives them now.",
+  "add.test.more": "Need more? Get them from QDay's faucet",
+  "add.test.faucet": "Get test dollars from QDay's faucet",
   "add.faucet.1": "Join the Aevum community on Discord",
   "add.faucet.discord": "Open Discord",
   "add.faucet.2": "In the #faucet channel, send this",
@@ -2371,6 +2378,8 @@ export const enApp = {
   "ops.ask.freeze.off": "Open card {last4} again",
   "ops.ask.line.switch": "People see the pause on every page and on Status, with your reason.",
   "ops.ask.line.biller": "People see your reason where they would pay this biller.",
+  "ops.ask.line.biller.on": "It takes new payments again and the reason comes off Pay and Status.",
+  "ops.ask.line.switch.on": "The pause comes off every page and off Status.",
   "ops.ask.line.requery":
     "If the biller now says delivered or failed, the worker acts on it straight away.",
   "ops.ask.line.refund":
@@ -2380,6 +2389,7 @@ export const enApp = {
   "ops.ask.line.reread":
     "Anything the issuer did since (a charge, a refund, a dropped hold) is applied.",
   "ops.ask.line.freeze": "The owner sees your reason on the card and can't open it themselves.",
+  "ops.ask.line.freeze.off": "The card works again and the owner is told.",
   "ops.reason": "Reason",
   "ops.reason.hint": "What you saw, in a few words. Kept in the log.",
   "ops.amount": "Amount to pay back",
@@ -2447,6 +2457,7 @@ export const enApp = {
   "ops.gateway.ready": "The card gateway answers, with {lanes} relayers free",
   "ops.gateway.down": "The card gateway isn't answering",
   "ops.mirror.ok": "Chain and issuer agree on {count} cards",
+  "ops.mirror.okOne": "Chain and issuer agree on the one card",
   "ops.mirror.none": "No card is working right now",
   "ops.mirror.issuer": "The issuer says {issuer}; we say {ours}",
   "ops.mirror.chain": "Its limit isn't active on Aevum",
@@ -2492,5 +2503,8 @@ export const enApp = {
   "ops.action.freeze": "Freeze",
   // the app while paying is paused (D-S07-9)
   "app.paused.banner": "Paying is paused for a few minutes · refunds still work",
+  "app.paused.cards":
+    "Card purchases are paused for a few minutes · purchases already held still finish",
+  "app.paused.both": "Paying and card purchases are paused for a few minutes · refunds still work",
   "app.paused.status": "Status",
 } as const

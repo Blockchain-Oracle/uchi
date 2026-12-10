@@ -1,7 +1,7 @@
 import type { Me } from "@uchi/api"
 import { APP_ORIGIN, hostRole } from "@uchi/config"
 import { lang, t } from "@uchi/i18n"
-import { payingPaused, rememberLang } from "@uchi/services"
+import { type AppPauses, appPauses, rememberLang } from "@uchi/services"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import type { ReactNode } from "react"
@@ -21,12 +21,12 @@ export function generateMetadata(): Metadata {
   }
 }
 
-const NOT_PAUSED = { paused: false, reason: null }
+const NOT_PAUSED: AppPauses = { paying: false, cards: false }
 
 /** The app (app.uchipay.xyz): one shell around every page, the account read on the server first. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const host = hostRole((await headers()).get("host"))
-  const [me, paused]: [Me, { paused: boolean; reason: string | null }] = await Promise.all([
+  const [me, paused]: [Me, AppPauses] = await Promise.all([
     viewer()
       .then((v) => {
         // the language chosen here goes with the account, for its emails and pushes (never waited on)
@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       .catch(() => ({ signedIn: false }) as const),
     // never hold a page for Aevum: past 1.5 s the page draws, and the banner reads it again by itself
     Promise.race([
-      payingPaused(db()),
+      appPauses(db()),
       new Promise<null>((r) => setTimeout(() => r(null), 1_500)),
     ]).then(
       (s) => s ?? NOT_PAUSED,
@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ])
   return (
     <Providers base={host === "app" ? "" : "/app"} me={me}>
-      <Shell paused={{ paused: paused.paused, reason: paused.reason }}>{children}</Shell>
+      <Shell paused={paused}>{children}</Shell>
     </Providers>
   )
 }

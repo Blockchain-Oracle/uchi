@@ -65,8 +65,9 @@ export async function checkNumber(
       )
       .orderBy(desc(nameCheck.checkedAt))
       .limit(1)
-    // a "couldn't check" is never reused: the next press asks again
-    if (recent && (recent.result as { kind?: string }).kind !== "unavailable") {
+    // a "couldn't check" (ours or VTpass's own failure) is never reused: the next press asks again
+    const was = (recent?.result as { kind?: string } | undefined)?.kind
+    if (recent && was !== "unavailable" && was !== "provider-down") {
       return { ...revive(recent.result as Record<string, unknown>), id: recent.id }
     }
     const asked = Date.now()
@@ -107,6 +108,8 @@ export async function nameCheckAnswer(
   if (!hasNameCheck(q.serviceId)) return { kind: "none", nameCheckId: null }
   const r = await checkNumber(db, q)
   if (r.kind === "not_found") return { kind: "condition", id: "name-not-found", values: {} }
+  if (r.kind === "provider-down")
+    return { kind: "condition", id: "provider-down", values: { provider: "VTpass" } }
   if (r.kind === "unavailable")
     return {
       kind: "condition",

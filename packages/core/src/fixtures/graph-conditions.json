@@ -101,5 +101,6 @@
   "invoice-being-paid",
   "invoice-wallet-short",
   "invoice-reminder-today",
-  "invoice-no-email"
+  "invoice-no-email",
+  "provider-down"
 ]

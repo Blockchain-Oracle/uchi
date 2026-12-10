@@ -6,6 +6,7 @@
  */
 import {
   APP_ORIGIN,
+  abroadOf,
   BILL_KINDS,
   BILLER_DOWN_AFTER,
   BILLER_HEALTH_WINDOW_MS,
@@ -23,6 +24,7 @@ import { attempt, catalogueService, type Db, nameCheck, payment, purchase } from
 import { and, desc, eq, gte, inArray, isNotNull, lt, ne, sql } from "drizzle-orm"
 import { publicClient } from "./chain.ts"
 import { opsSwitches, payingPaused } from "./ops.ts"
+import { vtpassDown } from "./provider-health.ts"
 
 export type BillerState = "up" | "slow" | "down" | "off" | "quiet"
 export type BillerHealth = {
@@ -98,7 +100,7 @@ async function billerEvents(db: Db, now: number): Promise<Event[]> {
     events.push({
       serviceId: c.serviceId,
       at: c.at.getTime(),
-      ok: kind !== "unavailable",
+      ok: kind !== "unavailable" && kind !== "provider-down",
       ms: c.ms,
     })
   }
@@ -310,6 +312,8 @@ export type StatusSnapshot = {
   readAt: string
   paying: { paused: boolean; reason: string | null; onChain: boolean }
   cardPurchases: { paused: boolean; reason: string | null }
+  /** VTpass's own system failing for every biller (its 083), since when; Africa's Talking's billers aren't touched. */
+  provider: { down: boolean; since: string | null }
   billers: BillerHealth[]
   escrow: EscrowNumbers
   card: { hour: CardHour; timing: CardTiming; gateway: GatewayHealth }
@@ -323,22 +327,31 @@ export function statusSnapshot(db: Db, now = Date.now()): Promise<StatusSnapshot
   if (snapshotCache && now - snapshotCache.at < STATUS_REVALIDATE_S * 1000)
     return snapshotCache.value
   const value = (async (): Promise<StatusSnapshot> => {
-    const [paying, switches, billers, escrow, hour, timing, gateway, chain] = await Promise.all([
-      payingPaused(db).catch(() => ({ paused: false, reason: null, onChain: false })),
-      opsSwitches(db, true),
-      billerHealth(db, now),
-      escrowNumbers(db, now),
-      cardHour(db, now),
-      cardTiming(db),
-      gatewayHealth(),
-      chainPace(now),
-    ])
+    const [paying, switches, billers, escrow, hour, timing, gateway, chain, down] =
+      await Promise.all([
+        payingPaused(db).catch(() => ({ paused: false, reason: null, onChain: false })),
+        opsSwitches(db, true),
+        billerHealth(db, now),
+        escrowNumbers(db, now),
+        cardHour(db, now),
+        cardTiming(db),
+        gatewayHealth(),
+        chainPace(now),
+        vtpassDown(db).catch(() => null),
+      ])
     const cp = switches["card-purchases"]
+    const throughVtpass = (id: string) => abroadOf(id)?.provider !== "africastalking"
     return {
       readAt: new Date(now).toISOString(),
       paying,
       cardPurchases: { paused: !cp.on, reason: cp.reason },
-      billers,
+      provider: { down: !!down, since: down?.since.toISOString() ?? null },
+      // while VTpass itself fails, every biller it serves is down, whatever its last answers were
+      billers: down
+        ? billers.map((b) =>
+            b.state !== "off" && throughVtpass(b.serviceId) ? { ...b, state: "down" as const } : b,
+          )
+        : billers,
       escrow,
       card: { hour, timing, gateway },
       chain,

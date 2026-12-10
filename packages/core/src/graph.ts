@@ -28,6 +28,8 @@ export const CONDITIONS = {
   "biller-off": { fix: place("/status") },
   "name-not-found": { fix: field("number") },
   "name-check-unavailable": { fix: action("retry") },
+  // VTpass's own system failing, for every biller and number (S07): Status says since when
+  "provider-down": { fix: place("/status") },
   "name-check-none": { fix: null },
   "test-number-no-name": { fix: null },
   // amounts and quotes

@@ -231,6 +231,13 @@ export const fr = {
   "health.band.off": "{biller} est coupé pour l'instant",
   "health.band.billers.line":
     "Les paiements vers lui attendent sur Aevum et reviennent tout seuls s'il ne livre pas.",
+  "health.band.billersMany.line":
+    "Les paiements vers eux attendent sur Aevum et reviennent tout seuls s'ils ne livrent pas.",
+  "health.band.off.line":
+    "Il ne prend plus de nouveaux paiements jusqu'à son retour. Les paiements déjà retenus sont livrés ou reviennent tout seuls.",
+  "health.band.provider": "Le système de test de {provider} est en panne",
+  "health.band.provider.line":
+    "Depuis {since}, il répond à chaque vérification de nom et à chaque paiement par une erreur système, pour tous les fournisseurs. Rien de nouveau n'est pris, et ce qui est déjà retenu sur Aevum revient tout seul.",
   "health.band.paying": "Les paiements sont en pause",
   "health.band.paying.line":
     "Les nouveaux paiements attendent quelques minutes. Les remboursements et les livraisons continuent.",
@@ -399,6 +406,9 @@ export const fr = {
   "condition.name-not-found.fix": "Vérifier le numéro",
   "condition.name-check-unavailable": "Impossible de joindre {biller} pour vérifier le nom",
   "condition.name-check-unavailable.fix": "Réessayer",
+  "condition.provider-down":
+    "Le système de test de {provider} ne fonctionne pas pour le moment, pour tous les fournisseurs. Rien n'a été payé.",
+  "condition.provider-down.fix": "Voir l'état",
   "condition.name-check-none": "{biller} n'affiche aucun nom pour ce numéro",
   "condition.test-number-no-name": "Numéro de test : aucun nom à vérifier",
   "condition.below-minimum": "Le minimum ici est de {min}",
@@ -1128,12 +1138,17 @@ export const fr = {
   "add.address": "Votre adresse sur Aevum",
   "add.receive":
     "Envoyez uniquement du tUSD8, et uniquement sur le réseau de test d'Aevum, à cette adresse. Il s'affiche ici en dollars en quelques secondes.",
-  "add.starter": "Les nouveaux comptes démarrent avec {usd} en dollars de test.",
-  "add.tab.receive": "Recevoir",
-  "add.tab.faucet": "Obtenir des dollars de test",
   "add.qrLabel": "Votre adresse sur Aevum",
-  "add.starterPending": "Vos {usd} en dollars de départ sont en route.",
-  "add.starterGot": "Vous avez reçu {usd} en dollars de départ à votre inscription.",
+  "add.test.title": "Dollars de test",
+  "add.test.got": "Vous avez reçu {usd} d'Uchi à votre inscription",
+  "add.test.pending": "{usd} d'Uchi sont en route",
+  "add.test.once":
+    "Chaque nouveau compte les reçoit une fois, pour qu'il y en ait pour tout le monde.",
+  "add.test.empty": "Les dollars de test d'Uchi sont épuisés pour le moment",
+  "add.test.empty.sub":
+    "Les vôtres arrivent tout seuls dès qu'ils sont réapprovisionnés. Le faucet de QDay en donne dès maintenant.",
+  "add.test.more": "Besoin de plus ? Le faucet de QDay en donne",
+  "add.test.faucet": "Obtenir des dollars de test au faucet de QDay",
   "add.faucet.1": "Rejoignez la communauté Aevum sur Discord",
   "add.faucet.discord": "Ouvrir Discord",
   "add.faucet.2": "Dans le salon #faucet, envoyez ceci",
@@ -2611,5 +2626,9 @@ export const fr = {
   "condition.invoice-due-date": "Choisissez une date entre aujourd'hui et dans un an",
   "app.paused.banner":
     "Les paiements sont en pause quelques minutes · les remboursements fonctionnent",
+  "app.paused.cards":
+    "Les achats par carte sont en pause quelques minutes · les achats déjà bloqués vont jusqu'au bout",
+  "app.paused.both":
+    "Les paiements et les achats par carte sont en pause quelques minutes · les remboursements fonctionnent",
   "app.paused.status": "État",
 } as const satisfies Dictionary

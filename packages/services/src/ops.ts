@@ -30,9 +30,10 @@ import {
 } from "@uchi/db"
 import { tMaybe } from "@uchi/i18n"
 import { updateCard } from "@uchi/issuers"
-import { and, desc, eq, gt } from "drizzle-orm"
+import { and, desc, eq, gt, sql } from "drizzle-orm"
 import { type Address, erc20Abi, type Hex, keccak256, stringToHex } from "viem"
 import { passkeysOf, saveChallenge, type Viewer, verifyFresh } from "./auth.ts"
+import { billerLabel } from "./bills.ts"
 import { issuer, moveCard } from "./cards.ts"
 import { balanceOf, intakePaused, publicClient } from "./chain.ts"
 import { queueCardNotice } from "./email-queue.ts"
@@ -85,6 +86,14 @@ export type PayingState = { paused: boolean; reason: string | null; onChain: boo
 export async function payingPaused(db: Db): Promise<PayingState> {
   const [s, onChain] = await Promise.all([opsSwitches(db), intakePaused()])
   return { paused: onChain || !s.paying.on, reason: s.paying.on ? null : s.paying.reason, onChain }
+}
+
+/** What the app's band says on every page: paying paused (the switch or the contract's), card purchases paused. */
+export type AppPauses = { paying: boolean; cards: boolean }
+
+export async function appPauses(db: Db): Promise<AppPauses> {
+  const [paying, s] = await Promise.all([payingPaused(db), opsSwitches(db)])
+  return { paying: paying.paused, cards: !s["card-purchases"].on }
 }
 
 // ------------------------------------------------------------------ prepare and act
@@ -209,7 +218,14 @@ export async function prepareOps(
   const challengeId = await saveChallenge(db, "sign_in", options.challenge)
   const [row] = await db
     .insert(opsAction)
-    .values({ operatorId: viewer.accountId, action: ask.action, params: ask, reason, challengeId })
+    // kept without its own closing stop: it fills sentences ("Uchi froze this card: {reason}. Purchases…")
+    .values({
+      operatorId: viewer.accountId,
+      action: ask.action,
+      params: ask,
+      reason: reason.trim().replace(/[\s.!?…]+$/u, ""),
+      challengeId,
+    })
     .returning({ id: opsAction.id })
   if (!row) throw new Error("ops action not saved")
   return { kind: "ready", id: row.id, options }
@@ -297,14 +313,18 @@ async function run(
           },
         })
       switchCache = null
-      return { kind: "done", result: `${ask.key} ${ask.on ? "on" : "paused"}` }
+      const what = ask.key === "paying" ? "Paying" : "Card purchases"
+      return { kind: "done", result: `${what} ${ask.on ? "on again" : "paused for everyone"}` }
     }
     case "biller": {
       await db
         .update(catalogueService)
         .set({ on: ask.on, offReason: ask.on ? null : reason, updatedAt: new Date() })
         .where(eq(catalogueService.serviceId, ask.serviceId))
-      return { kind: "done", result: `${ask.serviceId} ${ask.on ? "on" : "off"}` }
+      return {
+        kind: "done",
+        result: `${billerLabel(ask.serviceId)} ${ask.on ? "on again" : "off: no new payments to it"}`,
+      }
     }
     case "requery": {
       const r = await requeryNow(db, ask.paymentId)
@@ -418,9 +438,12 @@ export async function opsLog(db: Db, limit = 50) {
       createdAt: opsAction.createdAt,
       doneAt: opsAction.doneAt,
       operator: account.address,
+      /** A card action's card, by its last four digits, so the log reads "Freeze card 1263". */
+      last4: card.last4,
     })
     .from(opsAction)
     .innerJoin(account, eq(account.id, opsAction.operatorId))
+    .leftJoin(card, sql`${card.id} = ${opsAction.params}->>'cardId'`)
     .where(gt(opsAction.createdAt, new Date(Date.now() - 30 * 24 * 3600 * 1000)))
     .orderBy(desc(opsAction.createdAt))
     .limit(limit)

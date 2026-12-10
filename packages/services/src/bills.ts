@@ -14,6 +14,7 @@ import {
 } from "@uchi/config"
 import type { ConditionId, SecretNeeded } from "@uchi/core"
 import type { Db } from "@uchi/db"
+import { tMaybe } from "@uchi/i18n"
 import { AT_PRODUCT_NAME, type BillRequest } from "@uchi/providers"
 import { plansFor, serviceRow, variationRow } from "./catalogue.ts"
 
@@ -36,6 +37,9 @@ export type BillProblem =
   | { kind: "condition"; id: ConditionId; values: Record<string, string> }
   /** The ask is missing a field this product needs: a bad request, not a condition to show. */
   | { kind: "invalid"; field: "variant" | "kobo" | "phone" | "plan" | "number" }
+/** A biller as people know it ("Ikeja Electric"), never VTpass's product name ("Ikeja Electric Payment - IKEDC"). */
+export const billerLabel = (serviceId: string): string => tMaybe(`biller.${serviceId}`) ?? serviceId
+
 const problem = (id: ConditionId, values: Record<string, string> = {}): BillProblem => ({
   kind: "condition",
   id,
@@ -60,7 +64,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
   // switched off by an operator, who always says why (ops.ts): the payer sees the same reason as /status
   if (!service.on)
     return problem(service.offReason ? "biller-off" : "biller-unavailable", {
-      biller: service.name,
+      biller: billerLabel(ask.serviceId),
       reason: service.offReason ?? "",
     })
   const testNumber = ALL_TEST_NUMBERS.includes(ask.number)

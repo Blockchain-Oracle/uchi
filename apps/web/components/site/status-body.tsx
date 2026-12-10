@@ -20,6 +20,16 @@ import { BILLER_LOGO } from "@/lib/biller-logos"
 
 type Biller = StatusSnapshot["billers"][number]
 
+/** A time on the server (which runs in UTC) as Lagos reads it, with its zone: "13:51 UTC+1". */
+const lagosClock = (at: string) =>
+  new Intl.DateTimeFormat(localeTag(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Africa/Lagos",
+    timeZoneName: "short",
+  }).format(new Date(at))
+
 /** The top line: what someone needs to know first, from the worst thing that's true now. */
 function band(s: StatusSnapshot): {
   tone: "ok" | "warn" | "stop"
@@ -33,6 +43,15 @@ function band(s: StatusSnapshot): {
       title: t(s.paying.onChain ? "health.band.paying.chain" : "health.band.paying"),
       line: t("health.band.paying.line"),
       why: s.paying.reason,
+    }
+  if (s.provider.down)
+    return {
+      tone: "stop",
+      title: t("health.band.provider", { provider: "VTpass" }),
+      line: t("health.band.provider.line", {
+        since: s.provider.since ? lagosClock(s.provider.since) : "–",
+      }),
+      why: null,
     }
   if (s.cardPurchases.paused)
     return {
@@ -60,7 +79,13 @@ function band(s: StatusSnapshot): {
     return {
       tone: "warn",
       title,
-      line: t("health.band.billers.line"),
+      line: t(
+        trouble.length > 1
+          ? "health.band.billersMany.line"
+          : first.state === "off"
+            ? "health.band.off.line"
+            : "health.band.billers.line",
+      ),
       why: trouble.length === 1 ? first.offReason : null,
     }
   }

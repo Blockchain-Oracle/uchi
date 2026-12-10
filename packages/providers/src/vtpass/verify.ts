@@ -27,6 +27,8 @@ export type NameCheck =
     }
   | { kind: "not_found" }
   | { kind: "unavailable" }
+  /** VTpass itself failed: an HTTP 5xx or its 083 SYSTEM ERROR, which says nothing about the number or the biller. */
+  | { kind: "provider-down" }
 
 type Json = Record<string, unknown>
 
@@ -52,10 +54,17 @@ function kobo(v: string | null): bigint | null {
   }
 }
 
+/** VTpass's own system failed this call (an HTTP 5xx, or code 083 "SYSTEM ERROR"), whatever was asked. */
+export function vtpassFailed(answer: Answer): boolean {
+  if (!answer) return false
+  const code = String((answer.body as Json | null)?.code ?? "")
+  return answer.status >= 500 || code === "083"
+}
+
 export function nameCheckOf(answer: Answer): NameCheck {
   const body = answer?.body as Json | null
-  if (!answer || answer.status >= 500 || !body || typeof body !== "object")
-    return { kind: "unavailable" }
+  if (vtpassFailed(answer)) return { kind: "provider-down" }
+  if (!answer || !body || typeof body !== "object") return { kind: "unavailable" }
   if (String(body.code) !== "000") return { kind: "unavailable" }
   const content = (body.content ?? {}) as Json
   if (content.WrongBillersCode === true || typeof content.error === "string")

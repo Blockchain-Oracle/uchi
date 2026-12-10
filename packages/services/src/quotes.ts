@@ -19,12 +19,13 @@ import { and, eq, isNull } from "drizzle-orm"
 import { type Hex, zeroHash } from "viem"
 import { privateKeyToAccount } from "viem/accounts"
 import { abroadRate } from "./abroad.ts"
-import { type Bill, type BillProblem, isProblem, resolveBill } from "./bills.ts"
+import { type Bill, type BillProblem, billerLabel, isProblem, resolveBill } from "./bills.ts"
 import { serviceRow } from "./catalogue.ts"
 import { newId, random32 } from "./crypto.ts"
 import { env } from "./env.ts"
 import { checkNumber } from "./name-check.ts"
 import { payingPaused } from "./ops.ts"
+import { vtpassDown } from "./provider-health.ts"
 import { latestRate, rateIsStale, type StoredRate } from "./rates.ts"
 
 export type Priced = {
@@ -47,6 +48,9 @@ const condition = (
 export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Priced | BillProblem> {
   const bill = await resolveBill(db, ask)
   if (isProblem(bill)) return bill
+  // VTpass's own system failing takes no new payment through it (Africa's Talking's airtime abroad goes on)
+  if (bill.request.kind !== "at-airtime" && (await vtpassDown(db)))
+    return condition("provider-down", { provider: "VTpass" })
 
   let nameCheckId: string | null = null
   let verifiedName: string | null = null
@@ -58,8 +62,9 @@ export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Pri
       variant: bill.check.type,
     })
     if (r.kind === "not_found") return condition("name-not-found")
+    if (r.kind === "provider-down") return condition("provider-down", { provider: "VTpass" })
     if (r.kind === "unavailable")
-      return condition("name-check-unavailable", { biller: bill.productName })
+      return condition("name-check-unavailable", { biller: billerLabel(ask.serviceId) })
     nameCheckId = r.id
     verifiedName = r.name
     customerMin = r.minimumKobo

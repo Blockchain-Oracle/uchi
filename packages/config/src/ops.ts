@@ -40,6 +40,8 @@ export const BILLER_SLOW_MS = 15 * SECOND
 export const BILLER_TIMEOUT_MS = 60 * SECOND
 /** The last this-many answers all failing reads "not answering". */
 export const BILLER_DOWN_AFTER = 3
+/** How long a read of "is VTpass's own system failing" is reused (the worker asks VTpass every minute). */
+export const PROVIDER_DOWN_READ_MS = 10_000
 
 /** A payment still on its way after this long is on the ops queue. */
 export const OPS_QUEUE_LATE_MS = 10 * MINUTE
