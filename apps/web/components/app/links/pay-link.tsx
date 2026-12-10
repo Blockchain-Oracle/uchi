@@ -1,7 +1,7 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LinkView, Preview, PrivatePayment } from "@uchi/api"
-import type { BillKind } from "@uchi/config"
+import { type BillKind, SUPPORT_EMAIL } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { BadgeCheck, Fingerprint, KeyRound, ScanFace, ShieldCheck, Wallet } from "lucide-react"
 import { useState } from "react"
@@ -125,7 +125,16 @@ export function PayLink({ initial }: { initial: LinkView }) {
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
         {t("p.promise")}
       </p>
-      <TestNetworkChip mark />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TestNetworkChip mark />
+        {/* support gets the link's id and nothing else (D-S04-10) */}
+        <a
+          href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${t("payment.action.help")} · ${link.id}`)}&body=${encodeURIComponent(t("p.help.body", { id: link.id }))}`}
+          className="text-[14px] font-semibold text-mute underline-offset-4 hover:text-ink hover:underline"
+        >
+          {t("payment.action.help")}
+        </a>
+      </div>
     </div>
   )
 }

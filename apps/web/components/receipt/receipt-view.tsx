@@ -1,8 +1,13 @@
 "use client"
 import type { PublicPayment } from "@uchi/api"
-import { AEVUM_EXPLORER_URL, TAKE_IT_BACK_AFTER_MS, UCHI_CONTRACTS } from "@uchi/config"
+import {
+  AEVUM_EXPLORER_URL,
+  SUPPORT_EMAIL,
+  TAKE_IT_BACK_AFTER_MS,
+  UCHI_CONTRACTS,
+} from "@uchi/config"
 import { t } from "@uchi/i18n"
-import { BadgeCheck, ExternalLink, Printer, RefreshCw } from "lucide-react"
+import { BadgeCheck, ExternalLink, LifeBuoy, Printer, RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { planName } from "@/components/app/pay/spec"
 import { headline, isOpen, Timeline } from "@/components/app/payment/timeline"
@@ -123,6 +128,14 @@ export function ReceiptView({ initial, appBase }: { initial: PublicPayment; appB
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <TestNetworkChip mark />
         <div className="flex flex-wrap gap-2">
+          {/* support gets the receipt's slug and nothing else (D-S04-10) */}
+          <a
+            href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${t("payment.action.help")} · ${p.slug}`)}&body=${encodeURIComponent(t("receipt.help.body", { slug: p.slug }))}`}
+            className="relative inline-flex h-9 items-center gap-2 rounded-full border border-rule bg-card px-4 text-[14px] font-semibold tracking-[-0.011em] text-ink hover:bg-paper pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1 pointer-coarse:after:inset-x-0"
+          >
+            <LifeBuoy className="size-4" aria-hidden />
+            {t("payment.action.help")}
+          </a>
           <Button variant="secondary" size="sm" onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />
             {t("receipt.print")}
