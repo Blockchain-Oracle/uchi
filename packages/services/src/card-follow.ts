@@ -320,7 +320,9 @@ async function finish(
   const steps = await db.select().from(purchaseStep).where(eq(purchaseStep.purchaseId, p.id))
   const owed = steps.filter((s) => s.kind === "owed" && s.doneAt).reduce((a, s) => a + s.amount, 0n)
   const late = steps.some((s) => s.kind === "late_back" && s.doneAt)
-  const expired = steps.some((s) => s.kind === "release_expired" && s.doneAt)
+  // a take-back is saved before it is sent (from the page, or by the sweep): once the hold has closed with nothing
+  // charged, that step says why, even before its own transaction is marked done
+  const expired = steps.some((s) => s.kind === "release_expired")
   // what was owed and has been paid back: the purchase is paid
   const owedPaid = steps.some((s) => s.kind === "owed_paid" && s.doneAt)
   type Status = (typeof purchase.$inferSelect)["status"]
