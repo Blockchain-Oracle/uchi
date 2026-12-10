@@ -147,7 +147,9 @@ export function AutoSetup({
 
   const cap = parseUsd(ceiling)
   // the next three runs, exactly as the scheduler will compute them
-  const dates = every === "tv-due" ? [] : nextRuns(schedule, Date.now(), 3)
+  // a change starts after the last date that ran (Run now takes one early), as the server does
+  const from = Math.max(Date.now(), ...(existing?.runs ?? []).map((r) => Date.parse(r.slotAt)))
+  const dates = every === "tv-due" ? [] : nextRuns(schedule, from, 3)
   const endsAt =
     ends === "year" ? null : endDate ? new Date(`${endDate}T22:59:59Z`).toISOString() : null
 

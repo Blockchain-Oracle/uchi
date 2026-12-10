@@ -20,7 +20,9 @@ export function runDate(at: string | number): string {
     month: "short",
     ...(sameYear ? {} : { year: "numeric" }),
     timeZone: LAGOS,
-  }).format(d)
+  })
+    .format(d)
+    .replace(",", "") // "Fri, 1 Jan 2027" with a year; "Fri 1 Jan 2027" like the dates without one
 }
 
 /** "Monday": a weekday's name, 0 = Sunday. */

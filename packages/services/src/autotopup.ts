@@ -65,7 +65,7 @@ import {
   userOp,
 } from "@uchi/db"
 import { t } from "@uchi/i18n"
-import { and, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, isNull, lt, max, ne, sql } from "drizzle-orm"
 import { erc20Abi, type Hex, zeroAddress } from "viem"
 import type { z } from "zod"
 import { agentKeyAccount, agentKeyAddress } from "./agent-keys.ts"
@@ -196,6 +196,18 @@ async function dueDateOf(db: Db, bill: Pick<SavedBillRow, "serviceId" | "number"
   return parseDueDate(r.dueDate)
 }
 
+/**
+ * The latest date a run was started for. Run now takes the next date early, so a schedule set again (Change, Resume,
+ * a confirmed name) starts after it: no date runs twice, and none is stuck behind the slot it already used.
+ */
+async function lastSlot(db: Db, autoTopupId: string): Promise<number> {
+  const [r] = await db
+    .select({ at: max(autoRun.slotAt) })
+    .from(autoRun)
+    .where(eq(autoRun.autoTopupId, autoTopupId))
+  return r?.at ? new Date(r.at).getTime() : 0
+}
+
 /** The next run after `after`, leaving out a skipped one. */
 function nextAfter(row: Pick<AutoRow, "schedule" | "skippedRunAt" | "dueDate">, after: number) {
   const runs = nextRuns(row.schedule, after, 3, row.dueDate)
@@ -271,7 +283,8 @@ export async function prepareAuto(
   const dueDate = schedule.every === "tv-due" ? await dueDateOf(db, bill) : null
   if (schedule.every === "tv-due" && !dueDate)
     return condition("tv-due-unknown", { biller: priced.bill.productName })
-  const first = nextAfter({ schedule, skippedRunAt: null, dueDate }, now)
+  const from = existing ? Math.max(now, await lastSlot(db, existing.id)) : now
+  const first = nextAfter({ schedule, skippedRunAt: null, dueDate }, from)
   if (!first) return condition("tv-due-unknown", { biller: priced.bill.productName })
 
   const ceiling = BigInt(terms.ceiling)
@@ -786,7 +799,7 @@ export async function autoAct(
       if (!row.pausedAt) return { kind: "ok" }
       if (row.pausedBy === "name-changed") return condition("name-changed", { label: "" })
       const dueDate = row.schedule.every === "tv-due" ? await dueDateFor(db, row) : row.dueDate
-      const next = nextAfter({ ...row, dueDate }, now)
+      const next = nextAfter({ ...row, dueDate }, Math.max(now, await lastSlot(db, row.id)))
       await db
         .update(autoTopup)
         .set({ pausedAt: null, pausedBy: null, nextRunAt: next, dueDate, skippedRunAt: null })
@@ -799,7 +812,7 @@ export async function autoAct(
       const newName = row.needsValues?.newName
       if (!bill || !newName) return condition("another-tab")
       await db.update(savedBill).set({ verifiedName: newName }).where(eq(savedBill.id, bill.id))
-      const next = nextAfter(row, now)
+      const next = nextAfter(row, Math.max(now, await lastSlot(db, row.id)))
       await db
         .update(autoTopup)
         .set({
@@ -1086,8 +1099,20 @@ async function startRun(
     const code = String(
       (e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code,
     )
-    // another tick started this slot, or a run is already on its way
-    if (code === "23505") return { kind: "waiting" }
+    if (code === "23505") {
+      const err = e as { constraint_name?: string; cause?: { constraint_name?: string } }
+      // this date already ran (Run now took it): the schedule moves past it instead of waiting on it for ever
+      if (
+        (err.constraint_name ?? err.cause?.constraint_name) === "auto_run_slot" &&
+        trigger === "schedule"
+      )
+        await db
+          .update(autoTopup)
+          .set({ nextRunAt: after(slot.getTime()) })
+          .where(eq(autoTopup.id, row.id))
+      // otherwise another tick started this slot, or a run is already on its way
+      return { kind: "waiting" }
+    }
     throw e
   }
   await enqueue(QUEUES.relay, { kind: "auto-run", id: runId }, { singletonKey: `auto:${runId}` })
