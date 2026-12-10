@@ -1,4 +1,5 @@
 import { InvoiceId } from "@uchi/api"
+import { HOSTS } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { checkPrintToken, viewInvoice } from "@uchi/services"
 import type { Metadata } from "next"
@@ -31,7 +32,7 @@ export default async function PrintInvoice({ params, searchParams }: Props) {
       <style>{`@page { size: ${size === "letter" ? "letter" : "A4"}; margin: 14mm 12mm; } html, body { background: #fff !important; }`}</style>
       <InvoicePaper paper={inv.paper} state={state} paid={inv.paid} className="print-paper" />
       <p className="mt-4 text-center text-[11px] text-mute">
-        {t("print.invoice.foot", { link: `uchipay.xyz/i/${id}` })}
+        {t("print.invoice.foot", { link: `${HOSTS.app}/i/${id}` })}
       </p>
       <PrintReady />
     </main>

@@ -107,9 +107,13 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
   const heading =
     inv.own && inv.paper?.to.name
       ? t("i.heading.own", { client: inv.paper.to.name })
-      : inv.state === "paid" || inv.state === "refunded"
-        ? t("i.heading.paid", { name })
-        : t("i.heading.open", { name })
+      : inv.state === "refunded"
+        ? t("i.heading.refunded", { name, usd: usd(BigInt(inv.amount)) })
+        : inv.state === "cancelled"
+          ? t("i.heading.cancelled", { name })
+          : inv.state === "paid"
+            ? t("i.heading.paid", { name })
+            : t("i.heading.open", { name })
 
   return (
     <div data-wide className="mx-auto flex w-full max-w-6xl flex-col gap-5">
@@ -136,7 +140,10 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
           >
             <ShieldCheck className="size-4" aria-hidden />
             {t("i.signed.ok", { first })}
-            <span className="digits font-normal text-mute">{shortAddress(inv.sender.address)}</span>
+            {/* under 400 px the address drops so the line stays on one row (DESIGN.md) */}
+            <span className="digits font-normal text-mute max-[400px]:hidden">
+              {shortAddress(inv.sender.address)}
+            </span>
             <ArrowUpRight className="size-3.5 text-mute" aria-hidden />
           </a>
         )}
@@ -154,7 +161,13 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
           <Panel className="text-body-sm text-mute">{t("i.gone")}</Panel>
         )}
 
-        <div className="flex flex-col gap-3 lg:sticky lg:top-9">
+        {/* a stopped invoice says so first on a phone, above its faded paper */}
+        <div
+          className={cn(
+            "flex flex-col gap-3 lg:sticky lg:top-9",
+            (broken || inv.state === "cancelled") && "max-lg:order-first",
+          )}
+        >
           {broken ? (
             <section className="flex flex-col gap-3 rounded-xl bg-danger-surface p-5 sm:p-6">
               <p className="flex items-center gap-2 font-semibold text-danger">
@@ -251,7 +264,10 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
                   ) : (
                     <ButtonLink
                       size="lg"
-                      className="w-full"
+                      // off while this visitor's wallet payment is on its way
+                      className={cn("w-full", busy && "pointer-events-none opacity-40")}
+                      aria-disabled={busy !== null}
+                      tabIndex={busy ? -1 : undefined}
                       href={`${href("/sign-in")}?next=${encodeURIComponent(`/i/${inv.id}`)}`}
                     >
                       <ScanFace className="size-5" aria-hidden />

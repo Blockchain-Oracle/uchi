@@ -137,7 +137,8 @@ function Form({
     return invoiceNumber(top + 1)
   }, [list.data])
   const paper = useMemo(
-    () => previewPaper(form, address, replaces ? null : next),
+    // a corrected copy takes the next number too (0005 replaces 0004): never "0000" on the preview
+    () => previewPaper(form, address, next),
     [form, address, next, replaces],
   )
   const remind = reminderDates(form)
@@ -240,6 +241,7 @@ function Form({
       })}{" "}
       <span className="digits text-[13px] text-on-ink/75">{shortAddress(address)}</span>{" "}
       {t("invoice.new.readBackEnd")}
+      {replaces ? ` ${t("invoice.new.readBackReplaces", { number: replaces.number ?? "" })}` : null}
     </p>
   )
   const signBlock = (
@@ -257,7 +259,11 @@ function Form({
         <ScanFace className="size-5" aria-hidden />
         {t("invoice.new.sign", { method })}
       </Button>
-      <p className="text-center text-[12px] text-mute">{t("invoice.new.signLine")}</p>
+      <p className="text-center text-[12px] text-mute">
+        {replaces
+          ? t("invoice.new.signLineReplaces", { number: replaces.number ?? "" })
+          : t("invoice.new.signLine")}
+      </p>
     </div>
   )
 
@@ -273,7 +279,11 @@ function Form({
         </Link>
         <div className="min-w-0">
           <h1 className="font-display text-page-title">
-            {replaces ? t("invoice.new.titleCorrect") : t("invoice.new.title")}
+            {replaces
+              ? t("invoice.new.titleCorrect")
+              : saved?.draftedBy
+                ? t("invoice.new.titleDraft")
+                : t("invoice.new.title")}
           </h1>
           <p className="label mt-1.5 text-mute">
             {replaces

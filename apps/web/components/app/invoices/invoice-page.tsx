@@ -10,6 +10,7 @@ import {
   Ban,
   BellRing,
   Check,
+  ClockAlert,
   Copy,
   CreditCard,
   Ellipsis,
@@ -385,7 +386,13 @@ function Loaded({
             </InkCard>
           ) : view.state === "paid" && view.paid ? (
             <InkCard
-              label={t("invoice.page.paidBy", { payer: shortAddress(view.paid.payer) })}
+              label={
+                // the address keeps its own case inside the capitals label (one format on the page)
+                <>
+                  {t("invoice.page.paidByLead")}{" "}
+                  <span className="normal-case">{shortAddress(view.paid.payer)}</span>
+                </>
+              }
               chip={t("invoice.page.inAccount")}
               money={usd(view.amount)}
               line={
@@ -433,9 +440,14 @@ function Loaded({
             </InkCard>
           ) : view.state === "refunded" ? (
             <InkCard
-              label={t("invoice.page.refundedTo", {
-                payer: view.paid ? shortAddress(view.paid.payer) : "",
-              })}
+              label={
+                <>
+                  {t("invoice.page.refundedToLead")}{" "}
+                  <span className="normal-case">
+                    {view.paid ? shortAddress(view.paid.payer) : ""}
+                  </span>
+                </>
+              }
               money={usd(view.amount)}
               line={
                 view.refunded ? (
@@ -527,9 +539,25 @@ function Loaded({
                   }
                 />
               ))}
+              {/* steps run by date: a passed due date comes before the next reminder, marked as passed */}
+              {live && paper && view.state === "overdue" ? (
+                <Step
+                  warn
+                  title={t("invoice.page.due")}
+                  line={
+                    paper.due
+                      ? t(view.daysOverdue === 1 ? "i.due.overdueOne" : "i.due.overdue", {
+                          due: paperDate(paper.due, { year: false }),
+                          n: view.daysOverdue,
+                        })
+                      : t("invoice.new.dueReceipt")
+                  }
+                />
+              ) : null}
               {live && v.nextReminder ? (
                 <Step
                   next
+                  last={view.state === "overdue"}
                   title={t("invoice.page.nextReminder")}
                   line={
                     <>
@@ -546,7 +574,7 @@ function Loaded({
                   }
                 />
               ) : null}
-              {live && paper ? (
+              {live && paper && view.state !== "overdue" ? (
                 <Step
                   next
                   last
@@ -595,7 +623,8 @@ function Loaded({
                   value={url.replace(/^https?:\/\//, "")}
                   aria-label={t("link.copy")}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="digits min-w-0 flex-1 bg-transparent text-[14px] outline-none"
+                  // the whole link fits beside Copy on the narrowest phones
+                  className="digits min-w-0 flex-1 bg-transparent text-[14px] outline-none max-[360px]:text-[12px]"
                 />
                 <CopyButton text={url} label={t("link.copy")} compact />
               </div>
@@ -616,7 +645,15 @@ function Loaded({
           {view.signature === "valid" ? (
             <p className="flex items-start gap-2 px-1 text-[13px] text-mute">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
-              {t("invoice.page.checked")}
+              {t(
+                view.state === "cancelled"
+                  ? "invoice.page.checked.cancelled"
+                  : view.state === "refunded"
+                    ? "invoice.page.checked.refunded"
+                    : view.state === "paid"
+                      ? "invoice.page.checked.paid"
+                      : "invoice.page.checked",
+              )}
             </p>
           ) : null}
         </div>
@@ -732,15 +769,18 @@ function InkCard({
   line,
   children,
 }: {
-  label: string
+  label: ReactNode
   chip?: string
   money: string
   line: ReactNode
   children?: ReactNode
 }) {
   return (
-    <section className="relative flex flex-col gap-4 overflow-hidden rounded-xl bg-ink p-6 text-on-ink sm:p-7">
-      <span className="glow" />
+    // no overflow-hidden here: the ⋯ menu opens over the paper below; only the glow is clipped to the card
+    <section className="relative flex flex-col gap-4 rounded-xl bg-ink p-6 text-on-ink sm:p-7">
+      <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl" aria-hidden>
+        <span className="glow" />
+      </span>
       <div className="relative">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="label text-on-ink/60">{label}</p>
@@ -766,6 +806,7 @@ function Step({
   next = false,
   muted = false,
   last = false,
+  warn = false,
 }: {
   title: string
   line: ReactNode
@@ -773,6 +814,8 @@ function Step({
   next?: boolean
   muted?: boolean
   last?: boolean
+  /** a date that has passed (an overdue invoice's due date) */
+  warn?: boolean
 }) {
   return (
     <li className="relative flex gap-3 pb-4 last:pb-0">
@@ -783,16 +826,18 @@ function Step({
         aria-hidden
         className={cn(
           "relative grid size-7 shrink-0 place-items-center rounded-full",
-          next
-            ? "border-[1.5px] border-dashed border-input bg-card"
-            : ok
-              ? "bg-delivered text-white"
-              : muted
-                ? "bg-wash text-mute"
-                : "bg-ink text-on-ink",
+          warn
+            ? "bg-warning-surface text-warning"
+            : next
+              ? "border-[1.5px] border-dashed border-input bg-card"
+              : ok
+                ? "bg-delivered text-white"
+                : muted
+                  ? "bg-wash text-mute"
+                  : "bg-ink text-on-ink",
         )}
       >
-        {next ? null : <Check className="size-3.5" />}
+        {warn ? <ClockAlert className="size-3.5" /> : next ? null : <Check className="size-3.5" />}
       </span>
       <div className="min-w-0 pt-0.5">
         <p className={cn("text-[15px] font-semibold", (next || muted) && "text-mute")}>{title}</p>

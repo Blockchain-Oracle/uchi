@@ -1373,6 +1373,10 @@ export const enApp = {
   "settings.delete.allowances": "{n} allowances stopped on Aevum (AI apps, auto top-ups, cards)",
   "settings.delete.allowances.one":
     "1 allowance stopped on Aevum (an AI app, an auto top-up or a card)",
+  "settings.delete.invoices":
+    "{n} open invoices cancelled on Aevum: their links stop taking payment",
+  "settings.delete.invoices.one":
+    "1 open invoice cancelled on Aevum: its link stops taking payment",
   "settings.delete.cards": "{n} cards closed",
   "settings.delete.cards.one": "1 card closed",
   "settings.delete.records": "{bills} and {payments}",
@@ -1959,10 +1963,11 @@ export const enApp = {
   "invoice.state.cancelled": "Cancelled",
   "invoice.state.refunded": "Given back",
   "invoice.state.broken": "Don't pay",
-  "invoice.paper.unnumbered": "0000",
+  "invoice.paper.unnumbered": "—",
   "invoice.paper.number": "Invoice {number}",
   "invoice.paper.dueIssued": "Due {due} · issued {issued}",
   "invoice.paper.due": "Due {due}",
+  "invoice.paper.from": "From",
   "invoice.paper.billTo": "Bill to",
   "invoice.paper.issued": "Issued",
   "invoice.paper.onSigning": "When signed",
@@ -1987,6 +1992,8 @@ export const enApp = {
     "Signed with {first}'s passkey. Pay it from a wallet or an Uchi account; Aevum checks the signature first.",
   "i.heading.open": "{name} sent you an invoice",
   "i.heading.paid": "You paid {name}",
+  "i.heading.refunded": "{name} gave your {usd} back",
+  "i.heading.cancelled": "An invoice from {name}",
   "i.heading.own": "Your invoice to {client}",
   "i.signed.ok": "Signed with {first}'s passkey",
   "i.signed.pending": "Signed with {first}'s passkey · Aevum is opening their account",
@@ -2040,6 +2047,7 @@ export const enApp = {
   "i.paid.getPaidLink": "Get paid with Uchi",
   "invoice.new.title": "New invoice",
   "invoice.new.titleCorrect": "Corrected copy",
+  "invoice.new.titleDraft": "Review a draft",
   "invoice.new.numbered": "Numbered when you sign",
   "invoice.new.testPast":
     "Test network: a date in the past signs it already overdue, to try reminders and Overdue.",
@@ -2094,6 +2102,9 @@ export const enApp = {
   "invoice.new.tab.email": "Email",
   "invoice.new.readBack": "Sign and send to {client}: {usd}, due {due}. Paid to your account",
   "invoice.new.readBackEnd": "on Aevum. Test network.",
+  "invoice.new.readBackReplaces": "Invoice {number} is cancelled on Aevum when you sign.",
+  "invoice.new.signLineReplaces":
+    "Signing cancels invoice {number} on Aevum in the same step. No money moves, and it costs nothing.",
   "invoice.new.sign": "Sign and send with {method}",
   "invoice.new.signLine":
     "Signing moves no money and costs nothing. A signed invoice can't be changed.",
@@ -2144,7 +2155,7 @@ export const enApp = {
   "invoices.none.cancelled": "Nothing cancelled",
   "invoices.row.noClient": "No client yet",
   "invoices.row.draft": "Draft · saved {at}",
-  "invoices.row.draftBy": "Draft by {by} · waiting for your Face ID",
+  "invoices.row.draftBy": "Drafted by {by} · waiting for you to sign it",
   "invoices.row.paid": "paid {at}",
   "invoices.row.cancelled": "cancelled · nothing paid",
   "invoices.row.overdue": "was due {due}",
@@ -2160,8 +2171,7 @@ export const enApp = {
   "invoices.empty.line":
     "Bill a client anywhere. They pay from a wallet or with Uchi, Aevum checks your signature first, and the dollars land here, ready for bills and your card.",
   "invoices.empty.cta": "Make your first invoice",
-  "print.invoice.foot":
-    "uchipay.xyz · {link} · Signed with a passkey and checked on Aevum (test network)",
+  "print.invoice.foot": "{link} · Signed with a passkey and checked on Aevum (test network)",
   "statement.card": "Card · {card}",
   "statement.send": "Sent",
   "statement.to": "To {to}",
@@ -2205,12 +2215,12 @@ export const enApp = {
   "mcpCard.invoice.draft": "Draft · not sent",
   "mcpCard.invoice.due": "due {due}",
   "mcpCard.invoice.sentence":
-    "Drafted by {app}. Nothing is sent until you sign it with Face ID in Uchi.",
+    "Drafted by {app}. Nothing is sent until you sign it with your passkey in Uchi.",
   "mcpCard.invoice.review": "Review and send",
   "mcpCard.invoice.drafted":
-    "Drafted an invoice to {client} for {usd}. It isn't sent: open Review and send ({url}) to check it and sign it with Face ID.",
+    "Drafted an invoice to {client} for {usd}. It isn't sent: open Review and send ({url}) to check it and sign it with your passkey.",
   "mcpCard.invoice.failed": "The draft couldn't be saved. Try again in a moment.",
-  "mcpCard.invoice.test": "Test network · paid in test dollars",
+  "mcpCard.invoice.test": "Test network · no real dollars",
   "card.subs.title": "Subscriptions",
   "card.subs.empty":
     "A shop that charges this card about once a month shows here, with Stop this shop. On the test network two purchases at one shop a minute or more apart count.",
@@ -2245,14 +2255,14 @@ export const enApp = {
   "invoice.page.duplicate": "Duplicate",
   "invoice.page.testReminder": "Send the next reminder now · test",
   "invoice.page.cancel": "Cancel invoice",
-  "invoice.page.paidBy": "Paid by {payer}",
+  "invoice.page.paidByLead": "Paid by",
   "invoice.page.inAccount": "In your account",
   "invoice.page.spend": "Spend it on real life:",
   "invoice.page.payBill": "Pay a bill",
   "invoice.page.card": "Your card",
   "invoice.page.giveBack": "Give it back",
   "invoice.page.givenBack": "Given back. It's on its way to the payer.",
-  "invoice.page.refundedTo": "Given back to {payer}",
+  "invoice.page.refundedToLead": "Given back to",
   "invoice.page.cancelledTitle": "Cancelled · nothing was paid",
   "invoice.page.cancelledBody":
     "Aevum refuses any payment on it now. Duplicate it to send it again.",
@@ -2276,6 +2286,9 @@ export const enApp = {
   "invoice.page.correctEnd": ": it replaces this one when you sign it.",
   "invoice.page.checked":
     "Signed with your passkey and checked on Aevum. It can be paid once, only to this account.",
+  "invoice.page.checked.paid": "Signed with your passkey and paid once, to this account, on Aevum.",
+  "invoice.page.checked.cancelled": "Cancelled on Aevum: no payment can go through.",
+  "invoice.page.checked.refunded": "Paid once, then given back on Aevum.",
   "invoice.page.shareTitle": "Share invoice {number}",
   "invoice.page.cancelTitle": "Cancel invoice {number}?",
   "invoice.page.cancelBody":

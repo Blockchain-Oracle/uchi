@@ -70,8 +70,23 @@ export function InvoicePaper({
 
       <Tear />
 
-      <dl className="grid grid-cols-2 gap-4 px-5 pt-1 pb-2 @[480px]:grid-cols-[1.4fr_1fr_1fr] @[480px]:px-8">
-        <div className="col-span-2 min-w-0 @[480px]:col-span-1">
+      <dl className="grid grid-cols-2 gap-4 px-5 pt-1 pb-2 @[560px]:grid-cols-[1.3fr_1.3fr_1fr_1fr] @[480px]:px-8">
+        {/* who it's from: part of the signed snapshot, so the PDF names its sender too (D-S06b-3) */}
+        <div className="min-w-0">
+          <dt className="label text-mute">{t("invoice.paper.from")}</dt>
+          <dd className="mt-1.5 text-body-sm">
+            <span className="block font-semibold break-words">{paper.from.name || "—"}</span>
+            {paper.from.business ? (
+              <span className="block break-words text-mute">{paper.from.business}</span>
+            ) : null}
+            {paper.from.address ? (
+              <span className="block break-words whitespace-pre-line text-mute">
+                {paper.from.address}
+              </span>
+            ) : null}
+          </dd>
+        </div>
+        <div className="min-w-0">
           <dt className="label text-mute">{t("invoice.paper.billTo")}</dt>
           <dd className="mt-1.5 text-body-sm">
             <span className="block font-semibold break-words">{paper.to.name || "—"}</span>

@@ -1151,6 +1151,8 @@ export type DeleteReadBack =
       cards: number
       savedBills: number
       payments: number
+      /** Signed invoices nobody has paid: cancelled on Aevum by the same operation. */
+      openInvoices: number
     }
   | { kind: "condition"; id: ConditionId; values: Record<string, string> }
 

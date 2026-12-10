@@ -98,12 +98,13 @@ export function InvoicesPage({ tab: initial }: { tab: InvoicesTab }) {
         <Empty />
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
+          {/* on a phone the ink card spans the row and the two tiles sit side by side, so the list starts sooner */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
             <button
               type="button"
               onClick={() => pick("open")}
               aria-pressed={tab === "open"}
-              className="relative flex flex-col overflow-hidden rounded-xl bg-ink p-6 text-left text-on-ink sm:col-span-1"
+              className="relative col-span-2 flex flex-col overflow-hidden rounded-xl bg-ink p-6 text-left text-on-ink sm:col-span-1"
             >
               <span className="glow" />
               <span className="label relative text-on-ink/60">{t("invoices.owed")}</span>
@@ -209,7 +210,7 @@ function inTab(r: InvoiceListRow, tab: InvoicesTab): boolean {
     case "overdue":
       return r.state === "overdue"
     case "paid":
-      return r.state === "paid" || r.state === "refunded"
+      return r.state === "paid"
     case "drafts":
       return r.state === "draft"
     case "cancelled":
@@ -238,14 +239,14 @@ function Tile({
       onClick={onClick}
       aria-pressed={on}
       className={cn(
-        "flex flex-col rounded-xl border bg-card p-5 text-left transition-colors hover:bg-paper sm:p-6",
+        "flex min-w-0 flex-col rounded-xl border bg-card p-4 text-left transition-colors hover:bg-paper sm:p-6",
         on ? "border-ink ring-1 ring-ink" : "border-rule",
       )}
     >
       <span className="label text-mute">{label}</span>
       <span
         className={cn(
-          "amount mt-3.5 font-display text-[30px] leading-none font-semibold tracking-[-0.045em]",
+          "amount mt-3.5 font-display text-[26px] leading-none font-semibold tracking-[-0.045em] sm:text-[30px]",
           tone === "warning" && "text-warning",
           tone === "delivered" && "text-delivered",
         )}
@@ -279,14 +280,22 @@ function Row({ r }: { r: InvoiceListRow }) {
           {draft && r.draftedBy ? <Sparkles className="size-4" /> : (name[0] ?? "?").toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{name}</span>
+          {/* on a phone the name may take two lines and the state and amount share the line under it */}
+          <span className="line-clamp-2 block font-semibold break-words sm:truncate">{name}</span>
           <span className="block text-body-sm text-pretty text-mute sm:truncate">{rowLine(r)}</span>
-          {/* on a phone the state sits under the line, so the name keeps the row's width */}
-          <span className="mt-1.5 block sm:hidden">
+          <span className="mt-1.5 flex items-center justify-between gap-3 sm:hidden">
             <InvoicePill state={r.state} />
+            <span
+              className={cn(
+                "amount font-display text-[17px] font-semibold tracking-[-0.02em]",
+                r.state === "cancelled" && "text-mute line-through",
+              )}
+            >
+              {usd(r.amount)}
+            </span>
           </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1.5">
+        <span className="hidden shrink-0 flex-col items-end gap-1.5 sm:flex">
           <span
             className={cn(
               "amount font-display text-[17px] font-semibold tracking-[-0.02em]",

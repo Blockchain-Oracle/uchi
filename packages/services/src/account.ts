@@ -814,30 +814,40 @@ export async function deleteReadBack(db: Db, viewer: Viewer): Promise<DeleteRead
   const id = viewer.accountId
   const count = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0
   const n = sql<number>`count(*)::int`
-  const [balance, allowances, autoTopups, aiApps, cards, savedBills, payments] = await Promise.all([
-    balanceOf(viewer.address),
-    liveAllowanceIds(db, id),
-    count(
-      db
-        .select({ n })
-        .from(autoTopup)
-        .where(and(eq(autoTopup.accountId, id), inArray(autoTopup.state, ["active", "stopping"]))),
-    ),
-    count(
-      db
-        .select({ n: sql<number>`count(distinct ${agentAllowance.grantId})::int` })
-        .from(agentAllowance)
-        .where(and(eq(agentAllowance.accountId, id), eq(agentAllowance.state, "active"))),
-    ),
-    count(
-      db
-        .select({ n })
-        .from(card)
-        .where(and(eq(card.accountId, id), inArray(card.state, ["making", "ready", "frozen"]))),
-    ),
-    count(db.select({ n }).from(savedBill).where(eq(savedBill.accountId, id))),
-    count(db.select({ n }).from(payment).where(eq(payment.accountId, id))),
-  ])
+  const [balance, allowances, autoTopups, aiApps, cards, savedBills, payments, openInvoices] =
+    await Promise.all([
+      balanceOf(viewer.address),
+      liveAllowanceIds(db, id),
+      count(
+        db
+          .select({ n })
+          .from(autoTopup)
+          .where(
+            and(eq(autoTopup.accountId, id), inArray(autoTopup.state, ["active", "stopping"])),
+          ),
+      ),
+      count(
+        db
+          .select({ n: sql<number>`count(distinct ${agentAllowance.grantId})::int` })
+          .from(agentAllowance)
+          .where(and(eq(agentAllowance.accountId, id), eq(agentAllowance.state, "active"))),
+      ),
+      count(
+        db
+          .select({ n })
+          .from(card)
+          .where(and(eq(card.accountId, id), inArray(card.state, ["making", "ready", "frozen"]))),
+      ),
+      count(db.select({ n }).from(savedBill).where(eq(savedBill.accountId, id))),
+      count(db.select({ n }).from(payment).where(eq(payment.accountId, id))),
+      // signed and unpaid: Delete cancels them on Aevum in the same operation (C21)
+      count(
+        db
+          .select({ n })
+          .from(invoice)
+          .where(and(eq(invoice.accountId, id), eq(invoice.status, "open"))),
+      ),
+    ])
   return {
     kind: "ready",
     balance: balance.toString(),
@@ -848,6 +858,7 @@ export async function deleteReadBack(db: Db, viewer: Viewer): Promise<DeleteRead
     cards,
     savedBills,
     payments,
+    openInvoices,
   }
 }
 

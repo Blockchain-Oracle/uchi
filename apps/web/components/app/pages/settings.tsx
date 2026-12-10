@@ -820,6 +820,13 @@ function DeleteAccount({
                     : t("settings.delete.allowances", { n: String(r.allowances) })}
                 </li>
               ) : null}
+              {r.openInvoices > 0 ? (
+                <li>
+                  {r.openInvoices === 1
+                    ? t("settings.delete.invoices.one")
+                    : t("settings.delete.invoices", { n: String(r.openInvoices) })}
+                </li>
+              ) : null}
               {r.cards > 0 ? (
                 <li>
                   {r.cards === 1

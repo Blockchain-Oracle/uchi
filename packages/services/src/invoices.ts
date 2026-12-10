@@ -728,7 +728,8 @@ export async function myInvoices(db: Db, viewer: Viewer, now = Date.now()): Prom
     all: list.length,
     open: list.filter((x) => x.state === "open" || x.state === "paying").length,
     overdue: overdue.length,
-    paid: list.filter((x) => x.state === "paid" || x.state === "refunded").length,
+    // money that stayed: a given-back invoice is listed under All only, so the Paid tab and its tile agree
+    paid: list.filter((x) => x.state === "paid").length,
     drafts: list.filter((x) => x.state === "draft").length,
     cancelled: list.filter((x) => x.state === "cancelled").length,
   }
