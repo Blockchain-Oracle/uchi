@@ -35,8 +35,12 @@ export function CardDetails({
   const expYear = useRef<HTMLDivElement>(null)
   const cvv = useRef<HTMLDivElement>(null)
   const embed = useRef<CardEmbed | null>(null)
+  // each Show gets a number; Hide (or a newer Show) moves it on, so a Show still waiting on the issuer can't reopen
+  // the box after it was hidden
+  const run = useRef(0)
 
   const hide = async () => {
+    run.current++
     const e = embed.current
     embed.current = null
     setPhase("hidden")
@@ -59,6 +63,8 @@ export function CardDetails({
   useEffect(() => () => void embed.current?.unmount().catch(() => undefined), [])
 
   async function show() {
+    const mine = ++run.current
+    const stale = () => run.current !== mine
     setPhase(load ? "loading" : "asking")
     try {
       const r = load
@@ -68,9 +74,11 @@ export function CardDetails({
             const response = await startAuthentication({ optionsJSON: options as never })
             return api.cardDetails(cardId, challengeId, response)
           })()
+      if (stale()) return
       if (r.kind !== "session") return setPhase("failed")
       setPhase("loading")
       const { default: LithicEmbed } = await import("lithic-embed")
+      if (stale()) return
       const card = new LithicEmbed(r.env).card(r.session)
       embed.current = card
       if (!pan.current || !exp.current || !expYear.current || !cvv.current)
@@ -82,8 +90,14 @@ export function CardDetails({
         cvv: { element: cvv.current },
       })
       await card.toggleMasking()
+      if (stale()) {
+        // hidden while the frames were loading: Hide took them away already, or takes these now
+        await card.unmount().catch(() => undefined)
+        return
+      }
       setPhase("shown")
     } catch {
+      if (stale()) return
       await embed.current?.unmount().catch(() => undefined)
       embed.current = null
       setPhase((p) => (p === "asking" ? "hidden" : "failed"))

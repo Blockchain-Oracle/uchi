@@ -770,7 +770,7 @@ export const enApp = {
   "try.dinner": "Dinner with a tip {usd}",
   "try.travel": "Taxi {usd}",
   "try.over": "Over your limit",
-  "try.off": "A kind of shop you turned off",
+  "try.off": "A kind of shop that's off",
   "try.sending": "The card issuer is asking Uchi…",
   "try.waiting": "Waiting for the answer…",
   "try.busy": "The card issuer's test system takes one purchase at a time · try again in a moment",
