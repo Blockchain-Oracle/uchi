@@ -73,6 +73,7 @@ before(async () => {
     name: "card-relayer-test",
     account: privateKeyToAccount(generatePrivateKey()),
     nonce: 0,
+    nonceKnown: true,
     busy: false,
     stuck: false,
   }
@@ -82,7 +83,7 @@ before(async () => {
       return lane
     },
     untouched: () => undefined,
-    resync: async () => undefined,
+    resync: async () => true,
     watch: () => undefined,
   } as unknown as Relayers
   g = { db, client, relayers, clockOffsetS: () => 0, sandbox: true }

@@ -2042,6 +2042,8 @@ export const enApp = {
     "Test network: a date in the past signs it already overdue, to try reminders and Overdue.",
   "invoice.new.numberedNext": "Invoice {number} · numbered when you sign",
   "invoice.new.replaces": "Replaces invoice {number} · it's cancelled when you sign this",
+  "invoice.new.draftedBy":
+    "{app} drafted this. Check it: nothing goes to your client until you sign it with {method}.",
   "invoice.new.back": "Back to Invoices",
   "invoice.new.view.edit": "Edit",
   "invoice.new.view.preview": "Preview",
@@ -2205,6 +2207,7 @@ export const enApp = {
   "mcpCard.invoice.drafted":
     "Drafted an invoice to {client} for {usd}. It isn't sent: open Review and send ({url}) to check it and sign it with Face ID.",
   "mcpCard.invoice.failed": "The draft couldn't be saved. Try again in a moment.",
+  "mcpCard.invoice.test": "Test network · paid in test dollars",
   "card.subs.title": "Subscriptions",
   "card.subs.empty":
     "A shop that charges this card about once a month shows here, with Stop this shop. On the test network two purchases at one shop a minute or more apart count.",

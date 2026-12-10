@@ -386,7 +386,7 @@ function invoiceView(v: McpInvoice): string {
     <ul class="list">${lines}</ul>
     <p class="line">${esc(t("mcpCard.invoice.sentence", { app: v.draftedBy }))}</p>
     <div class="actions">${link(v.reviewUrl, t("mcpCard.invoice.review"), "primary")}</div>
-    <p class="foot"><span>${esc(t("mcpCard.test"))}</span></p>
+    <p class="foot"><span>${esc(t("mcpCard.invoice.test"))}</span></p>
   </div></article>`
 }
 

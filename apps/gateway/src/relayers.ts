@@ -13,6 +13,8 @@ export type Lane = {
   name: string
   account: PrivateKeyAccount
   nonce: number
+  /** False after a re-read failed (the network didn't answer): the next send re-reads first. */
+  nonceKnown: boolean
   busy: boolean
   stuck: boolean
 }
@@ -40,7 +42,7 @@ export class Relayers {
         address: a.account.address,
         blockTag: "pending",
       })
-      lanes.push({ ...a, nonce, busy: false, stuck: false })
+      lanes.push({ ...a, nonce, nonceKnown: true, busy: false, stuck: false })
     }
     return new Relayers(client, lanes)
   }
@@ -58,12 +60,22 @@ export class Relayers {
     lane.busy = false
   }
 
-  /** Re-reads a lane's nonce from the chain (after "nonce too low" or a lost send). */
-  async resync(lane: Lane) {
-    lane.nonce = await this.client.getTransactionCount({
-      address: lane.account.address,
-      blockTag: "pending",
-    })
+  /**
+   * Re-reads a lane's nonce from the chain (after "nonce too low" or a lost send). When the network doesn't answer,
+   * the lane is marked so its next send re-reads first: a send that timed out may still have landed (10 Dec: a lane
+   * kept nonce 44 through an outage while its send had mined, and the next shopper was declined for it).
+   */
+  async resync(lane: Lane): Promise<boolean> {
+    try {
+      lane.nonce = await this.client.getTransactionCount({
+        address: lane.account.address,
+        blockTag: "pending",
+      })
+      lane.nonceKnown = true
+    } catch {
+      lane.nonceKnown = false
+    }
+    return lane.nonceKnown
   }
 
   /**

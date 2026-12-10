@@ -253,6 +253,10 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
   const lane = g.relayers.take()
   if (!lane)
     return declined({ reason: "aevum-late", values: { why: "every card relayer is busy" } })
+  if (!lane.nonceKnown && !(await g.relayers.resync(lane))) {
+    g.relayers.untouched(lane)
+    return declined({ reason: "aevum-late", values: { why: "the network didn't answer" } })
+  }
 
   // a mined refusal is the proof of a decline; each costs gas, so a few per card per day
   const day = today()
@@ -293,7 +297,7 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
     const text = e instanceof Error ? e.message.toLowerCase() : ""
     if (text.includes("already known")) lane.nonce += 1
     else {
-      await g.relayers.resync(lane).catch(() => undefined)
+      await g.relayers.resync(lane)
       g.relayers.untouched(lane)
       log("hold send failed", { lane: lane.name, error: text.slice(0, 160) })
       return declined(

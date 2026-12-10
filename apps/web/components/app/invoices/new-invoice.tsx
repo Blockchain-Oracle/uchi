@@ -4,7 +4,16 @@ import type { InvoiceSenderView } from "@uchi/api"
 import { INVOICE_DUE_CHIPS, INVOICE_LIMITS, INVOICE_TEST_PAST_DAYS } from "@uchi/config"
 import { formatNaira, invoiceNumber, lagosDate, nairaAbout } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
-import { ArrowLeft, Calendar, FileDown, Plus, ScanFace, ShieldCheck, X } from "lucide-react"
+import {
+  ArrowLeft,
+  Calendar,
+  FileDown,
+  Plus,
+  ScanFace,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
@@ -273,6 +282,12 @@ function Form({
                 ? t("invoice.new.numberedNext", { number: next })
                 : t("invoice.new.numbered")}
           </p>
+          {saved?.draftedBy ? (
+            <p className="mt-2 flex items-start gap-2 text-[14px] text-ink-2">
+              <Sparkles className="mt-0.5 size-4 shrink-0 text-mute" aria-hidden />
+              {t("invoice.new.draftedBy", { app: saved.draftedBy, method })}
+            </p>
+          ) : null}
         </div>
       </div>
 
