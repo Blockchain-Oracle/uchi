@@ -196,7 +196,9 @@ export function decideAfterPay(outcome: ProviderOutcome, expected: Expected, c: 
       // Refused before it was processed: a fresh id once the float is back, if there is still time.
       return retryOrWait(c, FLOAT_RETRY_MS)
     case "id_refused":
-      return retryOrWait(c, 0)
+      // VTpass refused the id (its Lagos date has passed, across midnight): ask about the saved id first, so a
+      // purchase it did make under that id is found, and only then try a fresh one (S00 review)
+      return { do: "requery", afterMs: requeryDelay(0, c.random) }
     case "pending":
     case "unknown_id":
     case "no_answer":
@@ -205,7 +207,8 @@ export function decideAfterPay(outcome: ProviderOutcome, expected: Expected, c: 
 }
 
 /**
- * The answer to a requery. `refusedAsDuplicate` is true when our own `pay` for this id was answered `019`: only
+ * The answer to a requery. `refusedAsDuplicate` is true when our own `pay` for this id was answered `019` (or `085`,
+ * an id whose Lagos date has passed; a requery of such an id still answers with the real outcome, sandbox 10 Dec): only
  * then does "unknown id" confirm that nothing was bought (pre-mortem #1). Otherwise `015` proves nothing.
  */
 export function decideAfterRequery(

@@ -44,6 +44,7 @@ export const CONDITIONS = {
   "starter-pending": { fix: null },
   "starter-empty": { fix: dialog("add-money#faucet") },
   "sponsor-limit": { fix: null },
+  "sponsor-low": { fix: null },
   // accounts and signing
   "no-account": { fix: null, note: true },
   "passkeys-unsupported": { fix: null },
@@ -109,6 +110,8 @@ export type PayFacts = {
   sponsoredTodayAll: number
   maxSponsoredPerAccount: number
   maxSponsoredAll: number
+  /** The paymaster's deposit at the EntryPoint is under its floor: nothing could be sponsored (S00 review). */
+  sponsorLow?: boolean
 }
 
 export type TokenFacts = { viewerIsPayer: boolean }
@@ -156,6 +159,7 @@ function canPay(f: PayFacts): Verdict {
   if (f.inFlight) return no("in-flight", { id: f.inFlight.id, last4: f.inFlight.last4 })
   if (f.heldNow + f.usd > f.maxHeldUsd)
     return no("over-held-limit", { held: formatUsd(f.heldNow), limit: formatUsd(f.maxHeldUsd) })
+  if (f.sponsorLow) return no("sponsor-low")
   if (f.sponsoredTodayAll >= f.maxSponsoredAll || f.sponsoredToday >= f.maxSponsoredPerAccount)
     return no("sponsor-limit")
   if (f.actor === "visitor") {

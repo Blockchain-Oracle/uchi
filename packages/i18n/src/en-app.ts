@@ -39,6 +39,8 @@ export const enApp = {
   "condition.starter-empty": "Starter test dollars have run out",
   "condition.starter-empty.fix": "Get test dollars",
   "condition.sponsor-limit": "That's a lot of payments today · try again tomorrow",
+  "condition.sponsor-low":
+    "Uchi can't cover the network fee right now · try again in a few minutes",
   "condition.no-account": "Face ID will create your account",
   "condition.passkeys-unsupported": "This browser can't use passkeys",
   "condition.signature-cancelled": "Nothing was sent",

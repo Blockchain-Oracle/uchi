@@ -14,15 +14,15 @@ export const json = (body: unknown, status = 200) =>
 export const problem = (status: number, error: string, extra: Record<string, unknown> = {}) =>
   json({ error, ...extra }, status)
 
-/** POSTs come only from our own pages (the app and the site): anything else is refused. */
+/**
+ * POSTs come only from our own pages (the app and the site): anything else is refused. A local dev server's origin
+ * counts only outside production (S00 review: a page on someone's localhost must not reach the live API).
+ */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin")
   if (!origin) return false
-  return (
-    origin === env.appOrigin() ||
-    origin === env.siteOrigin() ||
-    origin.startsWith("http://localhost:")
-  )
+  if (origin === env.appOrigin() || origin === env.siteOrigin()) return true
+  return process.env.NODE_ENV !== "production" && origin.startsWith("http://localhost:")
 }
 
 export async function body<T extends z.ZodType>(

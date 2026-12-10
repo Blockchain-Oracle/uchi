@@ -119,6 +119,20 @@ export async function intakePaused(): Promise<boolean> {
   return value
 }
 
+let depositCache: { at: number; value: bigint } | null = null
+/** The paymaster's deposit at the EntryPoint (what sponsored operations draw on), cached for 30 s. */
+export async function paymasterDeposit(): Promise<bigint> {
+  if (depositCache && Date.now() - depositCache.at < 30_000) return depositCache.value
+  const value = await publicClient().readContract({
+    address: addresses.entryPoint,
+    abi: entryPoint07Abi,
+    functionName: "balanceOf",
+    args: [addresses.paymaster],
+  })
+  depositCache = { at: Date.now(), value }
+  return value
+}
+
 /** What BillEscrow holds for this account right now (counted against its per-account limit). */
 export async function heldOf(account: Address): Promise<bigint> {
   return publicClient().readContract({

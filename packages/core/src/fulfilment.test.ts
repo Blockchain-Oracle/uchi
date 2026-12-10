@@ -111,3 +111,20 @@ test("request ids start with Lagos time", () => {
   const id = vtpassRequestId(new Date(Date.UTC(2026, 11, 9, 23, 30)), "U", "abcdefghijk")
   assert.equal(id, "202612100030Uabcdefghijk")
 })
+
+test("085 across Lagos midnight asks about the saved id before trying a fresh one", () => {
+  const step = decideAfterPay({ kind: "id_refused" }, expected, early)
+  assert.equal(step.do, "requery")
+  // the requery says VTpass never made it: only then a fresh id
+  assert.equal(decideAfterRequery({ kind: "unknown_id" }, expected, early, true).do, "new_attempt")
+  // or it was made after all: no second purchase
+  assert.equal(
+    decideAfterRequery(
+      { kind: "failed", code: "016", reason: "biller_failed" },
+      expected,
+      early,
+      true,
+    ).do,
+    "refund",
+  )
+})

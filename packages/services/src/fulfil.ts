@@ -74,7 +74,11 @@ async function saveAnswer(
       lastOutcome: outcome.kind,
       requeries: kind === "requery" ? a.requeries + 1 : a.requeries,
       nextCheckAt: null,
-      ...(kind === "pay" && outcome.kind === "duplicate" ? { refusedAsDuplicate: true } : {}),
+      // refused before it was processed (019, or 085 for an id whose Lagos date has passed): a requery's 015 then
+      // proves nothing was bought under it
+      ...(kind === "pay" && (outcome.kind === "duplicate" || outcome.kind === "id_refused")
+        ? { refusedAsDuplicate: true }
+        : {}),
     })
     .where(eq(attempt.id, a.id))
 }

@@ -67,3 +67,25 @@ test("reclaim only once the deadline has passed and the money is still held", ()
     false,
   )
 })
+
+test("Pay is refused up front while the paymaster's deposit is under its floor", () => {
+  const facts = {
+    actor: "member" as const,
+    paused: false,
+    quoteExpired: false,
+    starter: "confirmed" as const,
+    balance: 1_000_000n,
+    usd: 100_000n,
+    heldNow: 0n,
+    maxHeldUsd: 10_000_000n,
+    inFlight: null,
+    liveOperation: false,
+    sponsoredToday: 0,
+    sponsoredTodayAll: 0,
+    maxSponsoredPerAccount: 10,
+    maxSponsoredAll: 100,
+  }
+  const low = can({ action: "pay_face_id", facts: { ...facts, sponsorLow: true } })
+  assert.equal(!low.ok && low.id, "sponsor-low")
+  assert.equal(can({ action: "pay_face_id", facts }).ok, true)
+})

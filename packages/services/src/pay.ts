@@ -25,6 +25,7 @@ import {
   withMargin,
 } from "@uchi/chain"
 import {
+  ALARM_FLOORS,
   ALL_TEST_NUMBERS,
   BILL_LIMITS,
   PASSKEY_TIMEOUT_MS,
@@ -50,6 +51,7 @@ import {
   headBlock,
   heldOf,
   intakePaused,
+  paymasterDeposit,
   publicClient,
   readOrders,
 } from "./chain.ts"
@@ -230,6 +232,7 @@ export async function prepare(
     heldOf(viewer.address),
     intakePaused(),
   ])
+  const sponsorLow = (await paymasterDeposit()) < ALARM_FLOORS.paymasterDepositWei
 
   const signed = await signQuote(
     db,
@@ -277,6 +280,7 @@ export async function prepare(
       sponsoredTodayAll: sponsoredAll[0]?.n ?? 0,
       maxSponsoredPerAccount: SPONSORED_OPS_PER_ACCOUNT_PER_DAY,
       maxSponsoredAll: SPONSORED_OPS_PER_DAY,
+      sponsorLow,
     },
   })
   if (!verdict.ok) return condition(verdict.id, verdict.values)
