@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy"
 import { QR } from "@/components/ui/qr"
+import { TelegramLogo, WhatsAppLogo } from "@/components/ui/share-logos"
 
 /**
  * A link to hand on (DESIGN.md § Family pays): its QR on a white card, the address with Copy, and the places people
@@ -67,7 +68,7 @@ export function LinkShare({
           rel="noreferrer"
           className={tile}
         >
-          <img src="/logos/whatsapp.svg" width={24} height={24} alt="" className="size-6" />
+          <WhatsAppLogo className="size-6" />
           {t("link.share.whatsapp")}
         </a>
         <a
@@ -76,7 +77,7 @@ export function LinkShare({
           rel="noreferrer"
           className={tile}
         >
-          <img src="/logos/telegram.svg" width={24} height={24} alt="" className="size-6" />
+          <TelegramLogo className="size-6" />
           {t("link.share.telegram")}
         </a>
         {canShare ? (
