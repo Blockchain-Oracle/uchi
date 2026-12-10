@@ -2,7 +2,7 @@
  * What each kind of bill asks for, in the order people answer it (acceptance/S02.md D-S02-23), and the test
  * numbers its field offers (D-S02-28: each line says what the number did on the test system on 9 Dec).
  */
-import { abroadOf, BILLERS, type BillKind, TEST_NUMBERS } from "@uchi/config"
+import { abroadOf, BILLERS, type BillKind, ngBillVia, TEST_NUMBERS } from "@uchi/config"
 import type { NumberKind } from "@uchi/core"
 import type { MessageKey } from "@uchi/i18n"
 
@@ -19,7 +19,7 @@ export type Spec = {
   /** Electricity: prepaid or postpaid. */
   meterType: boolean
   amount: AmountKind
-  /** A phone VTpass texts the token or PINs to (the number itself when it is a phone). */
+  /** A phone VTpass texts the token or PINs to (the number itself when it is a phone); none through Paybeta. */
   contactPhone: "field" | "number" | "none"
   /** Airtime abroad: the country's calling code, shown before the number and stored with it. */
   prefix?: string
@@ -65,7 +65,8 @@ export function specFor(kind: BillKind, biller: string | null): Spec {
         nameCheck: true,
         meterType: true,
         amount: "naira",
-        contactPhone: "field",
+        // VTpass texts the token; Paybeta, which sells electricity from 10 Dec, sends no text (it's on the receipt)
+        contactPhone: ngBillVia("electricity") === "vtpass" ? "field" : "none",
         tests: [
           { number: TEST_NUMBERS.meterPrepaid, line: "pay.test.meter", meterType: "prepaid" },
           { number: TEST_NUMBERS.meterPostpaid, line: "pay.test.postpaid", meterType: "postpaid" },

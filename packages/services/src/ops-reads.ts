@@ -4,7 +4,7 @@
  * their hold, and the look-up. Records leave here without the bill's number, its token or a card number.
  */
 import { addresses, allowancesAbi } from "@uchi/chain"
-import { ALARM_FLOORS, STARTER_USD, UCHI_ADDRESSES } from "@uchi/config"
+import { ALARM_FLOORS, PROVIDERS_ON, STARTER_USD, UCHI_ADDRESSES } from "@uchi/config"
 import { koboFromProvider } from "@uchi/core"
 import { account, alarm, attempt, card, type Db, payment, purchase, purchaseStep } from "@uchi/db"
 import { getCard } from "@uchi/issuers"
@@ -15,6 +15,7 @@ import { cardRefundable } from "./card-follow.ts"
 import { issuer } from "./cards.ts"
 import { balanceOf, publicClient } from "./chain.ts"
 import { LANES, laneAddress } from "./lanes.ts"
+import { paybeta, paybetaFloatKobo } from "./paybeta.ts"
 import { vtpass } from "./vtpass.ts"
 
 const within = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
@@ -64,37 +65,39 @@ export async function opsBalances(db: Db) {
       (name) => [name, UCHI_ADDRESSES[name] as Address] as const,
     ),
   ]
-  const [reserve, approval, pool, deposit, refundable, gas, float, alarms] = await Promise.all([
-    within(balanceOf(settlement), 4_000),
-    within(
-      client.readContract({
-        address: addresses.tusd8,
-        abi: erc20Abi,
-        functionName: "allowance",
-        args: [settlement, addresses.billEscrow],
-      }),
-      4_000,
-    ),
-    within(balanceOf(treasury), 4_000),
-    within(
-      client.readContract({
-        address: addresses.entryPoint,
-        abi: entryPoint07Abi,
-        functionName: "balanceOf",
-        args: [addresses.paymaster],
-      }),
-      4_000,
-    ),
-    cardRefundable(db),
-    Promise.all(senders.map(([, a]) => within(client.getBalance({ address: a }), 4_000))),
-    within(vtpass().balance(), 6_000),
-    db
-      .select({ kind: alarm.kind, message: alarm.message, at: alarm.createdAt })
-      .from(alarm)
-      .where(isNull(alarm.resolvedAt))
-      .orderBy(desc(alarm.createdAt))
-      .limit(20),
-  ])
+  const [reserve, approval, pool, deposit, refundable, gas, float, wallet, alarms] =
+    await Promise.all([
+      within(balanceOf(settlement), 4_000),
+      within(
+        client.readContract({
+          address: addresses.tusd8,
+          abi: erc20Abi,
+          functionName: "allowance",
+          args: [settlement, addresses.billEscrow],
+        }),
+        4_000,
+      ),
+      within(balanceOf(treasury), 4_000),
+      within(
+        client.readContract({
+          address: addresses.entryPoint,
+          abi: entryPoint07Abi,
+          functionName: "balanceOf",
+          args: [addresses.paymaster],
+        }),
+        4_000,
+      ),
+      cardRefundable(db),
+      Promise.all(senders.map(([, a]) => within(client.getBalance({ address: a }), 4_000))),
+      within(vtpass().balance(), 6_000),
+      PROVIDERS_ON.paybeta ? within(paybeta().balance(), 6_000) : Promise.resolve(null),
+      db
+        .select({ kind: alarm.kind, message: alarm.message, at: alarm.createdAt })
+        .from(alarm)
+        .where(isNull(alarm.resolvedAt))
+        .orderBy(desc(alarm.createdAt))
+        .limit(20),
+    ])
   const raw = (float?.body as { contents?: { balance?: string | number } } | null)?.contents
     ?.balance
   const floatKobo =
@@ -117,6 +120,17 @@ export async function opsBalances(db: Db) {
   })
   const rows: BalanceRow[] = [
     row("vtpass-float", null, floatKobo, "kobo", ALARM_FLOORS.vtpassFloatKobo),
+    ...(PROVIDERS_ON.paybeta
+      ? [
+          row(
+            "paybeta-float",
+            null,
+            paybetaFloatKobo(wallet),
+            "kobo",
+            ALARM_FLOORS.paybetaFloatKobo,
+          ),
+        ]
+      : []),
     row("reserve", settlement, reserve, "usd", ALARM_FLOORS.reserveUsd),
     row("reserve-approval", settlement, approval, "usd", ALARM_FLOORS.reserveApprovalUsd),
     row("card-refundable", null, refundable, "usd", null),

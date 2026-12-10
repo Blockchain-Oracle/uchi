@@ -23,9 +23,10 @@ import { type Bill, type BillProblem, billerLabel, isProblem, resolveBill } from
 import { serviceRow } from "./catalogue.ts"
 import { newId, random32 } from "./crypto.ts"
 import { env } from "./env.ts"
-import { checkNumber } from "./name-check.ts"
+import { checkNumber, nameCheckProvider } from "./name-check.ts"
 import { payingPaused } from "./ops.ts"
-import { vtpassDown } from "./provider-health.ts"
+import { paybetaMinKobo, viaFor } from "./paybeta.ts"
+import { providerDown } from "./provider-health.ts"
 import { latestRate, rateIsStale, type StoredRate } from "./rates.ts"
 
 export type Priced = {
@@ -48,9 +49,12 @@ const condition = (
 export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Priced | BillProblem> {
   const bill = await resolveBill(db, ask)
   if (isProblem(bill)) return bill
-  // VTpass's own system failing takes no new payment through it (Africa's Talking's airtime abroad goes on)
-  if (bill.request.kind !== "at-airtime" && (await vtpassDown(db)))
+  // VTpass's own system failing takes no new payment through it (Paybeta's bills and Africa's Talking's go on)
+  const via = viaFor(bill.request)
+  if (via === "vtpass" && (await providerDown(db, "VTpass")))
     return condition("provider-down", { provider: "VTpass" })
+  if (via === "paybeta" && (await providerDown(db, "Paybeta")))
+    return condition("provider-down", { provider: "Paybeta" })
 
   let nameCheckId: string | null = null
   let verifiedName: string | null = null
@@ -62,7 +66,8 @@ export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Pri
       variant: bill.check.type,
     })
     if (r.kind === "not_found") return condition("name-not-found")
-    if (r.kind === "provider-down") return condition("provider-down", { provider: "VTpass" })
+    if (r.kind === "provider-down")
+      return condition("provider-down", { provider: nameCheckProvider(ask.serviceId) })
     if (r.kind === "unavailable")
       return condition("name-check-unavailable", { biller: billerLabel(ask.serviceId) })
     nameCheckId = r.id
@@ -78,7 +83,7 @@ export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Pri
   // a typed amount is held to the biller's limits (and the customer's own minimum); a plan's price is the plan's
   const typed = ask.kobo !== undefined
   const minKobo = typed
-    ? [service?.minKobo ?? null, customerMin].reduce<bigint | null>(
+    ? [service?.minKobo ?? null, customerMin, paybetaMinKobo(bill.request)].reduce<bigint | null>(
         (m, v) => (v === null ? m : m === null || v > m ? v : m),
         null,
       )

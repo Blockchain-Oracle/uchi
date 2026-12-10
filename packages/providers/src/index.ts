@@ -1,5 +1,7 @@
 export * from "./abroad-rates.ts"
 export * from "./africastalking.ts"
+export * from "./paybeta/answers.ts"
+export * from "./paybeta/client.ts"
 export * from "./paycrest.ts"
 export * from "./vtpass/body.ts"
 export * from "./vtpass/client.ts"

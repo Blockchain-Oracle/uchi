@@ -8,6 +8,7 @@ import {
   ALL_TEST_NUMBERS,
   abroadOf,
   BILLERS,
+  ngBillVia,
   TEST_CONTACT_PHONE,
   TEST_NUMBERS_WITHOUT_NAME_CHECK,
   VTPASS_FOREIGN_PRODUCT_NAME,
@@ -85,7 +86,8 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
         ask.variant === "postpaid" ? "postpaid" : ask.variant === "prepaid" ? "prepaid" : null
       if (!meterType) return invalid("variant")
       if (kobo === null) return invalid("kobo")
-      if (!phone) return invalid("phone")
+      // VTpass texts the token to a phone; Paybeta takes none (the token is on the receipt)
+      if (!phone && ngBillVia("electricity") === "vtpass") return invalid("phone")
       return {
         ...base,
         request: {
@@ -94,7 +96,7 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
           meter: ask.number,
           meterType,
           kobo,
-          phone,
+          phone: phone ?? "",
         },
         kobo,
         quantity: 1,

@@ -1,18 +1,50 @@
 /**
- * Whose meter, smartcard or JAMB profile it is, before anyone pays: asked of VTpass at most once per 30 s for the
+ * Whose meter, smartcard or JAMB profile it is, before anyone pays: asked of the biller's provider (Paybeta for meters
+ * from 10 Dec, VTpass for the rest) at most once per 30 s for the
  * same number (shared by every viewer), and kept so the quote binds the name that was shown.
  */
 import type { NameCheckAnswer } from "@uchi/api"
 import {
   NAME_CHECK_DEDUPE_MS,
   NIGERIA_BILLERS,
+  ngBillVia,
   TEST_NUMBERS_WITHOUT_NAME_CHECK,
 } from "@uchi/config"
 import { type Db, nameCheck } from "@uchi/db"
 import { tMaybe } from "@uchi/i18n"
-import { type NameCheck, nameCheckOf } from "@uchi/providers"
+import { type NameCheck, nameCheckOf, paybetaNameCheckOf } from "@uchi/providers"
 import { and, desc, eq, gt } from "drizzle-orm"
+import { paybeta } from "./paybeta.ts"
 import { vtpass } from "./vtpass.ts"
+
+const METERS = new Set<string>(NIGERIA_BILLERS.electricity)
+
+/** Whose system answers this biller's name check now, for the words people see ("VTpass" or "Paybeta"). */
+export const nameCheckProvider = (serviceId: string): string =>
+  METERS.has(serviceId) && ngBillVia("electricity") === "paybeta" ? "Paybeta" : "VTpass"
+
+/**
+ * One name check, from whoever checks this biller now. Paybeta's sandbox gives its test meters a random
+ * `minimumAmount` (₦4,318.90 on one that bought ₦1,100), so there the minimum is Paybeta's own floor alone.
+ */
+async function askProvider(q: { serviceId: string; number: string; variant?: string | undefined }) {
+  if (METERS.has(q.serviceId) && ngBillVia("electricity") === "paybeta") {
+    const meterType = q.variant === "postpaid" ? "postpaid" : "prepaid"
+    const r = paybetaNameCheckOf(
+      await paybeta().validateMeter({ service: q.serviceId, meterNumber: q.number, meterType }),
+    )
+    return r.kind === "found" && paybeta().config.env === "sandbox"
+      ? { ...r, minimumKobo: null }
+      : r
+  }
+  return nameCheckOf(
+    await vtpass().verify({
+      serviceID: q.serviceId,
+      billersCode: q.number,
+      ...(q.variant ? { type: q.variant } : {}),
+    }),
+  )
+}
 
 const CHECKED = new Set<string>([
   ...NIGERIA_BILLERS.electricity,
@@ -71,13 +103,8 @@ export async function checkNumber(
       return { ...revive(recent.result as Record<string, unknown>), id: recent.id }
     }
     const asked = Date.now()
-    const answer = await vtpass().verify({
-      serviceID: q.serviceId,
-      billersCode: q.number,
-      ...(q.variant ? { type: q.variant } : {}),
-    })
+    const result = await askProvider(q)
     const ms = Date.now() - asked
-    const result = nameCheckOf(answer)
     const [row] = await db
       .insert(nameCheck)
       .values({
@@ -109,7 +136,11 @@ export async function nameCheckAnswer(
   const r = await checkNumber(db, q)
   if (r.kind === "not_found") return { kind: "condition", id: "name-not-found", values: {} }
   if (r.kind === "provider-down")
-    return { kind: "condition", id: "provider-down", values: { provider: "VTpass" } }
+    return {
+      kind: "condition",
+      id: "provider-down",
+      values: { provider: nameCheckProvider(q.serviceId) },
+    }
   if (r.kind === "unavailable")
     return {
       kind: "condition",

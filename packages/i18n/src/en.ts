@@ -239,6 +239,11 @@ export const en = {
   "health.band.off.line":
     "It takes no new payments until it's back. Payments already held still deliver or come back by themselves.",
   "health.band.provider": "{provider}'s test system is down",
+  "health.band.providers.both": "VTpass's and Paybeta's test systems are down",
+  "health.band.provider.line.VTpass":
+    "Since {since} it has answered every name check and payment with a system error. TV, data, exam PINs and its airtime abroad take nothing new until it's back; electricity and Nigerian airtime go on through Paybeta. Anything already held on Aevum comes back by itself.",
+  "health.band.provider.line.Paybeta":
+    "Since {since} it has answered every meter check and payment with a system error. Electricity and Nigerian airtime take nothing new until it's back; everything else goes on through VTpass. Anything already held on Aevum comes back by itself.",
   "health.band.provider.line":
     "Since {since} it has answered every name check and payment with a system error, for every biller. Nothing new is taken, and anything already held on Aevum comes back by itself.",
   "health.band.paying": "Paying is paused",
@@ -369,7 +374,7 @@ export const en = {
     "Payments, card holds, invoices and allowances are on Aevum's test network, by address. No name, number or token goes on chain: only hashes of them.",
   "privacy.others.title": "Who else sees what",
   "privacy.others.body":
-    "VTpass and Africa's Talking get the number they deliver to; Lithic makes the card; Resend sends our emails; an AI app you connect sees what you allow it.",
+    "VTpass, Paybeta and Africa's Talking get the number they deliver to; Lithic makes the card; Resend sends our emails; an AI app you connect sees what you allow it.",
   "privacy.choices.title": "Taking it with you, or deleting it",
   "privacy.choices.body":
     "Settings → Data downloads every payment, purchase and dollar in or out as a CSV file. Delete account stops your allowances, closes your cards and removes your records; what's on Aevum stays there, by address, and so do your dollars.",

@@ -44,15 +44,27 @@ function band(s: StatusSnapshot): {
       line: t("health.band.paying.line"),
       why: s.paying.reason,
     }
-  if (s.provider.down)
+  const [failing, other] = s.providers
+  if (failing) {
+    const since = lagosClock(failing.since)
+    // with Paybeta selling electricity and airtime, one provider failing takes down only what it sells
+    const some = s.secondProvider && !other
     return {
       tone: "stop",
-      title: t("health.band.provider", { provider: "VTpass" }),
-      line: t("health.band.provider.line", {
-        since: s.provider.since ? lagosClock(s.provider.since) : "–",
-      }),
+      title: other
+        ? t("health.band.providers.both")
+        : t("health.band.provider", { provider: failing.name }),
+      line: some
+        ? t(
+            failing.name === "VTpass"
+              ? "health.band.provider.line.VTpass"
+              : "health.band.provider.line.Paybeta",
+            { since },
+          )
+        : t("health.band.provider.line", { since }),
       why: null,
     }
+  }
   if (s.cardPurchases.paused)
     return {
       tone: "stop",

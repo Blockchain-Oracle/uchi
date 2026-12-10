@@ -8,6 +8,7 @@ import { addresses, billEscrowAbi } from "@uchi/chain"
 import {
   AEVUM_NATIVE_SYMBOL,
   ALARM_FLOORS,
+  PROVIDERS_ON,
   SETTLEMENT_KEEP_USD,
   SPONSORSHIP_TTL_MS,
   STARTER_USD,
@@ -38,8 +39,9 @@ import { enqueue, QUEUES } from "./jobs.ts"
 import { LANES, LaneBusy, laneAddress, Refused, send, stoppedLanes } from "./lanes.ts"
 import { followWalletFunding } from "./links.ts"
 import { dropStaleOperations, settleUserOp } from "./pay.ts"
+import { paybeta, paybetaFloatKobo } from "./paybeta.ts"
 import { applyChain } from "./payments.ts"
-import { probeVtpass } from "./provider-health.ts"
+import { probePaybeta, probeVtpass } from "./provider-health.ts"
 import { settleSend } from "./send.ts"
 import { vtpass } from "./vtpass.ts"
 
@@ -349,8 +351,22 @@ export async function upkeep(db: Db): Promise<void> {
       `VTpass float ${formatNaira(kobo)}`,
     )
   }
-  // VTpass's own system: one name check on its test meter a minute keeps the "vtpass-down" alarm true
+  if (PROVIDERS_ON.paybeta) {
+    const wallet = paybetaFloatKobo(
+      await paybeta()
+        .balance()
+        .catch(() => null),
+    )
+    if (wallet !== null)
+      await check(
+        "paybeta-float-low",
+        wallet < ALARM_FLOORS.paybetaFloatKobo,
+        `Paybeta wallet ${formatNaira(wallet)}`,
+      )
+  }
+  // each provider's own system: one name check on its test meter a minute keeps its "-down" alarm true
   await probeVtpass(db).catch(() => undefined)
+  await probePaybeta(db).catch(() => undefined)
   const stopped = await stoppedLanes(db)
   await check("lanes-stopped", stopped.length > 0, `Stopped lanes: ${stopped.join(", ")}`)
 }

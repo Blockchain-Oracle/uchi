@@ -52,6 +52,8 @@ export const ALARM_FLOORS = {
   keyGasWei: 20_000_000_000_000_000n,
   /** Our float at VTpass. */
   vtpassFloatKobo: 50_000n * NAIRA,
+  /** Our wallet at Paybeta, which sells electricity and airtime from 10 Dec. */
+  paybetaFloatKobo: 50_000n * NAIRA,
 } as const
 
 /** The bills a sticker can sit on: a meter, a decoder, a phone. */

@@ -6,7 +6,6 @@
  */
 import {
   APP_ORIGIN,
-  abroadOf,
   BILL_KINDS,
   BILLER_DOWN_AFTER,
   BILLER_HEALTH_WINDOW_MS,
@@ -18,13 +17,15 @@ import {
   CARD_STATUS_WINDOW_MS,
   CARD_TIMING_SAMPLE,
   CHAIN_PACE_BLOCKS,
+  PROVIDERS_ON,
   STATUS_REVALIDATE_S,
 } from "@uchi/config"
 import { attempt, catalogueService, type Db, nameCheck, payment, purchase } from "@uchi/db"
 import { and, desc, eq, gte, inArray, isNotNull, lt, ne, sql } from "drizzle-orm"
 import { publicClient } from "./chain.ts"
 import { opsSwitches, payingPaused } from "./ops.ts"
-import { vtpassDown } from "./provider-health.ts"
+import { viaForBiller } from "./paybeta.ts"
+import { type BillsProvider, providerDown } from "./provider-health.ts"
 
 export type BillerState = "up" | "slow" | "down" | "off" | "quiet"
 export type BillerHealth = {
@@ -312,8 +313,13 @@ export type StatusSnapshot = {
   readAt: string
   paying: { paused: boolean; reason: string | null; onChain: boolean }
   cardPurchases: { paused: boolean; reason: string | null }
-  /** VTpass's own system failing for every biller (its 083), since when; Africa's Talking's billers aren't touched. */
-  provider: { down: boolean; since: string | null }
+  /**
+   * Bills providers whose own system is failing (VTpass's 083 for every biller; Paybeta's 5xx), since when. Only the
+   * billers each one sells go down: Paybeta's electricity and airtime go on while VTpass fails, and the other way.
+   */
+  providers: { name: BillsProvider; since: string }[]
+  /** Paybeta sells some of the bills (so one provider failing leaves the others up). */
+  secondProvider: boolean
   billers: BillerHealth[]
   escrow: EscrowNumbers
   card: { hour: CardHour; timing: CardTiming; gateway: GatewayHealth }
@@ -337,21 +343,29 @@ export function statusSnapshot(db: Db, now = Date.now()): Promise<StatusSnapshot
         cardTiming(db),
         gatewayHealth(),
         chainPace(now),
-        vtpassDown(db).catch(() => null),
+        Promise.all(
+          (["VTpass", "Paybeta"] as const).map(async (name) => {
+            const d = await providerDown(db, name).catch(() => null)
+            return d ? { name, since: d.since.toISOString() } : null
+          }),
+        ),
       ])
     const cp = switches["card-purchases"]
-    const throughVtpass = (id: string) => abroadOf(id)?.provider !== "africastalking"
+    const failing = down.filter((d) => d !== null)
+    const sellerDown = (id: string) => {
+      const via = viaForBiller(id)
+      return failing.some((d) => (d.name === "VTpass" ? via === "vtpass" : via === "paybeta"))
+    }
     return {
       readAt: new Date(now).toISOString(),
       paying,
       cardPurchases: { paused: !cp.on, reason: cp.reason },
-      provider: { down: !!down, since: down?.since.toISOString() ?? null },
-      // while VTpass itself fails, every biller it serves is down, whatever its last answers were
-      billers: down
-        ? billers.map((b) =>
-            b.state !== "off" && throughVtpass(b.serviceId) ? { ...b, state: "down" as const } : b,
-          )
-        : billers,
+      providers: failing,
+      secondProvider: PROVIDERS_ON.paybeta,
+      // while a provider itself fails, every biller it sells is down, whatever its last answers were
+      billers: billers.map((b) =>
+        b.state !== "off" && sellerDown(b.serviceId) ? { ...b, state: "down" as const } : b,
+      ),
       escrow,
       card: { hour, timing, gateway },
       chain,

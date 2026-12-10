@@ -234,6 +234,11 @@ export const sw = {
   "health.band.off.line":
     "Haipokei malipo mapya hadi irudi. Malipo ambayo tayari yameshikiliwa bado yanawasilishwa au yanarudi yenyewe.",
   "health.band.provider": "Mfumo wa majaribio wa {provider} haufanyi kazi",
+  "health.band.providers.both": "Mifumo ya majaribio ya VTpass na Paybeta haifanyi kazi",
+  "health.band.provider.line.VTpass":
+    "Tangu {since} umejibu kila ukaguzi wa jina na kila malipo kwa hitilafu ya mfumo. TV, data, PIN za mitihani na salio lake la nje hazichukui kipya hadi urudi; umeme na salio la Nigeria vinaendelea kupitia Paybeta. Chochote ambacho tayari kimeshikiliwa kwenye Aevum kinarudi chenyewe.",
+  "health.band.provider.line.Paybeta":
+    "Tangu {since} umejibu kila ukaguzi wa mita na kila malipo kwa hitilafu ya mfumo. Umeme na salio la Nigeria havichukui kipya hadi urudi; vingine vyote vinaendelea kupitia VTpass. Chochote ambacho tayari kimeshikiliwa kwenye Aevum kinarudi chenyewe.",
   "health.band.provider.line":
     "Tangu {since} umejibu kila ukaguzi wa jina na kila malipo kwa hitilafu ya mfumo, kwa watoa huduma wote. Hakuna kipya kinachochukuliwa, na chochote ambacho tayari kimeshikiliwa kwenye Aevum kinarudi chenyewe.",
   "health.band.paying": "Malipo yamesimamishwa kwa muda",
@@ -365,7 +370,7 @@ export const sw = {
     "Malipo, vishikilio vya kadi, ankara na posho viko kwenye mtandao wa majaribio wa Aevum, kwa anwani. Hakuna jina, namba wala tokeni inayowekwa kwenye Aevum: ni alama zake tu (hash).",
   "privacy.others.title": "Nani mwingine anaona nini",
   "privacy.others.body":
-    "VTpass na Africa's Talking wanapata namba wanayoiwasilishia; Lithic inatengeneza kadi; Resend inatuma barua pepe zetu; programu ya AI unayounganisha inaona unachoiruhusu.",
+    "VTpass, Paybeta na Africa's Talking wanapata namba wanayoiwasilishia; Lithic inatengeneza kadi; Resend inatuma barua pepe zetu; programu ya AI unayounganisha inaona unachoiruhusu.",
   "privacy.choices.title": "Kukichukua, au kukifuta",
   "privacy.choices.body":
     "Mipangilio → Data inapakua kila malipo, ununuzi na dola iliyoingia au kutoka kama faili la CSV. Futa akaunti inasimamisha posho zako, inafunga kadi zako na kuondoa rekodi zako; kilicho kwenye Aevum kinabaki pale, kwa anwani, na pia dola zako.",

@@ -2461,6 +2461,7 @@ export const enApp = {
     "Read now from Aevum and VTpass; the worker checks them every minute and raises an alarm under the floor.",
   "ops.alarms": "Open alarms",
   "ops.balance.vtpass-float": "VTpass float",
+  "ops.balance.paybeta-float": "Paybeta wallet",
   "ops.balance.reserve": "Refund reserve",
   "ops.balance.reserve-approval": "What the escrow may take from the reserve",
   "ops.balance.card-refundable": "Card purchases that may still be refunded",

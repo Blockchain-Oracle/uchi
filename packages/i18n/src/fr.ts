@@ -236,6 +236,11 @@ export const fr = {
   "health.band.off.line":
     "Il ne prend plus de nouveaux paiements jusqu'à son retour. Les paiements déjà retenus sont livrés ou reviennent tout seuls.",
   "health.band.provider": "Le système de test de {provider} est en panne",
+  "health.band.providers.both": "Les systèmes de test de VTpass et de Paybeta sont en panne",
+  "health.band.provider.line.VTpass":
+    "Depuis {since}, il répond à chaque vérification de nom et à chaque paiement par une erreur système. La TV, les données, les codes PIN d'examen et son crédit à l'étranger ne prennent rien de nouveau jusqu'à son retour ; l'électricité et le crédit nigérian continuent via Paybeta. Ce qui est déjà retenu sur Aevum revient tout seul.",
+  "health.band.provider.line.Paybeta":
+    "Depuis {since}, il répond à chaque vérification de compteur et à chaque paiement par une erreur système. L'électricité et le crédit nigérian ne prennent rien de nouveau jusqu'à son retour ; tout le reste continue via VTpass. Ce qui est déjà retenu sur Aevum revient tout seul.",
   "health.band.provider.line":
     "Depuis {since}, il répond à chaque vérification de nom et à chaque paiement par une erreur système, pour tous les fournisseurs. Rien de nouveau n'est pris, et ce qui est déjà retenu sur Aevum revient tout seul.",
   "health.band.paying": "Les paiements sont en pause",
@@ -369,7 +374,7 @@ export const fr = {
     "Les paiements, blocages de carte, factures et enveloppes sont sur le réseau de test d'Aevum, par adresse. Aucun nom, numéro ni jeton ne va sur la chaîne : seulement leurs empreintes.",
   "privacy.others.title": "Qui d'autre voit quoi",
   "privacy.others.body":
-    "VTpass et Africa's Talking reçoivent le numéro auquel ils livrent ; Lithic émet la carte ; Resend envoie nos e-mails ; une app d'IA que vous connectez voit ce que vous lui permettez.",
+    "VTpass, Paybeta et Africa's Talking reçoivent le numéro auquel ils livrent ; Lithic émet la carte ; Resend envoie nos e-mails ; une app d'IA que vous connectez voit ce que vous lui permettez.",
   "privacy.choices.title": "L'emporter, ou le supprimer",
   "privacy.choices.body":
     "Réglages → Données télécharge chaque paiement, achat et dollar entré ou sorti dans un fichier CSV. Supprimer le compte arrête vos enveloppes, ferme vos cartes et efface vos données ; ce qui est sur Aevum y reste, par adresse, de même que vos dollars.",

@@ -36,6 +36,8 @@ import {
   chargedNumber,
   outcomeOf,
   payBody,
+  paybetaPurchaseOutcome,
+  paybetaQueryOutcome,
 } from "@uchi/providers"
 import { and, desc, eq, sql } from "drizzle-orm"
 import type { Hex } from "viem"
@@ -46,8 +48,13 @@ import { readOrders } from "./chain.ts"
 import { openJson, random32, sealJson } from "./crypto.ts"
 import { LaneBusy, Refused, send } from "./lanes.ts"
 import { checkNumber } from "./name-check.ts"
+import { isPaybetaBody, paybeta, paybetaAttemptBody, viaFor } from "./paybeta.ts"
 import { applyChain, movePayment, type PaymentRow } from "./payments.ts"
 import { vtpass } from "./vtpass.ts"
+
+/** Whose system an attempt was sent to, by its own saved body (Paybeta's says so; Africa's Talking's has a ref). */
+const providerOf = (a: AttemptRow): "Paybeta" | "Africa's Talking" | "VTpass" =>
+  isPaybetaBody(a.body) ? "Paybeta" : a.providerRef ? "Africa's Talking" : "VTpass"
 
 export type Next = { afterMs: number } | null
 
@@ -151,10 +158,19 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
     const at = nextSlotFor(slot?.lastSentAt.getTime() ?? null, now)
     if (at > now) return { afterMs: at - now }
     const requestId = vtpassRequestId(new Date(now), VTPASS_REQUEST_ID_MARKER, randomId())
+    // Paybeta sells electricity and airtime from 10 Dec (NG_BILLS_VIA); its body carries `via`, so every later step
+    // asks the provider this attempt was actually sent to
+    const body =
+      (viaFor(bill.request) === "paybeta"
+        ? await paybetaAttemptBody(db, requestId, bill.request, {
+            name: row.q.verifiedName,
+            nameCheckId: row.q.nameCheckId,
+          })
+        : null) ?? payBody(requestId, bill.request)
     const created = await db.transaction(async (tx) => {
       const [made] = await tx
         .insert(attempt)
-        .values({ paymentId: p.id, requestId, body: payBody(requestId, bill.request) })
+        .values({ paymentId: p.id, requestId, body })
         .returning()
       if (p.status === "held") await movePayment(tx, p.id, "sent", { sentAt: new Date(now) })
       return made
@@ -162,9 +178,12 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
     a = created
   }
   if (!a) return null
+  const viaPaybeta = isPaybetaBody(a.body)
   const expected: Expected = {
     requestId: a.requestId,
-    productName: bill.productName,
+    // the catalogue's product names are VTpass's ("Ikeja Electric Payment - IKEDC"); Paybeta names its own
+    // ("Ikeja Electricity - IKEDC"), so through Paybeta the id, number, amount and token are what must match
+    productName: viaPaybeta ? null : bill.productName,
     number: chargedNumber(bill.request),
     grossKobo: p.kobo,
     quantity: bill.quantity,
@@ -205,6 +224,10 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
       const sent = atSendOutcome(answer)
       outcome = sent.outcome
       await saveAnswer(db, a, "pay", answer, outcome, sent.ref)
+    } else if (isPaybetaBody(a.body)) {
+      const answer = await paybeta().purchase(a.body.path, a.body.body)
+      outcome = paybetaPurchaseOutcome(answer)
+      await saveAnswer(db, a, "pay", answer, outcome)
     } else {
       const answer = await vtpass().pay(a.body as Record<string, unknown>)
       outcome = outcomeOf(answer, "pay")
@@ -233,6 +256,9 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
             expectedKobo: p.kobo,
           })
         : { kind: "no_answer" }
+    } else if (viaPaybeta) {
+      answer = await paybeta().query(a.requestId)
+      outcome = paybetaQueryOutcome(answer)
     } else {
       answer = await vtpass().requery(a.requestId)
       outcome = outcomeOf(answer, "requery")
@@ -286,7 +312,7 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
       await raiseAlarm(
         db,
         "delivery-mismatch",
-        `Payment ${p.id}: VTpass said delivered, but ${step.mismatches.join(", ")} didn't match`,
+        `Payment ${p.id}: ${providerOf(a)} said delivered, but ${step.mismatches.join(", ")} didn't match`,
         {
           subject: p.id,
           mismatches: step.mismatches,
@@ -439,9 +465,13 @@ export async function lateCheck(db: Db, paymentId: string, now = Date.now()): Pr
   if (!last) return null
   const { answer, outcome } = last.providerRef
     ? await atRecheck(last, p.kobo)
-    : await vtpass()
-        .requery(last.requestId)
-        .then((a) => ({ answer: a, outcome: outcomeOf(a, "requery") }))
+    : isPaybetaBody(last.body)
+      ? await paybeta()
+          .query(last.requestId)
+          .then((a) => ({ answer: a, outcome: paybetaQueryOutcome(a) }))
+      : await vtpass()
+          .requery(last.requestId)
+          .then((a) => ({ answer: a, outcome: outcomeOf(a, "requery") }))
   if (outcome.kind === "delivered" && outcome.delivery.requestId === last.requestId) {
     await saveAnswer(db, last, "requery", answer, outcome)
     await db.transaction((tx) =>
@@ -502,6 +532,8 @@ export async function requeryNow(
   if (a.a.providerRef) {
     const answer = await africasTalking().find(a.a.providerRef)
     outcome = String(atFindStatus(answer) ?? "no answer")
+  } else if (isPaybetaBody(a.a.body)) {
+    outcome = paybetaQueryOutcome(await paybeta().query(a.a.requestId)).kind
   } else {
     const answer = await vtpass().requery(a.a.requestId)
     outcome = outcomeOf(answer, "requery").kind
