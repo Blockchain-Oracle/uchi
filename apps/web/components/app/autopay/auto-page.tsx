@@ -226,7 +226,8 @@ export function AutoPage({ id }: { id: string }) {
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            {a.state === "active" && !a.runningPaymentId ? (
+            {/* skipping is the fix too when the next one needs you (it clears a low balance for that date) */}
+            {(a.state === "active" || a.state === "needs") && !a.runningPaymentId ? (
               a.skippedRunAt ? (
                 <Button
                   variant="secondary"

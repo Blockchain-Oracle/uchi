@@ -1722,7 +1722,7 @@ export const enApp = {
     "Top up {label} on a schedule, inside a limit Aevum checks. Skip or stop it any time.",
   "payment.auto.cta": "Turn on auto top-up",
   "payment.auto.on": "Auto top-up is on for {label}",
-  "home.needs.auto": "Auto top-up for {label} didn't run",
+  "home.needs.auto": "Auto top-up for {label} needs you",
   "bill.auto.title": "Automatic",
   "bill.auto.none": "Top this bill up on a schedule, inside a limit Aevum checks.",
 
