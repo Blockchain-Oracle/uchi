@@ -351,12 +351,15 @@ export const userOp = app.table(
     /**
      * `fund` pays the order; `reclaim` is the payer's own Take it back after the deadline. A card: `card-make` (the
      * token approval and the allowance), `card-stop` (revoke), `card-limit` (revoke and a new allowance),
-     * `card-owed` (pay what is owed).
+     * `card-owed` (pay what is owed). `send` moves dollars out of the account to any address (Send).
      */
     purpose: text()
-      .$type<"fund" | "reclaim" | "card-make" | "card-stop" | "card-limit" | "card-owed">()
+      .$type<"fund" | "reclaim" | "card-make" | "card-stop" | "card-limit" | "card-owed" | "send">()
       .notNull()
       .default("fund"),
+    /** A send's destination and amount (tUSD8 base units); null for every other purpose. */
+    sendTo: text(),
+    amount: bigint({ mode: "bigint" }),
     op: jsonb().notNull(),
     signature: text(),
     /** The chain's head when it was sent: the indexer's event must come after this. */

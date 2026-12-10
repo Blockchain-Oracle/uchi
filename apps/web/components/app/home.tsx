@@ -39,6 +39,7 @@ import { CardTeaser } from "./card-teaser"
 import { left } from "./links/bill-card"
 import { PaymentRow } from "./payment-row"
 import { useMe } from "./providers"
+import { Send } from "./send"
 
 const INTRO_KEY = "uchi.intro.seen"
 
@@ -68,6 +69,7 @@ export function Home() {
   ].sort((a, b) => b.at.localeCompare(a.at))
   const needs = list.filter((p) => p.status === "taking_longer" || p.status === "unresolved")
   const [adding, setAdding] = useState(false)
+  const [sending, setSending] = useState(false)
 
   return (
     <div className="flex flex-col gap-8" data-wide>
@@ -98,6 +100,7 @@ export function Home() {
             me={me}
             failed={meQ.isError}
             onAdd={() => setAdding(true)}
+            onSend={() => setSending(true)}
             retry={() => meQ.refetch()}
           />
         ) : (
@@ -142,6 +145,7 @@ export function Home() {
 
       <NetworkNote />
       <AddMoney open={adding} onClose={() => setAdding(false)} />
+      <Send open={sending} onClose={() => setSending(false)} />
     </div>
   )
 }
@@ -160,11 +164,13 @@ function Balance({
   me,
   failed,
   onAdd,
+  onSend,
   retry,
 }: {
   me: Extract<Me, { signedIn: true }>
   failed: boolean
   onAdd: () => void
+  onSend: () => void
   retry: () => void
 }) {
   const href = useHref()
@@ -269,10 +275,15 @@ function Balance({
           <Plus className="size-5 sm:size-4" aria-hidden />
           {t("home.action.add")}
         </Button>
+        <Button variant="onInk" onClick={onSend} className={action}>
+          <ArrowUpRight className="size-5 sm:size-4" aria-hidden />
+          {t("home.action.send")}
+        </Button>
+        {/* phones reach Activity from the dock */}
         <ButtonLink
           href={href("/activity")}
           variant="onInk"
-          className={cn(action, "sm:hidden xl:inline-flex")}
+          className={cn(action, "hidden xl:inline-flex")}
         >
           <History className="size-5 sm:size-4" aria-hidden />
           {t("home.action.activity")}

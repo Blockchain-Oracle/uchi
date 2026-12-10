@@ -51,6 +51,11 @@ export const CONDITIONS = {
   "signature-cancelled": { fix: action("retry") },
   "session-expired": { fix: action("sign-in-here") },
   "another-tab": { fix: null },
+  "payment-in-flight": { fix: place("/payments/{id}") },
+  // Send (dollars out to any address)
+  "send-address-invalid": { fix: field("to") },
+  "send-address-self": { fix: field("to") },
+  "send-address-stuck": { fix: field("to") },
   // after paying
   "token-not-yours": { fix: action("sign-in") },
   "provider-terms-changed": { fix: action("pay-again") },
@@ -132,6 +137,26 @@ export type PayFacts = {
   sponsorLow?: boolean
 }
 
+/** Facts Send needs: the balance on chain, where the dollars go, and what else the account is doing. */
+export type SendFacts = {
+  balance: bigint
+  usd: bigint
+  /** The address is this account's own. */
+  toSelf: boolean
+  /** Nothing can come back from the address: zero, the dollar token itself, or one of Uchi's contracts. */
+  toStuck: boolean
+  /** A payment whose operation is waiting for Face ID or being sent: its dollars haven't left yet. */
+  paymentLive: { id: string; last4: string } | null
+  /** Any other operation of this account prepared or being sent. */
+  liveOperation: boolean
+  starter: "none" | "pending" | "confirmed" | "empty"
+  sponsoredToday: number
+  sponsoredTodayAll: number
+  maxSponsoredPerAccount: number
+  maxSponsoredAll: number
+  sponsorLow: boolean
+}
+
 export type TokenFacts = { viewerIsPayer: boolean }
 
 export type ReclaimFacts = { chainHeld: boolean; now: number; deliverBy: number }
@@ -141,6 +166,7 @@ export type Ask =
   | { action: "pay_face_id"; facts: PayFacts }
   | { action: "see_token"; facts: TokenFacts }
   | { action: "reclaim"; facts: ReclaimFacts }
+  | { action: "send_out"; facts: SendFacts }
 
 /** May this be done now? The first condition that blocks it, in the order the person would fix them. */
 export function can(ask: Ask): Verdict {
@@ -154,7 +180,23 @@ export function can(ask: Ask): Verdict {
     case "reclaim":
       if (!ask.facts.chainHeld) return no("not-yet-reclaimable")
       return ask.facts.now >= ask.facts.deliverBy ? ok() : no("not-yet-reclaimable")
+    case "send_out":
+      return canSend(ask.facts)
   }
+}
+
+function canSend(f: SendFacts): Verdict {
+  if (f.toSelf) return no("send-address-self")
+  if (f.toStuck) return no("send-address-stuck")
+  if (f.paymentLive) return no("payment-in-flight", f.paymentLive)
+  if (f.liveOperation) return no("another-tab")
+  if (f.sponsorLow) return no("sponsor-low")
+  if (f.sponsoredTodayAll >= f.maxSponsoredAll || f.sponsoredToday >= f.maxSponsoredPerAccount)
+    return no("sponsor-limit")
+  if (f.starter === "pending") return no("starter-pending")
+  if (f.balance < f.usd)
+    return no("not-enough-dollars", { balance: formatUsd(f.balance), total: formatUsd(f.usd) })
+  return ok()
 }
 
 function canQuote(f: QuoteFacts): Verdict {

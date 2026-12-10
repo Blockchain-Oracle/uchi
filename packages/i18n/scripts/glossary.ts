@@ -45,6 +45,8 @@ const BANNED: readonly string[] = [
 const ALLOWED: Partial<Record<keyof typeof messages, readonly string[]>> = {
   // Add money names the token people send, as the voice rules allow there
   "add.receive": ["tUSD8"],
+  // Send names the token too: the address may be a wallet that only knows tUSD8
+  "send.network": ["tUSD8"],
 }
 
 const failures: string[] = []

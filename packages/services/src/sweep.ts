@@ -26,6 +26,7 @@ import { LANES, LaneBusy, laneAddress, Refused, send, stoppedLanes } from "./lan
 import { followWalletFunding } from "./links.ts"
 import { dropStaleOperations, settleUserOp } from "./pay.ts"
 import { applyChain } from "./payments.ts"
+import { settleSend } from "./send.ts"
 import { vtpass } from "./vtpass.ts"
 
 const OPEN = ["held", "sent", "taking_longer", "unresolved", "delivered", "refunding"] as const
@@ -34,6 +35,22 @@ const OPEN = ["held", "sent", "taking_longer", "unresolved", "delivered", "refun
 async function followOperations(db: Db) {
   const sending = await db.select().from(userOp).where(eq(userOp.status, "sending"))
   for (const op of sending) {
+    // a send has no payment or card: its receipt settles it, or its nonce never moving fails it
+    if (op.purpose === "send") {
+      const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)
+      if (r)
+        await settleSend(db, op.hash, { success: r.success, txHash: r.receipt.transactionHash })
+      else if (
+        Date.now() - (op.sentAt?.getTime() ?? op.createdAt.getTime()) >
+        SPONSORSHIP_TTL_MS + 60_000
+      ) {
+        const o = op.op as { sender: Address; nonce: Hex }
+        const nonce = await accountNonce(o.sender).catch(() => null)
+        if (nonce !== null && nonce === BigInt(o.nonce))
+          await settleSend(db, op.hash, { success: false, txHash: "" })
+      }
+      continue
+    }
     // a card's operation has its own follow-up
     if (op.cardId) {
       const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)

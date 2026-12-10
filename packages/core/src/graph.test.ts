@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { messages } from "@uchi/i18n"
-import { CONDITIONS, can, type PayFacts } from "./graph.ts"
+import { CONDITIONS, can, type PayFacts, type SendFacts } from "./graph.ts"
 
 test("every condition has its words, and its fix has a label", () => {
   for (const [id, c] of Object.entries(CONDITIONS)) {
@@ -88,4 +88,35 @@ test("Pay is refused up front while the paymaster's deposit is under its floor",
   const low = can({ action: "pay_face_id", facts: { ...facts, sponsorLow: true } })
   assert.equal(!low.ok && low.id, "sponsor-low")
   assert.equal(can({ action: "pay_face_id", facts }).ok, true)
+})
+
+test("send: own address and dead ends first, then a payment on its way, then the balance", () => {
+  const base: SendFacts = {
+    balance: 300_000n,
+    usd: 300_000n,
+    toSelf: false,
+    toStuck: false,
+    paymentLive: null,
+    liveOperation: false,
+    starter: "confirmed",
+    sponsoredToday: 0,
+    sponsoredTodayAll: 0,
+    maxSponsoredPerAccount: 20,
+    maxSponsoredAll: 2_000,
+    sponsorLow: false,
+  }
+  const blockedBy = (f: Partial<SendFacts>) => {
+    const v = can({ action: "send_out", facts: { ...base, ...f } })
+    return v.ok ? null : { id: v.id, values: v.values }
+  }
+  assert.equal(blockedBy({}), null)
+  assert.equal(blockedBy({ toSelf: true, toStuck: true })?.id, "send-address-self")
+  assert.equal(blockedBy({ toStuck: true })?.id, "send-address-stuck")
+  const paying = blockedBy({ paymentLive: { id: "pa_1", last4: "1234" }, liveOperation: true })
+  assert.equal(paying?.id, "payment-in-flight")
+  assert.equal(paying?.values.last4, "1234")
+  assert.equal(blockedBy({ liveOperation: true })?.id, "another-tab")
+  const short = blockedBy({ usd: 300_001n })
+  assert.equal(short?.id, "not-enough-dollars")
+  assert.equal(short?.values.total, "$0.30")
 })

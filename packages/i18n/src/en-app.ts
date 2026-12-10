@@ -66,6 +66,15 @@ export const enApp = {
   "condition.session-expired": "Your sign-in ended",
   "condition.session-expired.fix": "Continue with Face ID",
   "condition.another-tab": "A payment is being confirmed in another tab",
+  "condition.payment-in-flight": "Wait until your payment to •••• {last4} finishes",
+  "condition.payment-in-flight.fix": "Open it",
+  "condition.send-address-invalid":
+    "That isn't an Aevum address · it's 0x and 40 more letters or numbers",
+  "condition.send-address-self": "That's this account's own address",
+  "condition.send-address-stuck": "Nothing can come back from that address",
+  "condition.send-address-invalid.fix": "Check the address",
+  "condition.send-address-self.fix": "Check the address",
+  "condition.send-address-stuck.fix": "Check the address",
   "condition.token-not-yours": "Only the person who paid can see the token",
   "condition.token-not-yours.fix": "Sign in",
   "condition.provider-terms-changed":
@@ -149,6 +158,7 @@ export const enApp = {
   "home.balance.heldIn": "{amount} on its way to billers",
   "home.action.pay": "Pay a bill",
   "home.action.add": "Add money",
+  "home.action.send": "Send",
   "home.action.card": "Card",
   "home.action.activity": "Activity",
   "home.signIn": "Already have an account? Sign in",
@@ -609,6 +619,28 @@ export const enApp = {
     "Send tUSD8 on the Aevum test network to this address. It shows here as dollars within seconds.",
   "add.starter": "New accounts start with {usd} in test dollars.",
   "add.none": "Your account is made with your first payment.",
+
+  // ── Send (dollars out to any address on Aevum)
+  "send.title": "Send dollars",
+  "send.have": "You have {usd}",
+  "send.to": "To",
+  "send.toHint": "An address on Aevum",
+  "send.paste": "Paste",
+  "send.amount": "Amount",
+  "send.all": "All · {usd}",
+  "send.network":
+    "This sends tUSD8 on the Aevum test network. Check the address: a send can't be undone.",
+  "send.button": "Send {usd} with {method}",
+  "send.missing.to": "Add the address to send to",
+  "send.missing.amount": "Choose how much to send",
+  "send.sending": "Sending {usd}…",
+  "send.sent": "Sent {usd}",
+  "send.sentTo": "to {to}",
+  "send.view": "View on Aevum",
+  "send.failed": "It didn't go through · your dollars are still here",
+  "send.cancelled": "Nothing was sent",
+  "send.done": "Done",
+  "send.none": "Sign in to send dollars.",
 
   // ── system screens
   "system.404.title": "This page doesn't exist",

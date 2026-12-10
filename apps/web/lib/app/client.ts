@@ -23,6 +23,8 @@ import type {
   PublicPayment,
   PurchaseView,
   SavedBillView,
+  SendPreparedAnswer,
+  SendView,
   StickerView,
   WalletPrepared,
 } from "@uchi/api"
@@ -216,6 +218,15 @@ export const api = {
   cardLimit: (req: CardLimitRequest) => call<CardPreparedAnswer>("/api/cards/limit", req),
   cardOwed: (cardId: string) =>
     call<CardPreparedAnswer | { kind: "none" }>("/api/cards/owed", { cardId }),
+  sendPrepare: (to: string, amount: string) =>
+    call<SendPreparedAnswer>("/api/send/prepare", { to, amount }),
+  sendSubmit: (hash: string, assertion: unknown) =>
+    call<{ kind: "sent"; send: SendView } | { kind: "refused"; reason: string } | Condition>(
+      "/api/send/submit",
+      { hash, assertion },
+    ),
+  sendCancel: (hash: string) => call<{ cancelled: boolean }>("/api/send/cancel", { hash }),
+  sendStatus: (hash: string) => call<SendView>("/api/send/status", { hash }),
   cardFreeze: (cardId: string, frozen: boolean) =>
     call<{ kind: string; state?: string }>("/api/cards/freeze", { cardId, frozen }),
   cardDetailsChallenge: () => call<{ challengeId: string; options: unknown }>("/api/cards/details"),

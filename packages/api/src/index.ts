@@ -560,3 +560,38 @@ export type HolderView = {
   card: CardView
   purchases: PurchaseView[]
 }
+
+// ------------------------------------------------------------------ Send (dollars out to any address)
+
+/** Send: where the dollars go (any address on Aevum) and how many, in base units. */
+export const SendRequest = z.object({
+  to: z
+    .string()
+    .trim()
+    .regex(/^0x[0-9a-fA-F]{40}$/),
+  amount: money,
+})
+export type SendRequest = z.infer<typeof SendRequest>
+export const SendHashRequest = z.object({ hash: z.string().regex(/^0x[0-9a-fA-F]{64}$/) })
+export const SendSubmitRequest = SendHashRequest.extend({ assertion: AssertionJSON })
+
+/** A send ready for Face ID (its operation's hash is the send's id), or why it can't go. */
+export type SendPreparedAnswer =
+  | {
+      kind: "ready"
+      userOpHash: string
+      challenge: string
+      credentialIds: string[]
+      rpId: string
+      expiresAt: string
+    }
+  | { kind: "condition"; id: ConditionId; values: Record<string, string> }
+
+/** A send as its sheet follows it: waiting for Face ID, on its way, done (with its transaction) or failed. */
+export type SendView = {
+  hash: string
+  status: "signing" | "sending" | "sent" | "failed"
+  to: string
+  amount: string
+  tx: string | null
+}
