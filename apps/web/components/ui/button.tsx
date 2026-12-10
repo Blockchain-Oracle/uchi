@@ -21,7 +21,7 @@ const VARIANT: Record<Variant, string> = {
   onInk: "bg-on-ink text-ink hover:bg-white disabled:opacity-60 disabled:hover:bg-on-ink",
   // inside an ink card, beside the paper pills: an outline with the same padding (plain's px-0 left it cramped)
   onInkGhost:
-    "border border-on-ink/25 bg-transparent text-on-ink hover:bg-white/10 disabled:opacity-60 max-sm:text-[14px]",
+    "border border-on-ink/25 bg-transparent text-on-ink hover:bg-white/10 disabled:opacity-60 max-sm:px-2 max-sm:text-[14px]",
 }
 const SIZE: Record<Size, string> = {
   lg: "h-12 px-6 text-[16px]",

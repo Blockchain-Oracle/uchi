@@ -693,7 +693,7 @@ function csvRow(i: ActivityItem): (string | number | null)[] {
       "",
       "",
       dollars(p.captured !== "0" ? p.captured : p.held),
-      tMaybe(`purchase.status.${p.status}`) ?? p.status,
+      tMaybe(`pstatus.${p.status}`) ?? p.status,
       p.holdTx ?? "",
     ]
   }

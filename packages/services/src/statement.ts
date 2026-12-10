@@ -137,7 +137,7 @@ function lineOf(i: ActivityItem): StatementLine {
       what: p.shop,
       detail: t("statement.card", { card: p.cardName }),
       usd: none ? "0" : `-${spent}`,
-      status: tMaybe(`purchase.status.${p.status}`) ?? p.status,
+      status: tMaybe(`pstatus.${p.status}`) ?? p.status,
       tx: p.holdTx,
     }
   }
