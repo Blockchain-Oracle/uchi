@@ -2,7 +2,13 @@
  * The contracts between the app, the worker, the MCP server and the phone app: request bodies (checked with zod on
  * the server) and the shapes that come back. Money crosses the wire as decimal strings of base units or kobo.
  */
-import { BILL_KINDS, LINK_LIMITS, WAEC_MAX_PINS } from "@uchi/config"
+import {
+  BILL_KINDS,
+  INVOICE_DUE_CHIPS,
+  INVOICE_LIMITS,
+  LINK_LIMITS,
+  WAEC_MAX_PINS,
+} from "@uchi/config"
 import type { ConditionId, LinkState, PaymentStatus } from "@uchi/core"
 import { z } from "zod"
 
@@ -210,6 +216,7 @@ export type StreamEvent =
   | { type: "payment"; payment: PublicPayment | PrivatePayment }
   | { type: "account"; me: Me }
   | { type: "link"; link: LinkView }
+  | { type: "invoice"; invoice: InvoicePublicView }
   | { type: "ping" }
 
 // ------------------------------------------------------------------ the card (S03)
@@ -580,6 +587,11 @@ export const SendRequest = z.object({
     .trim()
     .regex(/^0x[0-9a-fA-F]{40}$/),
   amount: money,
+  /** Give it back (S06b): a paid invoice of yours; the server takes its payer and amount from it. */
+  invoiceId: z
+    .string()
+    .regex(/^[A-HJ-NP-Z2-9]{6}$/)
+    .optional(),
 })
 export type SendRequest = z.infer<typeof SendRequest>
 export const SendHashRequest = z.object({ hash: z.string().regex(/^0x[0-9a-fA-F]{64}$/) })
@@ -606,7 +618,12 @@ export type SendView = {
   tx: string | null
   /** ISO time it was made, so Activity and Recent can place it among payments. */
   createdAt: string
+  /** An invoice this paid (Face ID on `/i`) or gave back (S06b): its address, number and the other side's name. */
+  invoice?: InvoiceRef
 }
+
+/** An invoice named on another row (Activity, Recent): `/i/<id>`, "0007", and the sender's or client's name. */
+export type InvoiceRef = { id: string; number: string; name: string; kind: "paid" | "given-back" }
 
 // ------------------------------------------------------------------ AI apps (S05)
 
@@ -1028,6 +1045,7 @@ export const NOTICE_TOPICS = [
   "auto",
   "ai",
   "card",
+  "invoices",
   "tv",
   "security",
 ] as const
@@ -1137,7 +1155,15 @@ export const ActivityQuery = z.object({
 })
 export type ActivityQueryInput = z.input<typeof ActivityQuery>
 
-export type MoneyInView = { id: string; from: string; usd: string; tx: string; createdAt: string }
+export type MoneyInView = {
+  id: string
+  from: string
+  usd: string
+  tx: string
+  createdAt: string
+  /** Dollars an invoice of yours brought in (S06b). */
+  invoice?: InvoiceRef
+}
 
 /** One row of Activity, whatever it is: its own view, placed by time. */
 export type ActivityItem =
@@ -1163,3 +1189,194 @@ export type ActivityPage = {
   /** The next page's cursor, bound to these filters; null on the last page. */
   next: string | null
 }
+
+// ------------------------------------------------------------------ invoices (S06b)
+
+const invoiceText = (max: number) => z.string().trim().max(max)
+
+/** A draft as the form sends it; checked again in full (core `checkInvoice`) before it can be signed. */
+export const InvoiceDraftJSON = z.object({
+  from: z.object({
+    name: invoiceText(INVOICE_LIMITS.nameMax),
+    business: invoiceText(INVOICE_LIMITS.nameMax).optional(),
+    address: invoiceText(INVOICE_LIMITS.addressMax).optional(),
+  }),
+  client: z.object({
+    name: invoiceText(INVOICE_LIMITS.nameMax),
+    email: invoiceText(254).optional(),
+    address: invoiceText(INVOICE_LIMITS.addressMax).optional(),
+  }),
+  lines: z
+    .array(
+      z.object({
+        description: invoiceText(INVOICE_LIMITS.descriptionMax),
+        quantity: z.number().int().min(0).max(INVOICE_LIMITS.maxQuantity),
+        unitPrice: money.max(16),
+      }),
+    )
+    .max(INVOICE_LIMITS.maxLines),
+  due: z.object({ kind: z.enum(INVOICE_DUE_CHIPS), date: z.string().max(10) }),
+  note: invoiceText(INVOICE_LIMITS.noteMax).optional(),
+  reminders: z.boolean(),
+})
+export type InvoiceDraftJSON = z.infer<typeof InvoiceDraftJSON>
+
+export const InvoiceId = z.string().regex(/^[A-HJ-NP-Z2-9]{6}$/)
+export const InvoiceSaveRequest = z.object({
+  id: InvoiceId.optional(),
+  draft: InvoiceDraftJSON,
+  replacesId: InvoiceId.optional(),
+})
+export const InvoiceCopyRequest = z.object({ correct: z.boolean() })
+export const InvoiceSignRequest = z.object({ assertion: AssertionJSON })
+export const InvoiceOpRequest = SendHashRequest.extend({ assertion: AssertionJSON })
+export const InvoiceRemindRequest = z.object({ test: z.boolean().optional() })
+export const InvoiceRemindersRequest = z.object({ on: z.boolean() })
+export const InvoiceWalletRequest = z.object({ address })
+export const InvoiceWalletSubmitRequest = z.object({ signature: hex.max(2 + 2 * 4096) })
+export const InvoiceReceiptRequest = z.object({ email: z.string().trim().max(254) })
+
+/** The paper as people read it: from the signed snapshot, or from a draft before signing. Money in base units. */
+export type InvoicePaper = {
+  number: string | null
+  issuer: string
+  from: { name: string; business: string; address: string }
+  to: { name: string; address: string }
+  lines: { description: string; quantity: number; unitPrice: string; amount: string }[]
+  total: string
+  issued: string | null
+  due: string
+  note: string
+}
+
+export type InvoiceStateId =
+  | "draft"
+  | "open"
+  | "overdue"
+  | "paying"
+  | "paid"
+  | "cancelled"
+  | "refunded"
+
+/** `/i/<id>` for anyone with the link. `signature` is the check on Aevum (pending while the account is being made). */
+export type InvoicePublicView = {
+  id: string
+  state: InvoiceStateId
+  signature: "valid" | "invalid" | "pending"
+  paper: InvoicePaper | null
+  amount: string
+  sender: { name: string; first: string; address: string }
+  dueAt: string | null
+  daysOverdue: number
+  /** The signed-in viewer sent it. */
+  own: boolean
+  /** The viewer paid this sender before. */
+  paidBefore: boolean
+  /** This browser holds the 10-minute hold while it pays. */
+  leaseMine: boolean
+  paid: { at: string; payer: string; tx: string | null; byAccount: boolean } | null
+  cancelled: { at: string | null; replacedBy: { id: string; number: string | null } | null } | null
+  refunded: { at: string; tx: string } | null
+}
+
+export type InvoiceListRow = {
+  id: string
+  number: string | null
+  client: string
+  state: InvoiceStateId
+  amount: string
+  due: string | null
+  openedAt: string | null
+  paidAt: string | null
+  draftedBy: string | null
+  createdAt: string
+}
+
+export const INVOICE_TABS = ["all", "open", "overdue", "paid", "drafts", "cancelled"] as const
+export type InvoicesTab = (typeof INVOICE_TABS)[number]
+
+export type InvoicesView = {
+  rows: InvoiceListRow[]
+  counts: Record<InvoicesTab, number>
+  owed: { total: string; count: number }
+  overdue: { total: string; count: number }
+  paidThisMonth: { total: string; count: number }
+}
+
+export type InvoiceTimelineKind =
+  | "signed"
+  | "emailed"
+  | "opened"
+  | "reminder"
+  | "paid"
+  | "cancelled"
+  | "replaced"
+  | "refunded"
+  | "reminders-off"
+
+/** The sender's own page. */
+export type InvoiceSenderView = {
+  id: string
+  status: "draft" | "open" | "paid" | "cancelled" | "refunded"
+  draft: InvoiceDraftJSON
+  draftedBy: string | null
+  view: InvoicePublicView | null
+  draftPaper: InvoicePaper | null
+  clientEmail: string | null
+  /** The client pressed "Stop emails about this invoice". */
+  clientStopped: boolean
+  remindersOn: boolean
+  timeline: { kind: InvoiceTimelineKind; at: string; values: Record<string, string> }[]
+  nextReminder: string | null
+  lastReminder: string | null
+  remindToday: boolean
+  replaces: { id: string; number: string | null } | null
+  leaseBlocksCancel: boolean
+}
+
+type InvoiceCondition = { kind: "condition"; id: string; values: Record<string, string> }
+
+export type InvoiceSignPrepared =
+  | {
+      kind: "ready"
+      challenge: string
+      credentialIds: string[]
+      rpId: string
+      expiresAt: string
+      number: string
+    }
+  | { kind: "invalid"; errors: { field: string; code: string }[] }
+  | InvoiceCondition
+
+export type InvoiceSignResult =
+  | { kind: "signed"; id: string }
+  | { kind: "refused"; reason: "signature" | "not-prepared" | "chain" }
+  | InvoiceCondition
+
+export type InvoiceOpPrepared =
+  | {
+      kind: "ready"
+      userOpHash: string
+      challenge: string
+      credentialIds: string[]
+      rpId: string
+      expiresAt: string
+    }
+  | InvoiceCondition
+
+export type InvoiceOpResult =
+  | { kind: "sent"; status: "sending" | "done" | "failed"; tx: string | null }
+  | { kind: "refused"; reason: "signature" | "not-prepared" | "bundler" }
+
+export type InvoiceWalletPrepared =
+  | {
+      kind: "ready"
+      typedData: {
+        domain: { name: string; version: string; chainId: number; verifyingContract: string }
+        types: Record<string, { name: string; type: string }[]>
+        primaryType: "ReceiveWithAuthorization"
+        message: Record<string, string>
+      }
+      expiresAt: string
+    }
+  | InvoiceCondition

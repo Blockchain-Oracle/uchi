@@ -408,6 +408,8 @@ export const userOp = app.table(
         | "device-add"
         | "device-remove"
         | "account-delete"
+        | "invoice-pay"
+        | "invoice-cancel"
       >()
       .notNull()
       .default("fund"),
@@ -816,6 +818,11 @@ export const emailAddress = app.table(
     accountId: uuid().references(() => account.id),
     linkId: text(),
     paymentId: text(),
+    /**
+     * An invoice's client (typed by the sender) or its payer's receipt address (typed by the payer): used without
+     * confirmation for that invoice's own emails only, under their limits (acceptance/S06b.md D-S06b-8).
+     */
+    invoiceId: text(),
     /** sha256 of the confirmation link's secret; the secret itself is only in the email. */
     confirmHash: text().notNull().unique(),
     confirmedAt: at(),
@@ -850,6 +857,9 @@ export const email = app.table(
         | "card-notice"
         | "card-ending"
         | "notice"
+        | "invoice-sent"
+        | "invoice-reminder"
+        | "invoice-receipt"
       >()
       .notNull(),
     /** What it is about: a payment, a card or a purchase id. */
@@ -1088,6 +1098,7 @@ export type NoticeTopic =
   | "auto"
   | "ai"
   | "card"
+  | "invoices"
   | "tv"
   | "security"
 
@@ -1297,3 +1308,152 @@ export const deviceJoin = app.table("device_join", {
   createdAt: created(),
   addedAt: at(),
 })
+
+// ------------------------------------------------------------------ invoices (S06b)
+
+/** What the sender typed, kept while it is a draft and as the base of a corrected copy. Money in base units. */
+export type InvoiceDraft = {
+  from: { name: string; business?: string; address?: string }
+  client: { name: string; email?: string; address?: string }
+  lines: { description: string; quantity: number; unitPrice: string }[]
+  due: { kind: "receipt" | "7" | "14" | "30" | "date"; date: string }
+  note?: string
+  reminders: boolean
+}
+
+/**
+ * An invoice (acceptance/S06b.md D-S06b-1, D-S06b-3). A draft is only `draft`; signing fixes the number, the snapshot
+ * exactly as signed and the typed-data fields, which never change afterwards. Status, the client's email, reminders
+ * and times are metadata outside the signature. `chainId` is the invoice's EIP-712 hash on `Invoices`.
+ */
+export const invoice = app.table(
+  "invoice",
+  {
+    /** The public address `/i/<id>`: 6 characters, no look-alikes. */
+    id: text().primaryKey(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    status: text()
+      .$type<"draft" | "open" | "paid" | "cancelled" | "refunded">()
+      .notNull()
+      .default("draft"),
+    draft: jsonb().$type<InvoiceDraft>().notNull(),
+    /** An AI app's name when it drafted this (D28). */
+    draftedBy: text(),
+    number: integer(),
+    clientEmail: text(),
+    remindersOn: boolean().notNull().default(false),
+    // ---- signed (set once, at signing)
+    snapshot: text(),
+    chainId: text().unique(),
+    issuer: text(),
+    amount: money(),
+    contentHash: text(),
+    issuedAt: at(),
+    dueAt: at(),
+    /** The due date as the paper shows it (YYYY-MM-DD, Lagos). */
+    dueDate: text(),
+    /** The chain id of the invoice this one corrects, and ours. */
+    replaces: text(),
+    replacesId: text(),
+    replacedById: text(),
+    epoch: bigint({ mode: "bigint" }),
+    salt: text(),
+    signature: text(),
+    publishTx: text(),
+    // ---- paying
+    /** The payer holding the 10-minute lease ("account:<id>" or "wallet:<address>") and until when. */
+    leaseHolder: text(),
+    leaseUntil: at(),
+    /** A wallet's prepared payment: its address, deadline and signature (relayed by the worker). */
+    walletFrom: text(),
+    walletValidBefore: bigint({ mode: "bigint" }),
+    walletAuthSig: text(),
+    walletDeviceId: uuid(),
+    payer: text(),
+    payerAccountId: uuid(),
+    paidAt: at(),
+    paidTx: text(),
+    cancelledAt: at(),
+    cancelTx: text(),
+    refundTx: text(),
+    refundedAt: at(),
+    openedAt: at(),
+    createdAt: created(),
+    updatedAt: at().notNull().defaultNow(),
+  },
+  (t) => [
+    index("invoice_account").on(t.accountId, t.createdAt),
+    // a draft being signed holds its number too, so only signed ones must be unique
+    uniqueIndex("invoice_account_number")
+      .on(t.accountId, t.number)
+      .where(sql`${t.status} <> 'draft'`),
+    index("invoice_open").on(t.status).where(sql`${t.status} = 'open'`),
+  ],
+)
+
+/** The sender's timeline: made, sent, opened, each reminder, paid, cancelled, replaced, given back. */
+export const invoiceEvent = app.table(
+  "invoice_event",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    invoiceId: text()
+      .notNull()
+      .references(() => invoice.id),
+    kind: text()
+      .$type<
+        | "signed"
+        | "emailed"
+        | "opened"
+        | "reminder"
+        | "paid"
+        | "cancelled"
+        | "replaced"
+        | "refunded"
+        | "reminders-off"
+      >()
+      .notNull(),
+    values: jsonb().$type<Record<string, string>>().notNull().default({}),
+    dedupe: text().notNull().unique(),
+    at: at().notNull().defaultNow(),
+  },
+  (t) => [index("invoice_event_invoice").on(t.invoiceId, t.at)],
+)
+
+/** Reminders planned at signing (D-S06b-9); the worker sends each due one after checking the chain. */
+export const invoiceReminder = app.table(
+  "invoice_reminder",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    invoiceId: text()
+      .notNull()
+      .references(() => invoice.id),
+    dueAt: at().notNull(),
+    /** `scheduled` from the plan; `manual` is Remind now. */
+    kind: text().$type<"scheduled" | "manual">().notNull().default("scheduled"),
+    status: text().$type<"planned" | "sent" | "skipped">().notNull().default("planned"),
+    reason: text(),
+    sentAt: at(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("invoice_reminder_due").on(t.dueAt).where(sql`${t.status} = 'planned'`),
+    index("invoice_reminder_invoice").on(t.invoiceId),
+  ],
+)
+
+/** Stop this shop on this card (A26, D-S06b-11): the gateway declines it before any hold. */
+export const cardShopBlock = app.table(
+  "card_shop_block",
+  {
+    cardId: text()
+      .notNull()
+      .references(() => card.id),
+    /** The shop's descriptor, trimmed and lowercased. */
+    shopKey: text().notNull(),
+    shop: text().notNull(),
+    createdAt: created(),
+  },
+  (t) => [primaryKey({ columns: [t.cardId, t.shopKey] })],
+)

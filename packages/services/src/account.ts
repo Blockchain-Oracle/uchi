@@ -24,6 +24,7 @@ import {
   challengeFromHash,
   encodePasskeySignature,
   fromBrowserAssertion,
+  invoicesAbi,
   type RpcUserOp,
   verifyPasskeySignature,
 } from "@uchi/chain"
@@ -45,6 +46,7 @@ import {
   deviceJoin,
   email,
   emailAddress,
+  invoice,
   notice,
   oauthGrant,
   oauthRequest,
@@ -80,6 +82,7 @@ import { newId, random32, randomToken, sha256Hex } from "./crypto.ts"
 import { confirmedFor } from "./email-queue.ts"
 import { emailOf, sendAccountDeletedEmail } from "./emails.ts"
 import { env } from "./env.ts"
+import { eraseInvoices } from "./invoices.ts"
 import { addNotice } from "./notices.ts"
 import { notify, topics } from "./notify.ts"
 import { buildOperation } from "./pay.ts"
@@ -856,6 +859,12 @@ export async function prepareDeleteAccount(db: Db, viewer: Viewer): Promise<Acco
   const blocked = await deleteBlocker(db, viewer)
   if (blocked) return blocked
   const ids = await liveAllowanceIds(db, viewer.accountId)
+  // every invoice this account signed and nobody paid stops being payable, in the same operation (S06b C21)
+  const [signed] = await db
+    .select({ id: invoice.id })
+    .from(invoice)
+    .where(and(eq(invoice.accountId, viewer.accountId), ne(invoice.status, "draft")))
+    .limit(1)
   await db.update(account).set({ deletingAt: new Date() }).where(eq(account.id, viewer.accountId))
   const prepared = await prepareOp(db, viewer, "account-delete", viewer.accountId, [
     ...ids.map((id) => ({
@@ -870,6 +879,9 @@ export async function prepareDeleteAccount(db: Db, viewer: Viewer): Promise<Acco
       functionName: "approve",
       args: [addresses.allowances, 0n],
     },
+    ...(signed
+      ? [{ to: addresses.invoices, abi: invoicesAbi, functionName: "bumpEpoch", args: [] }]
+      : []),
   ])
   if (prepared.kind !== "ready")
     await db.update(account).set({ deletingAt: null }).where(eq(account.id, viewer.accountId))
@@ -951,6 +963,8 @@ export async function eraseAccount(db: Db, accountId: string): Promise<void> {
     await tx.delete(autoRun).where(eq(autoRun.accountId, accountId))
     await tx.delete(autoTopup).where(eq(autoTopup.accountId, accountId))
     await tx.delete(userOp).where(eq(userOp.accountId, accountId))
+    // invoices: drafts go, signed ones stay as tombstones with nothing private (S06b, Codex's second pass #2)
+    await eraseInvoices(tx, accountId)
     await tx.delete(agentAllowance).where(eq(agentAllowance.accountId, accountId))
     await tx.delete(oauthToken).where(inArray(oauthToken.grantId, grants))
     await tx.delete(oauthRequest).where(eq(oauthRequest.accountId, accountId))

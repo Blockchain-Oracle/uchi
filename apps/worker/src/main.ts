@@ -33,6 +33,7 @@ import {
   relay,
   sendDueEmails,
   sendDuePushes,
+  sendDueReminders,
   sendStarter,
   setLaneOwner,
   staleCards,
@@ -314,6 +315,12 @@ await boss.work(QUEUES.auto, async () => {
   const started = await autoTick(db)
   if (started) log("auto", { started })
   await queueSoonNotices(db)
+  // invoice reminders that are due (S06b D-S06b-9): each re-checked on Aevum before it is queued
+  const reminded = await sendDueReminders(db).catch((e) => {
+    fail("invoice reminders", e)
+    return 0
+  })
+  if (reminded) log("invoice reminders", { reminded })
 })
 await boss.work(QUEUES.push, { pollingIntervalSeconds: 1 }, async () => {
   await purchaseNotices(db).catch((e) => console.error("purchase notices", e))

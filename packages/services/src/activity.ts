@@ -12,18 +12,20 @@ import type {
   ActivityPage,
   ActivityTab,
   ActivityWho,
+  InvoiceRef,
   MoneyInView,
 } from "@uchi/api"
 import { ACTIVITY_TABS } from "@uchi/api"
 import { addresses } from "@uchi/chain"
 import { currencyOf } from "@uchi/config"
-import { formatUsd } from "@uchi/core"
+import { formatUsd, invoiceNumber, parseSnapshot } from "@uchi/core"
 import {
   account,
   agentAllowance,
   agentRefusal,
   card,
   type Db,
+  invoice,
   oauthGrant,
   payLink,
   payment,
@@ -35,7 +37,7 @@ import {
   userOp,
 } from "@uchi/db"
 import { messages, t, tMaybe } from "@uchi/i18n"
-import { and, desc, eq, inArray, notInArray, type SQL, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, notInArray, or, type SQL, sql } from "drizzle-orm"
 import { refusalCondition } from "./agents.ts"
 import type { Viewer } from "./auth.ts"
 import { heldBy, holdsOf, purchaseView } from "./cards.ts"
@@ -175,7 +177,8 @@ function sendWhere(v: Viewer, f: ActivityFilter, since: Date | null, tab: Activi
   const at = sql`date_trunc('milliseconds', ${userOp.createdAt})`
   const parts: SQL[] = [
     eq(userOp.accountId, v.accountId),
-    eq(userOp.purpose, "send"),
+    // an invoice paid with Face ID is dollars out to its sender, like a send (S06b)
+    inArray(userOp.purpose, ["send", "invoice-pay"]),
     inArray(userOp.status, ["sending", "included", "failed"]),
     ...(since ? [sql`${userOp.createdAt} >= ${since}`] : []),
     ...dates(at, f),
@@ -426,6 +429,7 @@ async function itemsOf(db: Db, v: Viewer, keys: Keyed[]): Promise<ActivityItem[]
         )
     : []
   const holds = await holdsOf(db, [...new Set(buys.map((b) => b.c.id))])
+  const { invoiceSends, invoiceIns } = await invoiceRefs(db, v, sends, ins)
   const out: ActivityItem[] = []
   for (const k of keys) {
     if (k.s === "payment") {
@@ -460,7 +464,15 @@ async function itemsOf(db: Db, v: Viewer, keys: Keyed[]): Promise<ActivityItem[]
       })
     } else if (k.s === "send") {
       const r = sends.find((x) => x.hash === k.id)
-      if (r) out.push({ source: "send", key: k.key, at: k.at, send: sendView(r) })
+      if (r) {
+        const ref = invoiceSends.get(r.hash)
+        out.push({
+          source: "send",
+          key: k.key,
+          at: k.at,
+          send: { ...sendView(r), ...(ref ? { invoice: ref } : {}) },
+        })
+      }
     } else if (k.s === "in") {
       const r = ins.find((x) => x.id === k.id)
       if (r) {
@@ -470,6 +482,9 @@ async function itemsOf(db: Db, v: Viewer, keys: Keyed[]): Promise<ActivityItem[]
           usd: r.value.toString(),
           tx: r.tx,
           createdAt: new Date(Number(r.timestamp) * 1000).toISOString(),
+          ...(invoiceIns.get(r.tx.toLowerCase())
+            ? { invoice: invoiceIns.get(r.tx.toLowerCase()) }
+            : {}),
         }
         out.push({ source: "in", key: k.key, at: k.at, in: view })
       }
@@ -490,6 +505,83 @@ async function itemsOf(db: Db, v: Viewer, keys: Keyed[]): Promise<ActivityItem[]
     }
   }
   return out
+}
+
+/** Which sends paid or gave back an invoice, and which dollars in an invoice brought (S06b). */
+async function invoiceRefs(
+  db: Db,
+  v: Viewer,
+  sends: (typeof userOp.$inferSelect)[],
+  ins: { from: string; tx: string }[],
+) {
+  const invoiceSends = new Map<string, InvoiceRef>()
+  const invoiceIns = new Map<string, InvoiceRef>()
+  const subjects = sends
+    .map((s) => ({
+      hash: s.hash,
+      id:
+        s.purpose === "invoice-pay"
+          ? s.subject
+          : s.subject?.startsWith("invoice:")
+            ? s.subject.slice(8)
+            : null,
+      paid: s.purpose === "invoice-pay",
+    }))
+    .filter((x): x is { hash: string; id: string; paid: boolean } => Boolean(x.id))
+  const fromInvoices = ins.filter((i) => i.from.toLowerCase() === addresses.invoices.toLowerCase())
+  if (!subjects.length && !fromInvoices.length) return { invoiceSends, invoiceIns }
+  const rows = await db
+    .select({
+      id: invoice.id,
+      number: invoice.number,
+      snapshot: invoice.snapshot,
+      paidTx: invoice.paidTx,
+      accountId: invoice.accountId,
+    })
+    .from(invoice)
+    .where(
+      or(
+        subjects.length
+          ? inArray(
+              invoice.id,
+              subjects.map((x) => x.id),
+            )
+          : sql`false`,
+        fromInvoices.length
+          ? and(
+              eq(invoice.accountId, v.accountId),
+              inArray(
+                invoice.paidTx,
+                fromInvoices.map((i) => i.tx),
+              ),
+            )
+          : sql`false`,
+      ),
+    )
+  const nameOf = (snapshot: string | null, side: "from" | "to") => {
+    const s = snapshot ? parseSnapshot(snapshot) : null
+    return s ? (side === "from" ? s.from.business || s.from.name : s.to.name) : ""
+  }
+  for (const x of subjects) {
+    const r = rows.find((y) => y.id === x.id)
+    if (r?.number)
+      invoiceSends.set(x.hash, {
+        id: r.id,
+        number: invoiceNumber(r.number),
+        // paying: the sender's name; giving back: the client's
+        name: nameOf(r.snapshot, x.paid ? "from" : "to"),
+        kind: x.paid ? "paid" : "given-back",
+      })
+  }
+  for (const r of rows)
+    if (r.paidTx && r.number && r.accountId === v.accountId)
+      invoiceIns.set(r.paidTx.toLowerCase(), {
+        id: r.id,
+        number: invoiceNumber(r.number),
+        name: nameOf(r.snapshot, "to"),
+        kind: "paid",
+      })
+  return { invoiceSends, invoiceIns }
 }
 
 /** One page of Activity with the tab counts (the counts use the same predicates as the rows). */

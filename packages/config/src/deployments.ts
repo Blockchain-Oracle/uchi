@@ -3,6 +3,11 @@
  * Explorer: https://explorer-test.qday.info/address/<address>
  */
 export const UCHI_CONTRACTS = {
+  invoices: {
+    address: "0x7E148e0aa10F6B6005504DD1FA186d1513a5540E",
+    creationTx: "0xa4932c2e9b5fbf3ade98c95cb3324b91641e0c78df03eed23f153fb825d0d424",
+    block: 5356387,
+  },
   allowances: {
     address: "0xAee57e0277C445338fC9300D205bd1C57F7F8A5e",
     creationTx: "0xaba5d4e52e6cef66441b541b89aee1c5fe9baa130feffaaeadf1a47331184ea4",

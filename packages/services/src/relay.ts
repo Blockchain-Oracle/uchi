@@ -11,13 +11,23 @@ import { agentPayWork } from "./agent-pay.ts"
 import { agentStopWork } from "./agents.ts"
 import { autoRunWork } from "./autotopup.ts"
 import { readOrders } from "./chain.ts"
+import { invoiceAccountWork, invoicePublishWork, invoiceWalletWork } from "./invoices.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { Refused, send } from "./lanes.ts"
 import { fundFromWallet } from "./links.ts"
 import { applyChain, loadPayment } from "./payments.ts"
 
 export type RelayJob = {
-  kind: "fund-wallet" | "reclaim-bill" | "reclaim-card" | "agent-pay" | "agent-stop" | "auto-run"
+  kind:
+    | "fund-wallet"
+    | "reclaim-bill"
+    | "reclaim-card"
+    | "agent-pay"
+    | "agent-stop"
+    | "auto-run"
+    | "invoice-wallet"
+    | "invoice-account"
+    | "invoice-publish"
   id: string
 }
 
@@ -27,6 +37,10 @@ export async function relay(db: Db, job: RelayJob): Promise<void> {
   if (job.kind === "agent-stop") return agentStopWork(db, job.id)
   if (job.kind === "auto-run") return autoRunWork(db, job.id)
   if (job.kind === "reclaim-bill") return reclaimBill(db, job.id)
+  // an invoice paid from a wallet, an issuer's account made, a corrected copy published (S06b)
+  if (job.kind === "invoice-wallet") return invoiceWalletWork(db, job.id)
+  if (job.kind === "invoice-account") return invoiceAccountWork(db, job.id)
+  if (job.kind === "invoice-publish") return invoicePublishWork(db, job.id)
   return reclaimPurchase(db, job.id)
 }
 

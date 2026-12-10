@@ -1,7 +1,14 @@
 import type { StreamEvent } from "@uchi/api"
-import { LinkId } from "@uchi/api"
+import { InvoiceId, LinkId } from "@uchi/api"
 import { SSE_HEARTBEAT_MS } from "@uchi/config"
-import { loadPayment, privatePayment, publicPayment, topics, viewLink } from "@uchi/services"
+import {
+  loadPayment,
+  privatePayment,
+  publicPayment,
+  topics,
+  viewInvoice,
+  viewLink,
+} from "@uchi/services"
 import { problem } from "@/lib/server/api"
 import { db } from "@/lib/server/db"
 import { subscribe } from "@/lib/server/live"
@@ -49,6 +56,16 @@ export async function GET(req: Request): Promise<Response> {
     snapshot = async () => {
       const link = await viewLink(db(), id, who)
       return link ? { type: "link", link } : null
+    }
+  } else if (q.get("invoice")) {
+    const id = q.get("invoice") ?? ""
+    if (!InvoiceId.safeParse(id).success) return problem(404, "invoice")
+    const who = await actor()
+    if (!(await viewInvoice(db(), id, who))) return problem(404, "invoice")
+    topic = topics.invoice(id)
+    snapshot = async () => {
+      const invoice = await viewInvoice(db(), id, who)
+      return invoice ? { type: "invoice", invoice } : null
     }
   } else if (q.get("account") && v) {
     topic = topics.account(v.accountId)

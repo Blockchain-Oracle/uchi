@@ -6,6 +6,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {BillEscrow} from "../src/BillEscrow.sol";
 import {CardHolds} from "../src/CardHolds.sol";
 import {HeldMoney} from "../src/HeldMoney.sol";
+import {Invoices} from "../src/Invoices.sol";
 import {UchiDeploy} from "./UchiDeploy.sol";
 
 /// @dev Deploys Uchi on Aevum testnet. Run through `scripts/deploy.ts`, which writes `deploy/params.json` from
@@ -13,6 +14,7 @@ import {UchiDeploy} from "./UchiDeploy.sol";
 ///   UCHI_DEPLOYER_KEY  deploys, holds the admin role, grants the roles, funds the paymaster and the reserve's gas
 ///   UCHI_RESERVE_KEY   the refund reserve (the settlement key on testnet): approves both escrows for a bounded amount
 ///   UCHI_KEEP_ACCOUNTS "1" redeploys only Allowances, BillEscrow and CardHolds (accounts and the paymaster stay)
+///   UCHI_ONLY_INVOICES "1" deploys only Invoices (ownerless: it needs nothing but the token); every run deploys it
 contract Deploy is Script, UchiDeploy {
     function run() external returns (Deployed memory d) {
         string memory json = vm.readFile("deploy/params.json");
@@ -23,8 +25,16 @@ contract Deploy is Script, UchiDeploy {
         require(p.admin == deployer, "admin must be the deployer key");
         require(p.reserve == vm.addr(reserveKey), "reserve key does not match params");
 
+        if (vm.envOr("UCHI_ONLY_INVOICES", uint256(0)) == 1) {
+            vm.startBroadcast(deployerKey);
+            Invoices only = new Invoices(p.token);
+            vm.stopBroadcast();
+            console.log("Invoices", address(only));
+            return d;
+        }
         bool keepAccounts = vm.envOr("UCHI_KEEP_ACCOUNTS", uint256(0)) == 1;
         vm.startBroadcast(deployerKey);
+        console.log("Invoices", address(new Invoices(p.token)));
         d = keepAccounts ? _deployMoney(p, deployer) : _deployUchi(p, deployer);
         _grant(d, json);
         if (!keepAccounts) d.paymaster.deposit{value: vm.parseJsonUint(json, ".paymasterDepositWei")}();

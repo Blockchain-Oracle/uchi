@@ -15,6 +15,7 @@ import { raiseAlarm } from "./alarms.ts"
 import { decrypt, encrypt, openJson, randomToken, sha256Hex } from "./crypto.ts"
 import { confirmsLastHour, type EmailOwner, paymentEmailKind, queueEmail } from "./email-queue.ts"
 import { env } from "./env.ts"
+import { invoiceMailFacts } from "./invoices.ts"
 import { type Actor, isOwner } from "./links.ts"
 import { noticeWords } from "./notices.ts"
 
@@ -267,6 +268,9 @@ type Mail = {
   secondary?: { label: string; url: string }
   foot: string[]
   stop?: { label: string; url: string }
+  /** An invoice's email goes as "<sender> via Uchi", and replies reach the sender's confirmed address. */
+  fromName?: string
+  replyTo?: string
 }
 
 const TONES: Record<Tone, [string, string]> = {
@@ -410,6 +414,63 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
       },
       foot,
       ...(kind.startsWith("device-") ? {} : { stop }),
+    }
+  }
+
+  if (
+    row.kind === "invoice-sent" ||
+    row.kind === "invoice-reminder" ||
+    row.kind === "invoice-receipt"
+  ) {
+    // only for this address's own invoice, and never once it is paid or cancelled (re-checked on Aevum now)
+    if (a.invoiceId !== row.ref) return null
+    const f = await invoiceMailFacts(db, row.ref, row.kind)
+    if (!f) return null
+    const values = { name: f.from, first: f.first, number: f.number, usd: f.usd, due: f.due }
+    const invoiceFoot = [
+      t("email.invoice.foot", { name: f.from, address: a.address }),
+      t("email.foot.test"),
+    ]
+    const stopThis = { label: t("email.invoice.stop"), url: stop.url }
+    if (row.kind === "invoice-receipt")
+      return {
+        subject: t("email.invoice.receipt.subject", values),
+        chip: { label: t("email.invoice.receipt.chip"), tone: "delivered" },
+        title: t("email.invoice.receipt.title", values),
+        amount: f.usd,
+        lines: [t("email.invoice.receipt.body", { ...values, at: f.paidAt ?? "" })],
+        cta: { label: t("email.invoice.receipt.cta"), url: `${app}/i/${row.ref}` },
+        ...(f.tx ? { secondary: { label: t("email.invoice.aevum"), url: f.tx } } : {}),
+        foot: [t("email.invoice.receipt.foot", { address: a.address }), t("email.foot.test")],
+        fromName: f.from,
+        ...(f.replyTo ? { replyTo: f.replyTo } : {}),
+      }
+    const reminder = row.kind === "invoice-reminder"
+    const chip = reminder
+      ? f.overdueDays > 0
+        ? { label: t("email.invoice.chip.overdue", values), tone: "warning" as const }
+        : f.dueToday
+          ? { label: t("email.invoice.chip.today"), tone: "warning" as const }
+          : { label: t("email.invoice.chip.due", { due: f.due }), tone: "wash" as const }
+      : undefined
+    return {
+      subject: t(
+        reminder ? "email.invoice.reminder.subject" : "email.invoice.sent.subject",
+        values,
+      ),
+      ...(chip ? { chip } : {}),
+      title: t(reminder ? "email.invoice.reminder.title" : "email.invoice.sent.title", values),
+      amount: f.usd,
+      lines: [
+        t(f.receipt ? "email.invoice.dueReceipt" : "email.invoice.dueOn", values),
+        ...(f.note ? [f.note] : []),
+        t("email.invoice.checked", values),
+      ],
+      cta: { label: t("email.invoice.cta"), url: `${app}/i/${row.ref}` },
+      foot: invoiceFoot,
+      stop: stopThis,
+      fromName: f.from,
+      ...(f.replyTo ? { replyTo: f.replyTo } : {}),
     }
   }
 
@@ -594,6 +655,14 @@ export async function previewEmail(db: Db, emailId: string) {
   return m ? { subject: m.subject, html: html(m, env.siteOrigin()), text: text(m) } : null
 }
 
+/** A person's name in a From header: no quotes, angle brackets, commas or line breaks, at most 60 characters. */
+const headerName = (name: string) =>
+  name
+    .replace(/[\r\n"<>,;:\\@]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60)
+
 // ── sending ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const backoff = (attempts: number) => Math.min(attempts * attempts * 30_000, 30 * MINUTE)
@@ -620,7 +689,9 @@ export async function sendDueEmails(db: Db, now = Date.now()): Promise<number> {
   let sent = 0
   for (const row of claimed) {
     const [a] = await db.select().from(emailAddress).where(eq(emailAddress.id, row.addressId))
-    if (!a || a.removedAt || (row.kind !== "confirm" && !a.confirmedAt)) {
+    // an invoice's own address needs no confirmation: the sender typed it, for that invoice's emails only (D-S06b-8)
+    const invoiceMail = row.kind.startsWith("invoice-") && a?.invoiceId === row.ref
+    if (!a || a.removedAt || (row.kind !== "confirm" && !invoiceMail && !a.confirmedAt)) {
       await db.update(email).set({ status: "skipped" }).where(eq(email.id, row.id))
       continue
     }
@@ -638,9 +709,9 @@ export async function sendDueEmails(db: Db, now = Date.now()): Promise<number> {
           "idempotency-key": row.id,
         },
         body: JSON.stringify({
-          from: `${t("email.from")} <hello@${APEX_DOMAIN}>`,
+          from: `${m.fromName ? t("email.invoice.from", { name: headerName(m.fromName) }) : t("email.from")} <hello@${APEX_DOMAIN}>`,
           to: [a.address],
-          reply_to: SUPPORT_EMAIL,
+          reply_to: m.replyTo ?? SUPPORT_EMAIL,
           subject: m.subject,
           html: html(m, env.siteOrigin()),
           text: text(m),

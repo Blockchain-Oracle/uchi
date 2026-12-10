@@ -13,5 +13,5 @@ export async function POST(req: Request): Promise<Response> {
   if (amount <= 0n) return problem(400, "invalid")
   const v = await viewer()
   if (!v) return json({ kind: "condition", id: "session-expired", values: {} })
-  return json(await prepareSend(db(), v, { to: b.to, amount }))
+  return json(await prepareSend(db(), v, { to: b.to, amount, invoiceId: b.invoiceId }))
 }

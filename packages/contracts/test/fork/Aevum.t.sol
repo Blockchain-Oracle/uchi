@@ -12,6 +12,7 @@ import {BillEscrow} from "../../src/BillEscrow.sol";
 import {BillPaymaster} from "../../src/BillPaymaster.sol";
 import {CardHolds} from "../../src/CardHolds.sol";
 import {HeldMoney} from "../../src/HeldMoney.sol";
+import {Invoices} from "../../src/Invoices.sol";
 import {BillAccount} from "../../src/account/BillAccount.sol";
 import {BillAccountFactory} from "../../src/account/BillAccountFactory.sol";
 import {Order} from "../../src/interfaces/IBillEscrow.sol";
@@ -321,6 +322,99 @@ contract AevumForkTest is Test, UchiDeploy {
     }
 
     /// @dev The deployed bytecode of every contract uses no opcode Aevum lacks (checked again on the real deploy).
+    // ------------------------------------------------------------------ invoices (S06b)
+
+    string internal constant INVOICE_TYPE =
+        "Invoice(address issuer,uint128 amount,bytes32 contentHash,uint48 issuedAt,uint48 dueAt,bytes32 replaces,uint64 epoch,bytes32 salt)";
+
+    function _invoiceFor(Invoices inv_, address issuer, uint128 amount)
+        internal
+        returns (Invoices.Invoice memory inv, bytes memory sig)
+    {
+        inv = Invoices.Invoice({
+            issuer: issuer,
+            amount: amount,
+            contentHash: keccak256("{\"v\":1}"),
+            issuedAt: uint48(vm.getBlockTimestamp()),
+            dueAt: uint48(vm.getBlockTimestamp() + 14 days),
+            replaces: bytes32(0),
+            epoch: inv_.epochOf(issuer),
+            salt: bytes32(++salt)
+        });
+        bytes32 structHash = keccak256(
+            abi.encode(
+                inv_.INVOICE_TYPEHASH(),
+                inv.issuer,
+                inv.amount,
+                inv.contentHash,
+                inv.issuedAt,
+                inv.dueAt,
+                inv.replaces,
+                inv.epoch,
+                inv.salt
+            )
+        );
+        sig = Passkeys.signTypedData(passkeyPk, issuer, inv_.DOMAIN_SEPARATOR(), structHash, INVOICE_TYPE);
+    }
+
+    /// @dev A wallet pays a passkey account's invoice with real tUSD8's ReceiveWithAuthorization, once.
+    function test_invoice_paidFromWallet_onRealTusd8_once() public {
+        Invoices invoices = new Invoices(TUSD8);
+        BillAccount bisi = factory.createAccount(qx, qy, 10);
+        (Invoices.Invoice memory inv, bytes memory sig) = _invoiceFor(invoices, address(bisi), uint128(5 * USD / 100));
+        (address jonas, uint256 jonasPk) = makeAddrAndKey("jonas");
+        _deal(jonas, USD);
+        bytes32 id = invoices.idOf(inv);
+        uint256 before = vm.getBlockTimestamp() + 10 minutes;
+        bytes32 digest = keccak256(
+            abi.encodePacked(
+                "\x19\x01",
+                TUSD8.DOMAIN_SEPARATOR(),
+                keccak256(
+                    abi.encode(
+                        keccak256(
+                            "ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"
+                        ),
+                        jonas,
+                        address(invoices),
+                        uint256(inv.amount),
+                        uint256(0),
+                        before,
+                        id
+                    )
+                )
+            )
+        );
+        bytes memory auth = _sign(jonasPk, digest);
+        invoices.payWithAuthorization(inv, sig, jonas, before, auth);
+        assertEq(TUSD8.balanceOf(address(bisi)), 5 * USD / 100);
+        assertEq(TUSD8.balanceOf(address(invoices)), 0);
+        vm.expectRevert();
+        invoices.payWithAuthorization(inv, sig, jonas, before, auth);
+    }
+
+    /// @dev A passkey account pays a passkey account's invoice in one sponsored operation (approve + pay): two P-256
+    /// checks (the payer's operation and the issuer's invoice) inside the paymaster's cost cap.
+    function test_invoice_paidWithFaceId_sponsored_withinTheCap() public {
+        Invoices invoices = new Invoices(TUSD8);
+        BillAccount bisi = factory.createAccount(qx, qy, 11);
+        (Invoices.Invoice memory inv, bytes memory sig) = _invoiceFor(invoices, address(bisi), uint128(3 * USD / 100));
+        address sender = factory.getAddress(qx, qy, 12);
+        _deal(sender, USD);
+        Execution[] memory calls = new Execution[](2);
+        calls[0] = Execution(address(TUSD8), 0, abi.encodeCall(IERC20.approve, (address(invoices), inv.amount)));
+        calls[1] = Execution(address(invoices), 0, abi.encodeCall(invoices.pay, (inv, sig)));
+        bytes memory callData = abi.encodeCall(IERC7821.execute, (BATCH, ERC7579Utils.encodeBatch(calls)));
+        bytes memory initCode = abi.encodePacked(address(factory), abi.encodeCall(factory.createAccount, (qx, qy, 12)));
+        uint256 depositBefore = EP.balanceOf(address(paymaster));
+        _handle(_op(sender, EP.getNonce(sender, 0), initCode, callData));
+        uint256 cost = depositBefore - EP.balanceOf(address(paymaster));
+        emit log_named_uint("sponsored cost (wei, at 2 gwei)", cost);
+        assertEq(TUSD8.balanceOf(address(bisi)), 3 * USD / 100);
+        assertEq(invoices.paidBy(invoices.idOf(inv)), sender);
+        assertLt(cost, paymaster.MAX_COST_PER_OP());
+    }
+
     function test_deployedCode_isShanghai() public view {
         address[6] memory all = [
             address(allowances),

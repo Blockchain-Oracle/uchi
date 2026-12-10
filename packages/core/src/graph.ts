@@ -108,6 +108,18 @@ export const CONDITIONS = {
   "device-join-expired": { fix: null },
   "device-gone": { fix: null },
   "purchase-held": { fix: place("/purchases/{id}") },
+  // invoices (acceptance/S06b.md)
+  "invoice-signed-out": { fix: action("sign-in") },
+  "invoice-no-lines": { fix: field("lines") },
+  "invoice-amount-range": { fix: field("lines") },
+  "invoice-signature-invalid": { fix: null },
+  "invoice-own": { fix: action("share") },
+  "invoice-cancelled": { fix: null },
+  "invoice-paid": { fix: action("receipt") },
+  "invoice-being-paid": { fix: null },
+  "invoice-wallet-short": { fix: dialog("add-money#faucet") },
+  "invoice-reminder-today": { fix: null },
+  "invoice-no-email": { fix: field("client.email") },
 } as const satisfies Record<string, { fix: Fix | null; alt?: Fix; note?: boolean }>
 
 export type ConditionId = keyof typeof CONDITIONS

@@ -9,6 +9,7 @@ const CONTRACTS = [
   "BillPaymaster",
   "Allowances",
   "CardHolds",
+  "Invoices",
 ] as const
 
 const out = new URL("../../contracts/out/", import.meta.url)

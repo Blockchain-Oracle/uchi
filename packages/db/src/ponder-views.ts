@@ -118,3 +118,21 @@ export const ponderCheckpoint = ponderViews
     latestCheckpoint: text("latest_checkpoint").notNull(),
   })
   .existing()
+
+/** Every Invoices event (S06b D-S06b-7): paid, cancelled, published, epoch. */
+export const invoiceChainEvent = ponderViews
+  .view("invoice_chain_event", {
+    id: text("id").notNull(),
+    invoiceId: hex("invoice_id"),
+    issuer: hex("issuer").notNull(),
+    kind: text("kind").notNull(),
+    payer: hex("payer"),
+    amount: big("amount"),
+    replacedBy: hex("replaced_by"),
+    epoch: big("epoch"),
+    block: big("block").notNull(),
+    logIndex: integer("log_index").notNull(),
+    tx: hex("tx").notNull(),
+    timestamp: big("timestamp").notNull(),
+  })
+  .existing()

@@ -36,6 +36,7 @@ import {
   paymasterDeposit,
 } from "./chain.ts"
 import { env } from "./env.ts"
+import { refundTarget, settleInvoiceRefund } from "./invoices.ts"
 import { notify, topics } from "./notify.ts"
 import { buildOperation, dropStaleOperations } from "./pay.ts"
 import { starterState } from "./starter.ts"
@@ -61,9 +62,15 @@ const STUCK = new Set(
 export async function prepareSend(
   db: Db,
   viewer: Viewer,
-  ask: { to: string; amount: bigint },
+  ask: { to: string; amount: bigint; invoiceId?: string | undefined },
 ): Promise<SendPreparedAnswer> {
   await dropStaleOperations(db, viewer.accountId)
+  // Give it back (S06b C12): the paid invoice fixes where it goes and how much, and names the send
+  if (ask.invoiceId) {
+    const back = await refundTarget(db, viewer, ask.invoiceId)
+    if (!back) return condition("another-tab")
+    ask = { to: back.to, amount: back.amount, invoiceId: ask.invoiceId }
+  }
   const keys = await passkeysOf(db, viewer.accountId)
   const key = keys[0]
   if (!key) return condition("session-expired")
@@ -141,6 +148,7 @@ export async function prepareSend(
       purpose: "send",
       sendTo: to,
       amount: ask.amount,
+      ...(ask.invoiceId ? { subject: `invoice:${ask.invoiceId}` } : {}),
       op,
     })
   } catch (e) {
@@ -252,8 +260,19 @@ export async function settleSend(
       endedAt: new Date(),
     })
     .where(and(eq(userOp.hash, hash), eq(userOp.purpose, "send"), eq(userOp.status, "sending")))
-    .returning({ accountId: userOp.accountId })
-  if (row) await notify(db, topics.account(row.accountId)).catch(() => undefined)
+    .returning({
+      accountId: userOp.accountId,
+      subject: userOp.subject,
+      sendTo: userOp.sendTo,
+      amount: userOp.amount,
+    })
+  if (!row) return
+  // a send that gives a paid invoice back marks it Refunded, only when it went to its payer for its amount
+  if (outcome.success && row.subject)
+    await settleInvoiceRefund(db, { ...row, tx: outcome.txHash }).catch((e) =>
+      console.error("invoice refund", e),
+    )
+  await notify(db, topics.account(row.accountId)).catch(() => undefined)
 }
 
 /** One send of the viewer's, as the sheet follows it. */

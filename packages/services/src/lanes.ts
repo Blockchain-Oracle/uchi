@@ -10,6 +10,7 @@ import {
   billEscrowAbi,
   billPaymasterAbi,
   cardHoldsAbi,
+  invoicesAbi,
 } from "@uchi/chain"
 import {
   AEVUM_CHAIN_ID,
@@ -123,7 +124,14 @@ export class Refused extends Error {
   }
 }
 
-const ERRORS: Abi = [billEscrowAbi, billAccountAbi, billPaymasterAbi, allowancesAbi, cardHoldsAbi]
+const ERRORS: Abi = [
+  billEscrowAbi,
+  billAccountAbi,
+  billPaymasterAbi,
+  allowancesAbi,
+  cardHoldsAbi,
+  invoicesAbi,
+]
   .flat()
   .filter((x) => (x as { type: string }).type === "error") as Abi
 

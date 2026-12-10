@@ -35,6 +35,8 @@ import { keyOf } from "./lib/keys.ts"
 const broadcast = process.argv.includes("--broadcast")
 // only the three money contracts: people's accounts (the factory) and the paymaster stay where they are
 const keepAccounts = process.argv.includes("--keep-accounts")
+// only Invoices (S06b): every other contract stays where it is
+const onlyInvoices = process.argv.includes("--only-invoices")
 const root = new URL("..", import.meta.url).pathname
 
 const limits = (l: HeldMoneyLimits) => ({
@@ -108,6 +110,7 @@ const run = spawnSync("forge", args, {
     UCHI_DEPLOYER_KEY: keyOf("deployer"),
     UCHI_RESERVE_KEY: keyOf(REFUND_RESERVE_KEY),
     UCHI_KEEP_ACCOUNTS: keepAccounts ? "1" : "0",
+    UCHI_ONLY_INVOICES: onlyInvoices ? "1" : "0",
   },
 })
 if (run.status !== 0) process.exit(run.status ?? 1)
@@ -138,6 +141,7 @@ const names: Record<string, string> = {
   CardHolds: "cardHolds",
   BillAccountFactory: "accountFactory",
   BillPaymaster: "paymaster",
+  Invoices: "invoices",
 }
 for (const t of latest.transactions) {
   if (t.transactionType !== "CREATE" || !t.contractName || !t.contractAddress) continue
@@ -152,8 +156,20 @@ for (const t of latest.transactions) {
     }
   }
 }
-if (keepAccounts) {
-  for (const k of ["accountFactory", "accountImplementation", "paymaster"] as const) {
+const kept = onlyInvoices
+  ? ([
+      "allowances",
+      "billEscrow",
+      "cardHolds",
+      "accountFactory",
+      "accountImplementation",
+      "paymaster",
+    ] as const)
+  : keepAccounts
+    ? (["accountFactory", "accountImplementation", "paymaster"] as const)
+    : []
+{
+  for (const k of kept) {
     const c = UCHI_CONTRACTS[k]
     deployed[k] = { address: c.address, tx: c.creationTx, block: c.block }
   }

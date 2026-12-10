@@ -90,5 +90,16 @@
   "device-join-expired",
   "device-gone",
   "purchase-held",
-  "auto-terms"
+  "auto-terms",
+  "invoice-signed-out",
+  "invoice-no-lines",
+  "invoice-amount-range",
+  "invoice-signature-invalid",
+  "invoice-own",
+  "invoice-cancelled",
+  "invoice-paid",
+  "invoice-being-paid",
+  "invoice-wallet-short",
+  "invoice-reminder-today",
+  "invoice-no-email"
 ]

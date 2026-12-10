@@ -25,6 +25,13 @@ import { requeueAutoWork, settleAutoOperation } from "./autotopup.ts"
 import { cardRefundable } from "./card-follow.ts"
 import { settleCardOperation } from "./cards.ts"
 import { accountNonce, balanceOf, getUserOpReceipt, publicClient, readOrders } from "./chain.ts"
+import {
+  dropStaleInvoiceLeases,
+  followInvoiceRelays,
+  followInvoiceWallets,
+  reconcileInvoices,
+  settleInvoiceOp,
+} from "./invoices.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { LANES, LaneBusy, laneAddress, Refused, send, stoppedLanes } from "./lanes.ts"
 import { followWalletFunding } from "./links.ts"
@@ -81,7 +88,9 @@ async function followOperations(db: Db) {
       const settle = (o: { success: boolean; txHash: string }) =>
         op.purpose.startsWith("auto-")
           ? settleAutoOperation(db, op.hash, o)
-          : settleAccountOperation(db, op.hash, o)
+          : op.purpose.startsWith("invoice-")
+            ? settleInvoiceOp(db, op.hash, o)
+            : settleAccountOperation(db, op.hash, o)
       const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)
       if (r) await settle({ success: r.success, txHash: r.receipt.transactionHash })
       else if (
@@ -232,6 +241,11 @@ export async function sweep(db: Db, now = Date.now()): Promise<void> {
   await resumeDeletions(db)
   await dropStaleJoins(db)
   await followWalletFunding(db, now)
+  // invoices: the chain's paid and cancelled applied, wallet payments followed, payers' holds that ran out let go
+  await reconcileInvoices(db).catch((e) => console.error("invoice reconcile", e))
+  await followInvoiceWallets(db, now)
+  await followInvoiceRelays(db, now)
+  await dropStaleInvoiceLeases(db, now)
   await readOpenOrders(db, now)
   await wakeDue(db, now)
 }

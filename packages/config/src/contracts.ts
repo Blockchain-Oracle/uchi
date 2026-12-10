@@ -69,6 +69,7 @@ export const EIP712_DOMAINS = {
   allowances: { name: "Uchi Allowances", version: "1" },
   account: { name: "Uchi Account", version: "1" },
   paymaster: { name: "Uchi Paymaster", version: "1" },
+  invoices: { name: "Uchi Invoices", version: "1" },
 } as const
 
 /**

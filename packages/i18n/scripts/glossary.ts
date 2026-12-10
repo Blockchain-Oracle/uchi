@@ -22,7 +22,6 @@ const BANNED: readonly string[] = [
   "returned",
   "recipient",
   "beneficiary",
-  "invoice",
   "payment request",
   "NFC tag",
   "standing order",
@@ -49,8 +48,21 @@ const ALLOWED: Partial<Record<keyof typeof messages, readonly string[]>> = {
   "send.network": ["tUSD8"],
 }
 
+/**
+ * "Invoice" is a word for a bill for your own work (S06b, acceptance/S06b.md D-S06b-14). It stays wrong for a pay
+ * link, a bill, a sticker or a payment: those keys may never say it.
+ */
+const INVOICE_FREE = /^(p|link|links|ask|bill|bills|sticker|t|tap|pay|payment|payments|receipt)\./
+const BANNED_IN_BILLS = ["invoice", "invoices"]
+
 const failures: string[] = []
 for (const [key, text] of Object.entries(messages) as [keyof typeof messages, string][]) {
+  if (INVOICE_FREE.test(key)) {
+    for (const word of BANNED_IN_BILLS) {
+      const pattern = new RegExp(`(^|[^\\p{L}\\p{N}])${word}($|[^\\p{L}\\p{N}])`, "iu")
+      if (pattern.test(text)) failures.push(`${key}: "${word}" in a bill's words: "${text}"`)
+    }
+  }
   for (const word of BANNED) {
     if (ALLOWED[key]?.includes(word)) continue
     const pattern = new RegExp(`(^|[^\\p{L}\\p{N}])${word}($|[^\\p{L}\\p{N}])`, "iu")

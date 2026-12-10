@@ -1,4 +1,4 @@
-// Uchi's indexer: the escrow, the card's holds and allowances, account creations, operations our paymaster sponsored,
+// Uchi's indexer: the escrow, the card's holds and allowances, invoices, account creations, operations our paymaster sponsored,
 // and every tUSD8 transfer, read from Aevum over HTTPS (no WebSocket RPC there) in ranges of at most 1,000 blocks.
 import {
   addresses,
@@ -7,6 +7,7 @@ import {
   billEscrowAbi,
   cardHoldsAbi,
   firstBlock,
+  invoicesAbi,
 } from "@uchi/chain"
 import {
   AEVUM_BLOCK_TIME_MS,
@@ -59,6 +60,12 @@ export default createConfig({
       address: addresses.entryPoint,
       startBlock: firstBlock,
       filter: { event: "UserOperationEvent", args: { paymaster: addresses.paymaster } },
+    },
+    Invoices: {
+      abi: invoicesAbi,
+      chain: "aevum",
+      address: addresses.invoices,
+      startBlock: UCHI_CONTRACTS.invoices.block,
     },
     Tusd8: { abi: erc20Abi, chain: "aevum", address: addresses.tusd8, startBlock: firstBlock },
   },

@@ -113,3 +113,30 @@ export const allowanceEvent = onchainTable(
   }),
   (table) => ({ byAllowance: index().on(table.allowanceId) }),
 )
+
+/**
+ * Every Invoices event (acceptance/S06b.md D-S06b-7): paid (who paid, how much), cancelled (in the issuer's own
+ * namespace, and by which corrected copy), published, and an issuer's epoch bump. The worker reconciles each open
+ * invoice from these rows by state, with the transaction and time the timeline shows.
+ */
+export const invoiceChainEvent = onchainTable(
+  "invoice_chain_event",
+  (t) => ({
+    id: t.text().primaryKey(),
+    invoiceId: t.hex(),
+    issuer: t.hex().notNull(),
+    kind: t.text().notNull(),
+    payer: t.hex(),
+    amount: t.bigint(),
+    replacedBy: t.hex(),
+    epoch: t.bigint(),
+    block: t.bigint().notNull(),
+    logIndex: t.integer().notNull(),
+    tx: t.hex().notNull(),
+    timestamp: t.bigint().notNull(),
+  }),
+  (table) => ({
+    byInvoice: index().on(table.invoiceId),
+    byIssuer: index().on(table.issuer),
+  }),
+)

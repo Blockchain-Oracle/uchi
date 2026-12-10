@@ -316,9 +316,13 @@ export async function purchaseNotices(db: Db, now = Date.now()): Promise<void> {
  */
 export async function moneyInNotices(db: Db, now = Date.now()): Promise<void> {
   const since = BigInt(Math.floor((now - 10 * 60_000) / 1000))
-  const ours = [addresses.billEscrow, addresses.cardHolds, addresses.allowances].map(
-    (a) => a.toLowerCase() as Hex,
-  )
+  // an invoice's dollars are told by its own "paid" notice (S06b D-S06b-7)
+  const ours = [
+    addresses.billEscrow,
+    addresses.cardHolds,
+    addresses.allowances,
+    addresses.invoices,
+  ].map((a) => a.toLowerCase() as Hex)
   const rows = await db
     .select({
       id: tokenTransfer.id,

@@ -40,6 +40,8 @@ export type NoticeKind =
   | "link-expired"
   | "ai-weekly"
   | "card-weekly"
+  | "invoice-paid"
+  | "invoice-opened"
 
 export const NOTICE_TOPIC: Record<NoticeKind, NoticeTopic> = {
   delivered: "delivered",
@@ -70,6 +72,8 @@ export const NOTICE_TOPIC: Record<NoticeKind, NoticeTopic> = {
   "link-expired": "family",
   "ai-weekly": "ai",
   "card-weekly": "card",
+  "invoice-paid": "invoices",
+  "invoice-opened": "invoices",
 }
 
 /**
@@ -90,6 +94,7 @@ const EMAIL: Partial<Record<NoticeKind, "always" | "no-push">> = {
   "link-expired": "always",
   "ai-weekly": "always",
   "card-weekly": "always",
+  "invoice-paid": "always",
 }
 
 export type NoticeInput = {

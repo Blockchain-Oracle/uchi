@@ -5,6 +5,7 @@ import {
   cardHoldEvent,
   escrowEvent,
   escrowOrder,
+  invoiceChainEvent,
   tokenTransfer,
   userOpEvent,
 } from "ponder:schema"
@@ -325,5 +326,80 @@ ponder.on("Allowances:AllowanceClosed", async ({ event, context }) => {
   await context.db
     .insert(allowanceEvent)
     .values(allowanceRow(event, { allowanceId: event.args.allowanceId, kind: "closed" }))
+    .onConflictDoNothing()
+})
+
+// ---- invoices (S06b)
+
+const invoiceRow = (
+  event: Where,
+  r: {
+    kind: string
+    issuer: `0x${string}`
+    invoiceId?: `0x${string}`
+    payer?: `0x${string}`
+    amount?: bigint
+    replacedBy?: `0x${string}`
+    epoch?: bigint
+  },
+) => ({
+  id: `${event.transaction.hash}-${event.log.logIndex}`,
+  invoiceId: r.invoiceId ? lower(r.invoiceId) : null,
+  issuer: lower(r.issuer),
+  kind: r.kind,
+  payer: r.payer ? lower(r.payer) : null,
+  amount: r.amount ?? null,
+  replacedBy: r.replacedBy ? lower(r.replacedBy) : null,
+  epoch: r.epoch ?? null,
+  block: event.block.number,
+  logIndex: event.log.logIndex,
+  tx: event.transaction.hash,
+  timestamp: event.block.timestamp,
+})
+
+ponder.on("Invoices:InvoicePaid", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(invoiceChainEvent)
+    .values(
+      invoiceRow(event, {
+        kind: "paid",
+        invoiceId: a.id,
+        issuer: a.issuer,
+        payer: a.payer,
+        amount: a.amount,
+      }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("Invoices:InvoiceCancelled", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(invoiceChainEvent)
+    .values(
+      invoiceRow(event, {
+        kind: "cancelled",
+        invoiceId: a.id,
+        issuer: a.issuer,
+        replacedBy: a.replacedBy,
+      }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("Invoices:InvoicePublished", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(invoiceChainEvent)
+    .values(invoiceRow(event, { kind: "published", invoiceId: a.id, issuer: a.issuer }))
+    .onConflictDoNothing()
+})
+
+ponder.on("Invoices:EpochBumped", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(invoiceChainEvent)
+    .values(invoiceRow(event, { kind: "epoch", issuer: a.issuer, epoch: a.epoch }))
     .onConflictDoNothing()
 })
