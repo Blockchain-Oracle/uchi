@@ -11,6 +11,7 @@ import { Panel, SectionHead, Skeleton } from "@/components/ui/panel"
 import { TestNetworkChip } from "@/components/ui/qday"
 import {
   faceState,
+  isLive,
   leftLine,
   periodWord,
   purchaseOpen,
@@ -189,22 +190,26 @@ function HolderPage({ d, refresh }: { d: HolderView; refresh: Refresh }) {
           className="mx-auto max-w-[420px]"
         />
         <p className="label mt-5 text-mute">{t("holder.mine", { sharer })}</p>
-        <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1
-              id="card-name"
-              className="font-display text-[26px] leading-tight font-semibold tracking-[-0.035em]"
-            >
-              {c.name}
-            </h1>
-            <p className="mt-1 text-body-md text-mute">{leftLine(c)}</p>
-          </div>
-          {c.spent !== null && !c.onePurchase ? (
-            <p className="amount font-mono text-[12px] text-mute">
-              {t("card.leftOf", { spent: usd(c.spent), cap: usd(c.cap) })}
+        <h1 id="card-name" className="mt-1 text-[17px] font-semibold">
+          {c.name}
+        </h1>
+        {/* what the holder can still spend leads (D-S04-12): the money large, its period and the card's end under it */}
+        {isLive(c) && c.left !== null && c.periodEndsAt !== null && !c.onePurchase ? (
+          <>
+            <p className="amount mt-3 font-display text-money-lg">{usd(c.left)}</p>
+            <p className="mt-2 text-body-md text-mute">
+              {t("holder.leftUntil", { date: shortDate(c.periodEndsAt) })} ·{" "}
+              {t("card.ends", { date: shortDate(c.endsAt) })}
             </p>
-          ) : null}
-        </div>
+          </>
+        ) : (
+          <p className="mt-1 text-body-md text-mute">{leftLine(c)}</p>
+        )}
+        {c.spent !== null && !c.onePurchase ? (
+          <p className="amount mt-4 font-mono text-[12px] text-mute">
+            {t("card.leftOf", { spent: usd(c.spent), cap: usd(c.cap) })}
+          </p>
+        ) : null}
         {c.spent !== null && !c.onePurchase ? <LimitBar spent={c.spent} cap={c.cap} /> : null}
         {c.state === "frozen" ? (
           <p className="mt-4 flex items-start gap-2 rounded-lg bg-wash p-3 text-body-sm">

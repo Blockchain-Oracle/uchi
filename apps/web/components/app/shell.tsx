@@ -320,9 +320,13 @@ function SidebarCard() {
     },
   ]
   const doneCount = steps.filter((s) => s.done).length
-  // Home, sign-in and the card's own page already show the card large: one face per screen
+  // Home, sign-in, the card's own page and a shared card's page already show a card large: one face per screen
   const showsCard =
-    path === "/" || path === "/card" || path.startsWith("/card/") || path === "/sign-in"
+    path === "/" ||
+    path === "/card" ||
+    path.startsWith("/card/") ||
+    path.startsWith("/c/") ||
+    path === "/sign-in"
   if (!member || hidden || doneCount === steps.length)
     return showsCard ? null : <SidebarCardTeaser />
   return (

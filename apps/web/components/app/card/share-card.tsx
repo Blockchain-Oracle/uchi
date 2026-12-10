@@ -126,13 +126,13 @@ function ShareSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={t("card.share.cta")} locked={busy}>
-      <div className="flex flex-col gap-4 px-5 pt-4 pb-6 lg:px-6">
+      <div className="flex flex-col gap-5">
         {made ? (
           <Made c={c} {...made} onDone={onClose} />
         ) : (
-          <form onSubmit={(e) => void make(e)} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-2">
-              <span className="label text-mute">{t("card.share.name")}</span>
+          <form onSubmit={(e) => void make(e)} className="flex flex-col gap-5">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[14px] font-semibold">{t("card.share.name")}</span>
               <input
                 className={field}
                 value={name}
@@ -143,8 +143,8 @@ function ShareSheet({
                 required
               />
             </label>
-            <label className="flex flex-col gap-2">
-              <span className="label text-mute">{t("card.share.you")}</span>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[14px] font-semibold">{t("card.share.you")}</span>
               <input
                 className={field}
                 value={sharer}

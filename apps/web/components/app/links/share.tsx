@@ -23,8 +23,9 @@ export function LinkShare({
   /** The message sent with the link ("Can you pay my Ikeja Electric bill? ₦1,000 · ADEBAYO F."). */
   text: string
   title: string
-  money: string
-  line: string
+  /** The amount and bill under the QR, where nothing above shows them (left out on the link's own page). */
+  money?: string
+  line?: string
   /** The QR's file name when downloaded. */
   file?: string
 }) {
@@ -41,15 +42,17 @@ export function LinkShare({
         <div ref={qrBox} className="rounded-[20px] bg-white p-3 ring-1 ring-rule">
           <QR value={url} size={176} label={t("link.qr.label")} />
         </div>
-        <div>
-          <p className="font-display text-[30px] leading-none font-semibold tracking-[-0.04em] tabular-nums">
-            {money}
-          </p>
-          <p className="mt-1.5 text-[14px] text-mute">{line}</p>
-        </div>
+        {money ? (
+          <div>
+            <p className="font-display text-[30px] leading-none font-semibold tracking-[-0.04em] tabular-nums">
+              {money}
+            </p>
+            {line ? <p className="mt-1.5 text-[14px] text-mute">{line}</p> : null}
+          </div>
+        ) : null}
       </section>
 
-      <div className="flex h-12 items-center gap-2 rounded-2xl border border-input bg-card pr-1.5 pl-4">
+      <div className="flex h-12 items-center gap-2 rounded-md border border-input bg-card pr-1.5 pl-4">
         <Link2 className="size-4 shrink-0 text-mute" aria-hidden />
         <input
           readOnly

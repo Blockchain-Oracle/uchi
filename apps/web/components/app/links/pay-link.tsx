@@ -93,6 +93,7 @@ export function PayLink({ initial }: { initial: LinkView }) {
         ? null
         : naira(link.bill.kobo)
 
+  const open = ["open", "refunded", "being_paid"].includes(link.state)
   return (
     <div className="flex flex-col gap-5 pb-6">
       <h1 className="sr-only">{t("p.title")}</h1>
@@ -104,16 +105,20 @@ export function PayLink({ initial }: { initial: LinkView }) {
         name={link.viewer.owner ? (link.owner?.verifiedName ?? null) : link.bill.nameMasked}
         last4={link.bill.numberLast4}
         plan={link.bill.plan}
+        // the asker reads it as on the sheet that made it; their bar below says the state and the time once
+        label={link.viewer.owner && open ? t("link.theyPay") : undefined}
         money={money ?? <Skeleton className="h-10 w-36" />}
         under={
           preview
             ? t("p.rate", { naira: naira(preview.kobo), rate: preview.rate.text })
             : money && (preview || pay)
               ? naira(link.bill.kobo)
-              : null
+              : link.viewer.owner && open
+                ? t("link.theyPay.note")
+                : null
         }
         chip={
-          ["open", "refunded", "being_paid"].includes(link.state) ? (
+          !link.viewer.owner && open ? (
             <TimeChip live={link.state === "being_paid"}>
               {t("p.left", { left: left(Date.parse(link.expiresAt), Date.now()) })}
             </TimeChip>
@@ -134,10 +139,13 @@ export function PayLink({ initial }: { initial: LinkView }) {
         />
       ) : null}
 
-      <p className="flex gap-2.5 text-[14px] text-mute">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
-        {t("p.promise")}
-      </p>
+      {/* a promise about paying: shown while the link can be paid, not under one that ended or delivered */}
+      {open ? (
+        <p className="flex gap-2.5 text-[14px] text-mute">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
+          {t("p.promise")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TestNetworkChip mark />
         {/* support gets the link's id and nothing else (D-S04-10) */}
@@ -236,22 +244,31 @@ function Banner({ link, stop }: { link: LinkView; stop: Stop | null }) {
 }
 
 /** The two ways to pay: Face ID (the review sheet, through the link) and a wallet. */
+/** The payer's own way to sign (Face ID, Touch ID, a passkey) and its mark, the same on /p and /t. */
+export function usePayMethod() {
+  const method = useMethodName()
+  const methodKind = useMethodKind()
+  const Glyph = methodKind === "iphone" ? ScanFace : methodKind === "mac" ? Fingerprint : KeyRound
+  return { method, Glyph }
+}
+
 export function Payable({
   link,
   preview,
   onPreview,
   onSent,
+  start,
 }: {
   link: LinkView
   preview: Preview | null
   onPreview: (p: Preview) => void
   onSent: () => void
+  /** the way the payer already picked on the page before (a sticker's): its review or the wallet steps open at once */
+  start?: "review" | "wallet"
 }) {
-  const [reviewing, setReviewing] = useState(false)
-  const [wallet, setWallet] = useState(false)
-  const method = useMethodName()
-  const methodKind = useMethodKind()
-  const Glyph = methodKind === "iphone" ? ScanFace : methodKind === "mac" ? Fingerprint : KeyRound
+  const [reviewing, setReviewing] = useState(start === "review")
+  const [wallet, setWallet] = useState(start === "wallet")
+  const { method, Glyph } = usePayMethod()
   const kind = link.bill.kind as BillKind
   const numberKind = t(
     `pay.number.title.${specFor(kind, link.bill.serviceId).numberKind}`,
@@ -403,8 +420,6 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
             naira: money,
             name: link.bill.nameMasked ? ` · ${link.bill.nameMasked}` : "",
           })}
-          money={money}
-          line={`${biller} · •••• ${link.bill.numberLast4}`}
         />
       ) : null}
       {!["cancelled", "replaced", "expired"].includes(link.state) ? (

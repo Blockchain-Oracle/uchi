@@ -257,6 +257,10 @@ export const enApp = {
   "sticker.phone": "Phone for the token text",
   "sticker.phone.help": "{biller} texts the token here",
   "sticker.create": "Make the sticker",
+  "sticker.need.label": "Give the sticker a name",
+  "sticker.need.madeBy": "Add your name for the sticker",
+  "sticker.need.amount": "Check the amount, or leave it empty",
+  "sticker.need.phone": "Add the 11-digit phone for the token text",
   "sticker.made": "Your sticker",
   "sticker.write": "Write sticker",
   "sticker.write.hold": "Hold a blank sticker to the back of your phone",
@@ -306,7 +310,6 @@ export const enApp = {
   "t.checkedNow": "Name checked just now",
   "t.notChecked": "The name couldn't be checked just now",
   "t.amount": "How much?",
-  "t.continue": "Continue",
   "t.plan": "Choose a plan",
   "t.renew": "Renews the current plan",
   "t.revoked": "This sticker was turned off by its owner",
@@ -502,6 +505,7 @@ export const enApp = {
   "payment.token.reset": "Reset code",
   "payment.token.configure": "Configure code",
   "payment.token.units": "Units",
+  "bill.token.units": "{units} units",
   "payment.token.sendTo": "Send to…",
   "payment.token.shareText": "{biller} token for meter {number}: {token}",
   "payment.pins.title": "Your PINs",
@@ -690,7 +694,7 @@ export const enApp = {
   // ── a card for someone at home (D-S04-12)
   "card.share.title": "Someone at home",
   "card.share.body":
-    "Give this card to someone at home. They spend inside its limit from their own phone and never see your balance; you see every purchase.",
+    "They spend inside its limit on their own phone, never see your balance, and you see every purchase.",
   "card.share.cta": "Share this card",
   "card.share.name": "Who is it for?",
   "card.share.namePlaceholder": "Mum",
@@ -705,7 +709,7 @@ export const enApp = {
     "Send it now: this link is shown once. Lost it? Make a new one and the old one stops working.",
   "card.share.sent": "Link made for {name} · not opened yet",
   "card.share.held": "On {name}'s phone since {date}",
-  "card.share.ended": "Shared with {name} until {date}",
+  "card.share.ended": "{name}'s link stopped {date}",
   "card.share.new": "New link",
   "card.share.stop": "Stop sharing",
   "card.share.stopBody": "{name}'s phone can no longer use this card.",
@@ -718,7 +722,9 @@ export const enApp = {
     "Keep it on this phone to buy with it, inside the limit {sharer} set. After that, the link works on no other phone.",
   "holder.keep": "Keep this card on this phone",
   "holder.mine": "From {sharer}",
-  "holder.purchases.empty": "Nothing bought yet. Try the card to see a purchase here.",
+  "holder.purchases.empty":
+    "Nothing bought on this phone yet. Try the card to see a purchase here.",
+  "holder.leftUntil": "left until {date}",
   "holder.frozen": "{sharer} froze this card: purchases are declined until it's unfrozen.",
   "holder.details.note":
     "Shown by the card issuer, never by Uchi. {sharer} is told when you open it.",
@@ -895,7 +901,7 @@ export const enApp = {
   "link.edit": "Edit",
   "link.edit.title": "Edit this link",
   "link.edit.body":
-    "A new link replaces this one. Anyone who opens the old one is sent to the new one.",
+    "A new link replaces this one. Anyone who opens the old one sees a link to the new one.",
   "link.edit.save": "Make the new link",
   "link.cancel": "Cancel link",
   "link.cancel.title": "Cancel this link?",
@@ -973,6 +979,7 @@ export const enApp = {
   "email.foot.test": "Aevum test network · test dollars",
   "email.foot.promise":
     "Held on Aevum until it arrives. Back to whoever paid by itself if it doesn't.",
+  "email.foot.kept": "The money was held on Aevum until it arrived.",
   "email.foot.why.account": "You get this because you confirmed {address} for your Uchi account.",
   "email.foot.why.link":
     "You get this because you confirmed {address} for a bill you asked someone to pay.",

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import type { LinkView, Preview, TapView } from "@uchi/api"
 import type { BillKind } from "@uchi/config"
 import { t } from "@uchi/i18n"
-import { BadgeCheck, Flag, Send, ShieldCheck } from "lucide-react"
+import { BadgeCheck, Flag, Send, ShieldCheck, Wallet } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { specFor } from "@/components/app/pay/spec"
@@ -18,7 +18,7 @@ import { api } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { naira, usd } from "@/lib/app/format"
 import { BillCard } from "./bill-card"
-import { Payable } from "./pay-link"
+import { Payable, usePayMethod } from "./pay-link"
 import { PriceInput, useBillPrice } from "./price"
 
 type Stop = { id: string; values: Record<string, string> }
@@ -35,7 +35,8 @@ export function TapPage({ initial }: { initial: TapView }) {
   const numberKind = t(
     `pay.number.title.${specFor(kind, bill?.serviceId ?? null).numberKind}`,
   ).toLowerCase()
-  const [link, setLink] = useState<LinkView | null>(null)
+  // the sticker's own link, made when the payer picks a way to pay, and that way (its review or the wallet steps)
+  const [paying, setPaying] = useState<{ link: LinkView; start: Way } | null>(null)
 
   return (
     <div className="flex flex-col gap-5 pb-6">
@@ -57,10 +58,14 @@ export function TapPage({ initial }: { initial: TapView }) {
       ) : null}
       <MadeBy tap={tap} />
       {bill && tap.state === "active" ? (
-        link ? (
-          <Paying link={link} onBack={() => setLink(null)} />
+        paying ? (
+          <Paying link={paying.link} start={paying.start} onBack={() => setPaying(null)} />
         ) : (
-          <Amount tap={tap} onLink={setLink} numberKind={numberKind} />
+          <Amount
+            tap={tap}
+            onLink={(link, start) => setPaying({ link, start })}
+            numberKind={numberKind}
+          />
         )
       ) : bill ? (
         <BillCard
@@ -75,10 +80,13 @@ export function TapPage({ initial }: { initial: TapView }) {
       {tap.viewer.owner && tap.savedBillId && tap.state === "active" ? (
         <AskFamily savedBillId={tap.savedBillId} />
       ) : null}
-      <p className="flex gap-2.5 text-[14px] text-mute">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
-        {t("p.promise")}
-      </p>
+      {/* a promise about paying: only on a sticker that can be paid */}
+      {bill && tap.state === "active" ? (
+        <p className="flex gap-2.5 text-[14px] text-mute">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
+          {t("p.promise")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TestNetworkChip mark />
         <Report id={tap.id} />
@@ -112,18 +120,21 @@ function MadeBy({ tap }: { tap: TapView }) {
 }
 
 /** The amount (the sticker's own, a keypad, the decoder's renewal or a plan), then Continue makes the tap's link. */
+type Way = "review" | "wallet"
+
 function Amount({
   tap,
   onLink,
   numberKind,
 }: {
   tap: TapView
-  onLink: (l: LinkView) => void
+  onLink: (l: LinkView, start: Way) => void
   numberKind: string
 }) {
   const bill = tap.bill as NonNullable<TapView["bill"]>
   const kind = bill.kind as BillKind
-  const [busy, setBusy] = useState(false)
+  const { method, Glyph } = usePayMethod()
+  const [busy, setBusy] = useState<Way | null>(null)
   const [stop, setStop] = useState<Stop | null>(null)
   const price = useBillPrice({
     kind,
@@ -133,20 +144,20 @@ function Amount({
   })
   const { kobo, dollars, plan, ready } = price
 
-  const go = async () => {
-    setBusy(true)
+  const go = async (way: Way) => {
+    setBusy(way)
     setStop(null)
     try {
       const r = await api.tapLink(
         tap.id,
         kind === "data" ? { plan: plan ?? "" } : { kobo: kobo?.toString() ?? "" },
       )
-      if (r.kind === "link") onLink(r.link)
+      if (r.kind === "link") onLink(r.link, way)
       else setStop({ id: r.id, values: r.values })
     } catch {
       setStop({ id: "network", values: {} })
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -179,15 +190,35 @@ function Amount({
         <PriceInput price={price} />
       )}
       {stop ? <ConditionLine id={stop.id} values={stop.values} /> : null}
-      <Button size="lg" className="w-full" busy={busy} disabled={!ready} onClick={() => void go()}>
-        {t("t.continue")}
-      </Button>
+      {/* the same two ways as a pay link's page; a tap makes the sticker's link and opens the one picked */}
+      <div className="flex flex-col gap-3">
+        <Button
+          size="lg"
+          className="w-full"
+          busy={busy === "review"}
+          disabled={!ready || busy !== null}
+          onClick={() => void go("review")}
+        >
+          <Glyph className="size-5" aria-hidden />
+          {t("p.payWith", { usd: dollars ? usd(dollars) : "…", method })}
+        </Button>
+        <Button
+          variant="quiet"
+          className="w-full"
+          busy={busy === "wallet"}
+          disabled={!ready || busy !== null}
+          onClick={() => void go("wallet")}
+        >
+          <Wallet className="size-4" aria-hidden />
+          {t("p.payWallet")}
+        </Button>
+      </div>
     </>
   )
 }
 
 /** The tap's own link, paid here: its price held for the payer, Face ID or a wallet, then its page. */
-function Paying({ link, onBack }: { link: LinkView; onBack: () => void }) {
+function Paying({ link, start, onBack }: { link: LinkView; start: Way; onBack: () => void }) {
   const router = useRouter()
   const href = useHref()
   const pv = useQuery({
@@ -221,6 +252,7 @@ function Paying({ link, onBack }: { link: LinkView; onBack: () => void }) {
           preview={preview}
           onPreview={setFresh}
           onSent={() => router.push(href(`/p/${link.id}`))}
+          start={start}
         />
       )}
       <Button variant="plain" className="w-fit" onClick={onBack}>

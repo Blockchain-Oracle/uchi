@@ -1,6 +1,7 @@
 import { t, tMaybe } from "@uchi/i18n"
 import { BadgeCheck, Clock } from "lucide-react"
 import type { ReactNode } from "react"
+import { BillLine } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { cn } from "@/lib/app/cn"
 
@@ -50,11 +51,11 @@ export function BillCard({
               />
             ) : null}
           </p>
-          <p className="truncate text-[14px] text-mute">
-            {name ? `${billerName(serviceId)} · ` : ""}
-            {plan ? `${plan} · ` : ""}
-            <span className="whitespace-nowrap tabular-nums">•••• {last4}</span>
-          </p>
+          <BillLine
+            parts={[name ? billerName(serviceId) : null, plan]}
+            last4={last4}
+            className="text-[14px] text-mute"
+          />
         </div>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3 border-t border-rule bg-paper/60 p-5">

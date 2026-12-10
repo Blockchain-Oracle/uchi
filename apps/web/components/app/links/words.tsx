@@ -1,6 +1,7 @@
 "use client"
 import { LINK_LIMITS } from "@uchi/config"
 import { t } from "@uchi/i18n"
+import { field } from "@/components/ui/field"
 
 /** Who is asking and a note: the words on a pay link, when it is made and when it is edited. */
 export function LinkWords({
@@ -27,7 +28,7 @@ export function LinkWords({
           maxLength={LINK_LIMITS.askedByMax}
           aria-label={t("link.askedBy")}
           autoComplete="given-name"
-          className="h-14 rounded-2xl border border-input bg-card px-4 text-[16px] outline-none focus:border-ink focus:ring-3 focus:ring-ink/15"
+          className={field}
         />
       </label>
       <label className="flex flex-col gap-1.5">
@@ -46,7 +47,7 @@ export function LinkWords({
           maxLength={LINK_LIMITS.noteMax}
           aria-label={t("link.note")}
           placeholder={t("link.note.placeholder")}
-          className="h-14 rounded-2xl border border-input bg-card px-4 text-[16px] outline-none placeholder:text-mute/70 focus:border-ink focus:ring-3 focus:ring-ink/15"
+          className={field}
         />
       </label>
     </>

@@ -319,7 +319,7 @@ function html(m: Mail, siteOrigin: string): string {
 <tr><td style="background:${C.card};border:1px solid ${C.rule};border-radius:24px;padding:30px 28px">
 ${chip}<h1 style="margin:${chip ? "14px" : "0"} 0 0;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-0.5px;color:${C.ink}">${esc(m.title)}</h1>
 ${amount}${lines}${block}
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:26px"><tr><td style="background:${C.ink};border-radius:999px"><a href="${esc(m.cta.url)}" style="display:inline-block;padding:13px 22px;font-size:15px;line-height:20px;font-weight:600;color:${C.onInk};text-decoration:none">${esc(m.cta.label)}</a></td><td>${secondary}</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:26px"><tr><td style="background:${C.ink};border-radius:999px"><a href="${esc(m.cta.url)}" style="display:inline-block;padding:13px 22px;font-size:15px;line-height:20px;font-weight:600;color:${C.onInk};text-decoration:none;white-space:nowrap">${esc(m.cta.label)}</a></td><td>${secondary}</td></tr></table>
 </td></tr>
 <tr><td style="padding:18px 6px 0">${foot}${stop}</td></tr>
 </table></td></tr></table></body></html>`
@@ -454,7 +454,7 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
       block,
       cta,
       secondary,
-      foot: [t("email.foot.promise"), ...foot],
+      foot: [t("email.foot.kept"), ...foot],
       stop,
     }
   }

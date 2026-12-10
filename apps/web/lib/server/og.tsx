@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { BillerId } from "@uchi/config"
 import { ImageResponse } from "next/og"
-import { BILLER_LOGO } from "@/lib/biller-logos"
+import { BILLER_LOGO, plainField } from "@/lib/biller-logos"
 
 /**
  * Share images (DESIGN.md § Family pays): paper, the wordmark with its orange dot, the state as a chip, a white card
@@ -67,6 +67,9 @@ export async function shareImage(s: {
   serviceId: string | null
   foot: string
 }): Promise<ImageResponse> {
+  // as Home's discs: a logo on a plain field sits inside that colour; any other covers the circle, clipped round
+  const logoPath = s.serviceId ? BILLER_LOGO[s.serviceId as BillerId] : undefined
+  const markField = logoPath ? plainField(logoPath) : undefined
   const [display, body, naira, mark] = await Promise.all([
     font("Funnel Display", 600, `uchı${s.amount}`),
     font("Funnel Sans", 500, `${s.chip?.label ?? ""}${s.line}${s.foot}`),
@@ -175,10 +178,21 @@ export async function shareImage(s: {
               flexShrink: 0,
               borderRadius: 999,
               border: `2px solid ${RULE}`,
-              background: "#ffffff",
+              background: markField ?? "#ffffff",
+              overflow: "hidden",
             }}
           >
-            <img src={mark} width={96} height={96} alt="" />
+            {markField ? (
+              <img src={mark} width={100} height={100} alt="" style={{ objectFit: "contain" }} />
+            ) : (
+              <img
+                src={mark}
+                width={136}
+                height={136}
+                alt=""
+                style={{ objectFit: "cover", borderRadius: 999 }}
+              />
+            )}
           </div>
         ) : null}
       </div>

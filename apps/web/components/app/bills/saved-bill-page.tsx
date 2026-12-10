@@ -1,7 +1,7 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LinkView, PrivatePayment, SavedBillView, StickerView } from "@uchi/api"
-import { type BillKind, STICKER_KINDS } from "@uchi/config"
+import { STICKER_KINDS } from "@uchi/config"
 import { t, tMaybe } from "@uchi/i18n"
 import { ArrowLeft, BadgeCheck, Nfc, Pencil, RefreshCw, Send } from "lucide-react"
 import Link from "next/link"
@@ -9,8 +9,8 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { StickerSheet } from "@/components/app/bills/sticker-sheet"
 import { left } from "@/components/app/links/bill-card"
-import { specFor } from "@/components/app/pay/spec"
 import { PaymentRow } from "@/components/app/payment-row"
+import { BillLine } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -50,8 +50,6 @@ export function SavedBillPage({ id }: { id: string }) {
 function Bill({ b }: { b: SavedBillView }) {
   const href = useHref()
   const qc = useQueryClient()
-  const kind = b.kind as BillKind
-  const numberWord = t(`pay.number.title.${specFor(kind, b.serviceId).numberKind}`)
   const pay = new URLSearchParams({
     biller: b.serviceId,
     number: b.number,
@@ -87,10 +85,11 @@ function Bill({ b }: { b: SavedBillView }) {
           <BillerLogo serviceId={b.serviceId} kind={b.kind} size="size-14" />
           <div className="min-w-0 flex-1">
             <Label b={b} onSaved={refresh} />
-            <p className="mt-1 text-[14px] text-mute">
-              {billerName(b.serviceId)} · {numberWord}{" "}
-              <span className="whitespace-nowrap tabular-nums">•••• {b.number.slice(-4)}</span>
-            </p>
+            <BillLine
+              parts={[billerName(b.serviceId)]}
+              last4={b.number.slice(-4)}
+              className="mt-1 text-[14px] text-mute"
+            />
           </div>
         </div>
         <Name
@@ -224,7 +223,7 @@ function Label({ b, onSaved }: { b: SavedBillView; onSaved: () => void }) {
         // biome-ignore lint/a11y/noAutofocus: the person just pressed Rename
         autoFocus
         onFocus={(e) => e.currentTarget.select()}
-        className="h-11 min-w-0 flex-1 rounded-2xl border border-input bg-card px-3 text-[17px] font-semibold outline-none focus:border-ink focus:ring-3 focus:ring-ink/15"
+        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-[17px] font-semibold outline-none focus:border-ink focus:ring-3 focus:ring-ink/15"
       />
       <Button type="submit" size="sm" busy={busy}>
         {t("bill.rename.save")}
@@ -280,21 +279,25 @@ function Name({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-paper px-4 py-3">
-        <p className="flex min-w-0 items-center gap-2">
-          {changed ? null : <BadgeCheck className="size-4 shrink-0 text-delivered" aria-hidden />}
-          <span
-            className={
-              changed ? "truncate font-semibold text-mute line-through" : "truncate font-semibold"
-            }
-          >
-            {b.verifiedName ?? shown}
-          </span>
-          {b.checkedAt && !changed ? (
-            <span className="text-[13px] whitespace-nowrap text-mute">
-              {t("bill.checked", { date: dateTime(b.checkedAt) })}
-            </span>
-          ) : null}
-        </p>
+        <div className="flex min-w-0 items-start gap-2">
+          {changed ? null : (
+            <BadgeCheck className="mt-1 size-4 shrink-0 text-delivered" aria-hidden />
+          )}
+          <div className="min-w-0">
+            <p
+              className={
+                changed ? "truncate font-semibold text-mute line-through" : "truncate font-semibold"
+              }
+            >
+              {b.verifiedName ?? shown}
+            </p>
+            {b.checkedAt && !changed ? (
+              <p className="text-[13px] text-mute">
+                {t("bill.checked", { date: dateTime(b.checkedAt) })}
+              </p>
+            ) : null}
+          </div>
+        </div>
         <Button variant="quiet" size="sm" busy={busy} onClick={() => void check()}>
           {busy ? null : <RefreshCw className="size-3.5" aria-hidden />}
           {t("bill.checkAgain")}
@@ -347,7 +350,8 @@ function Tokens({ tokens }: { tokens: PrivatePayment[] }) {
                 className="text-[13px] text-mute hover:text-ink hover:underline"
               >
                 {naira(p.kobo)}
-                {p.secrets?.units ? ` · ${p.secrets.units}` : ""} · {dateTime(p.createdAt)}
+                {p.secrets?.units ? ` · ${t("bill.token.units", { units: p.secrets.units })}` : ""}{" "}
+                · {dateTime(p.createdAt)}
               </Link>
             </div>
             <CopyButton text={p.secrets?.token ?? ""} />

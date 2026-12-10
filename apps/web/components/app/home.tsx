@@ -23,6 +23,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { LogoDisc } from "@/components/coin"
+import { BillLine } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -577,15 +578,14 @@ function KindLogos({ logos, wide }: { logos: string[]; wide: boolean }) {
         <LogoDisc
           key={src}
           src={src}
-          // under 360 px a fourth disc pushes the arrow out of the tile: a "+n" disc takes its place
-          className={cn("size-8 ring-2 ring-card sm:size-11", i === 3 && "max-xs:hidden")}
+          // a half tile holds the discs and its arrow: three on a phone, two under 360 px (the count says how many)
+          className={cn(
+            "size-8 ring-2 ring-card sm:size-11",
+            i === 3 && "max-sm:hidden",
+            i === 2 && "max-xs:hidden",
+          )}
         />
       ))}
-      {logos.length > 3 ? (
-        <span className="relative grid size-8 place-items-center rounded-full bg-wash font-mono text-[11px] font-semibold text-mute ring-2 ring-card xs:hidden">
-          +{logos.length - 3}
-        </span>
-      ) : null}
     </span>
   )
 }
@@ -685,10 +685,11 @@ export function Saved({
                 <BillerLogo serviceId={b.serviceId} kind={b.kind} tile size="size-11" />
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{b.label}</p>
-                  <p className="truncate text-body-sm text-mute">
-                    {b.verifiedName ?? billerName(b.serviceId)} ·{" "}
-                    <span className="digits">•••• {b.number.slice(-4)}</span>
-                  </p>
+                  <BillLine
+                    parts={[b.verifiedName ?? billerName(b.serviceId)]}
+                    last4={b.number.slice(-4)}
+                    className="text-body-sm text-mute"
+                  />
                 </div>
               </Link>
               <ButtonLink

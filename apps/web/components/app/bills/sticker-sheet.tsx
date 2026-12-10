@@ -81,11 +81,18 @@ function Form({ bill, onMade }: { bill: SavedBillView; onMade: (s: StickerView) 
         .catch(() => undefined)
   }, [needsPhone])
   const kobo = amount.trim() ? parseNaira(amount) : null
-  const ready =
-    label.trim().length > 0 &&
-    madeBy.trim().length > 0 &&
-    (!needsPhone || /^\d{11}$/.test(phone)) &&
-    (!amount.trim() || (kobo !== null && kobo > 0n))
+  // the first thing still missing, in the order of the fields, said under the button while it can't be pressed
+  const missing =
+    label.trim().length === 0
+      ? "label"
+      : madeBy.trim().length === 0
+        ? "madeBy"
+        : amount.trim() && (kobo === null || kobo <= 0n)
+          ? "amount"
+          : needsPhone && !/^\d{11}$/.test(phone)
+            ? "phone"
+            : null
+  const ready = missing === null
 
   const make = async () => {
     setBusy(true)
@@ -179,6 +186,9 @@ function Form({ bill, onMade }: { bill: SavedBillView; onMade: (s: StickerView) 
       >
         {t("sticker.create")}
       </Button>
+      {missing && !busy ? (
+        <p className="-mt-2 text-center text-[14px] text-mute">{t(`sticker.need.${missing}`)}</p>
+      ) : null}
     </div>
   )
 }
