@@ -1,0 +1,408 @@
+"use client"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import type { LinkView, Preview, PrivatePayment } from "@uchi/api"
+import type { BillKind } from "@uchi/config"
+import { t } from "@uchi/i18n"
+import { BadgeCheck, Fingerprint, KeyRound, ScanFace, ShieldCheck, Wallet } from "lucide-react"
+import { useState } from "react"
+import { Review } from "@/components/app/pay/review"
+import { specFor } from "@/components/app/pay/spec"
+import { Delivered } from "@/components/app/payment/secrets"
+import { headline, Timeline } from "@/components/app/payment/timeline"
+import { billerName } from "@/components/ui/biller"
+import { Button, ButtonLink } from "@/components/ui/button"
+import { ConditionLine } from "@/components/ui/condition"
+import { Panel, Skeleton } from "@/components/ui/panel"
+import { TestNetworkChip } from "@/components/ui/qday"
+import { Sheet } from "@/components/ui/sheet"
+import { StatusPill } from "@/components/ui/status-pill"
+import { useHref } from "@/lib/app/base"
+import { api } from "@/lib/app/client"
+import { cn } from "@/lib/app/cn"
+import { naira, usd } from "@/lib/app/format"
+import { linkUrl } from "@/lib/app/link-url"
+import { useLive } from "@/lib/app/live"
+import { useMethodKind, useMethodName } from "@/lib/app/passkey"
+import { BillCard, left, TimeChip } from "./bill-card"
+import { LinkShare } from "./share"
+import { WalletPay } from "./wallet-pay"
+
+type Stop = { id: string; values: Record<string, string> }
+
+/**
+ * A pay link as whoever opens it sees it (product-fidelity/flows/pay-link.md): who asks and why, the bill with its
+ * name checked again and today's price, then Face ID or a wallet; the asker sees their own link to share or cancel;
+ * once paid, the payment itself for the asker and the payer, the public receipt for anyone else.
+ */
+export function PayLink({ initial }: { initial: LinkView }) {
+  const qc = useQueryClient()
+  const id = initial.id
+  const key = ["link", id]
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => api.link(id).then((r) => r.link),
+    initialData: initial,
+  })
+  const link = q.data
+  const pay = link.payment
+  const done =
+    link.state === "cancelled" ||
+    link.state === "replaced" ||
+    link.state === "expired" ||
+    (link.state === "paid" && pay !== null && ["delivered", "reclaimed"].includes(pay.status))
+  useLive(
+    `link=${encodeURIComponent(id)}`,
+    (e) => {
+      if (e.type === "link") qc.setQueryData(key, e.link)
+    },
+    { poll: () => q.refetch().then(() => undefined), done },
+  )
+
+  const payable = (link.state === "open" || link.state === "refunded") && !link.viewer.owner
+  const pv = useQuery({
+    queryKey: ["link-preview", id, link.state],
+    queryFn: () => api.linkPreview(id),
+    enabled: payable,
+    refetchInterval: 45_000,
+    staleTime: 30_000,
+    retry: false,
+  })
+  const [fresh, setFresh] = useState<Preview | null>(null)
+  const preview = fresh ?? (pv.data?.kind === "preview" ? pv.data.preview : null)
+  const stop: Stop | null =
+    pv.data && pv.data.kind === "condition" ? { id: pv.data.id, values: pv.data.values } : null
+
+  const money = preview
+    ? usd(preview.usd)
+    : pay
+      ? usd(pay.usd)
+      : payable && pv.isPending
+        ? null
+        : naira(link.bill.kobo)
+
+  return (
+    <div className="flex flex-col gap-5 pb-6">
+      <h1 className="sr-only">{t("p.title")}</h1>
+      <Banner link={link} stop={stop} />
+      <Asked link={link} />
+      <BillCard
+        serviceId={link.bill.serviceId}
+        kind={link.bill.kind}
+        name={link.viewer.owner ? (link.owner?.verifiedName ?? null) : link.bill.nameMasked}
+        last4={link.bill.numberLast4}
+        plan={link.bill.plan}
+        money={money ?? <Skeleton className="h-10 w-36" />}
+        under={
+          preview
+            ? t("p.rate", { naira: naira(preview.kobo), rate: preview.rate.text })
+            : money && (preview || pay)
+              ? naira(link.bill.kobo)
+              : null
+        }
+        chip={
+          ["open", "refunded", "being_paid"].includes(link.state) ? (
+            <TimeChip live={link.state === "being_paid"}>
+              {t("p.left", { left: left(Date.parse(link.expiresAt), Date.now()) })}
+            </TimeChip>
+          ) : null
+        }
+      />
+
+      {link.viewer.owner ? (
+        <Owner link={link} onChange={(l) => qc.setQueryData(key, l)} />
+      ) : link.state === "paid" || (link.viewer.payer && pay) ? (
+        <Paid link={link} />
+      ) : payable && !stop ? (
+        <Payable
+          link={link}
+          preview={preview}
+          onPreview={(p) => setFresh(p)}
+          onSent={() => void q.refetch()}
+        />
+      ) : null}
+
+      <p className="flex gap-2.5 text-[14px] text-mute">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
+        {t("p.promise")}
+      </p>
+      <TestNetworkChip mark />
+    </div>
+  )
+}
+
+/** Who asks, and their note as a speech bubble. */
+function Asked({ link }: { link: LinkView }) {
+  return (
+    <section className="flex flex-col gap-2.5">
+      <p className="label text-mute">{t("p.askedBy")}</p>
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-ink font-display text-[17px] font-semibold text-on-ink"
+        >
+          {link.askedBy.trim().charAt(0).toUpperCase()}
+        </span>
+        <p className="min-w-0 truncate font-display text-[22px] font-semibold tracking-[-0.03em]">
+          {link.askedBy}
+        </p>
+      </div>
+      {link.note ? (
+        <p className="w-fit max-w-full rounded-[22px] rounded-tl-[12px] bg-card px-4 py-3 text-[15px] text-pretty break-words shadow-[0_1px_3px_rgb(22_22_23/0.08)] ring-1 ring-rule">
+          {link.note}
+        </p>
+      ) : null}
+    </section>
+  )
+}
+
+/** The link's state above the bill, in the status pill's colours, with its one way forward. */
+function Banner({ link, stop }: { link: LinkView; stop: Stop | null }) {
+  const href = useHref()
+  if (link.viewer.owner) return null
+  const asker = link.askedBy
+  let tone: "ink" | "wash" | "refund" | "warning" = "wash"
+  let text: string | null = null
+  let action: React.ReactNode = null
+  if (stop?.id === "name-changed") {
+    tone = "warning"
+    text = t("condition.name-changed", { asker })
+  } else if (link.state === "being_paid" && !link.viewer.payer) {
+    tone = "ink"
+    text = t("p.state.being_paid")
+  } else if (stop?.id === "link-being-paid") {
+    tone = "ink"
+    text = t("p.state.being_paid")
+  } else if (link.state === "expired") text = t("p.state.expired", { asker })
+  else if (link.state === "cancelled") text = t("p.state.cancelled")
+  else if (link.state === "replaced") {
+    text = t("p.state.replaced")
+    action = link.replacedBy ? (
+      <ButtonLink href={href(`/p/${link.replacedBy}`)} size="sm" variant="secondary">
+        {t("condition.link-replaced.fix")}
+      </ButtonLink>
+    ) : null
+  } else if (link.state === "refunded") {
+    tone = "refund"
+    text = t("p.state.refunded")
+  } else if (stop) {
+    return <ConditionLine id={stop.id} values={stop.values} />
+  }
+  if (!text) return null
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3.5 text-[15px] font-medium",
+        tone === "ink" && "bg-wash text-ink",
+        tone === "wash" && "bg-wash text-ink",
+        tone === "refund" && "bg-refund-surface text-refund",
+        tone === "warning" && "bg-warning-surface text-warning",
+      )}
+    >
+      <span className="flex items-center gap-2.5">
+        {tone === "ink" ? (
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full bg-live motion-safe:animate-pulse"
+          />
+        ) : null}
+        {text}
+      </span>
+      {action}
+    </div>
+  )
+}
+
+/** The two ways to pay: Face ID (the review sheet, through the link) and a wallet. */
+function Payable({
+  link,
+  preview,
+  onPreview,
+  onSent,
+}: {
+  link: LinkView
+  preview: Preview | null
+  onPreview: (p: Preview) => void
+  onSent: () => void
+}) {
+  const [reviewing, setReviewing] = useState(false)
+  const [wallet, setWallet] = useState(false)
+  const method = useMethodName()
+  const methodKind = useMethodKind()
+  const Glyph = methodKind === "iphone" ? ScanFace : methodKind === "mac" ? Fingerprint : KeyRound
+  const kind = link.bill.kind as BillKind
+  const numberKind = t(
+    `pay.number.title.${specFor(kind, link.bill.serviceId).numberKind}`,
+  ).toLowerCase()
+
+  return (
+    <section className="flex flex-col gap-3">
+      {link.paidBefore ? (
+        <p className="flex items-center gap-2 text-[14px] font-medium text-delivered">
+          <BadgeCheck className="size-4" aria-hidden />
+          {t("p.paidBefore", { numberKind })}
+        </p>
+      ) : link.viewer.signedIn ? (
+        <p className="text-[14px] text-mute">{t("p.firstTime", { numberKind })}</p>
+      ) : null}
+      <Button size="lg" className="w-full" disabled={!preview} onClick={() => setReviewing(true)}>
+        <Glyph className="size-5" aria-hidden />
+        {t("p.payWith", { usd: preview ? usd(preview.usd) : "…", method })}
+      </Button>
+      {wallet ? (
+        <WalletPay link={link} preview={preview} onPreview={onPreview} onSent={onSent} />
+      ) : (
+        <Button variant="quiet" className="w-full" onClick={() => setWallet(true)}>
+          <Wallet className="size-4" aria-hidden />
+          {t("p.payWallet")}
+        </Button>
+      )}
+      <Review
+        open={reviewing}
+        onClose={() => setReviewing(false)}
+        ask={{
+          kind,
+          serviceId: link.bill.serviceId,
+          number: "",
+          ...(link.bill.variant ? { variant: link.bill.variant } : {}),
+        }}
+        summary={{
+          number: `•••• ${link.bill.numberLast4}`,
+          detail: link.bill.plan,
+          name: link.bill.nameMasked,
+        }}
+        sms={null}
+        linkId={link.id}
+      />
+    </section>
+  )
+}
+
+/** Paid: the payment itself for the asker and the payer (the token too), the receipt for anyone else. */
+function Paid({ link }: { link: LinkView }) {
+  const href = useHref()
+  const method = useMethodName()
+  const p = link.payment
+  if (!p) return null
+  const mine = link.viewer.owner || link.viewer.payer
+  const { line, sub } = headline(p, method)
+  const priv = mine && "secrets" in p ? (p as PrivatePayment) : null
+  return (
+    <section className="flex flex-col gap-4">
+      <Panel className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-display text-[20px] font-semibold tracking-[-0.02em]">{line}</p>
+          <StatusPill status={p.status} />
+        </div>
+        {sub ? <p className="text-[14px] text-mute">{sub}</p> : null}
+        {link.paidFrom ? (
+          <p className="digits text-[13px] text-mute">
+            {t("link.owner.paidFrom", { from: link.paidFrom })}
+          </p>
+        ) : null}
+      </Panel>
+      {priv && p.status === "delivered" ? <Delivered p={priv} /> : null}
+      <Timeline p={p} />
+      <div className="flex flex-wrap gap-2">
+        {link.viewer.payer && link.viewer.signedIn ? (
+          <ButtonLink href={href(`/payments/${p.id}`)} variant="secondary">
+            {t("p.seePayment")}
+          </ButtonLink>
+        ) : null}
+        <ButtonLink href={`/r/${p.slug}`} variant="quiet">
+          {t("receipt.title")}
+        </ButtonLink>
+      </div>
+    </section>
+  )
+}
+
+/** The asker's own link: where it stands, the share block, and Cancel or Ask again. */
+function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => void }) {
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<Stop | null>(null)
+  const url = linkUrl(link.id)
+  const biller = billerName(link.bill.serviceId)
+  const money = naira(link.bill.kobo)
+  const shareable = ["open", "refunded", "being_paid"].includes(link.state)
+  const changeable = ["open", "refunded", "expired"].includes(link.state)
+  const state =
+    link.state === "open"
+      ? t("link.owner.open", { left: left(Date.parse(link.expiresAt), Date.now()) })
+      : t(`link.owner.${link.state}`)
+
+  const run = async (what: "cancel" | "again") => {
+    setBusy(true)
+    setNote(null)
+    try {
+      const r = what === "cancel" ? await api.cancelLink(link.id) : await api.askAgain(link.id)
+      if (r.kind === "condition") setNote({ id: r.id, values: r.values })
+      else onChange(r.link)
+    } catch {
+      setNote({ id: "rate-unavailable", values: {} })
+    } finally {
+      setBusy(false)
+      setConfirm(false)
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[22px] bg-wash px-4 py-3.5">
+        <p className="text-[15px] font-semibold">{t("p.manage")}</p>
+        <p className="text-[14px] text-mute">{state}</p>
+      </div>
+      {link.state === "paid" ? <Paid link={link} /> : null}
+      {shareable ? (
+        <LinkShare
+          url={url}
+          title={t("link.ask.title")}
+          text={t("link.share.text", {
+            biller,
+            naira: money,
+            name: link.bill.nameMasked ? ` · ${link.bill.nameMasked}` : "",
+          })}
+          money={money}
+          line={`${biller} · •••• ${link.bill.numberLast4}`}
+        />
+      ) : null}
+      {note ? <ConditionLine id={note.id} values={note.values} /> : null}
+      {changeable ? (
+        <div className="flex flex-wrap gap-2">
+          {link.state !== "open" ? (
+            <Button busy={busy} onClick={() => void run("again")}>
+              {t("link.again")}
+            </Button>
+          ) : null}
+          {link.state !== "expired" ? (
+            <Button variant="secondary" disabled={busy} onClick={() => setConfirm(true)}>
+              {t("link.cancel")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <Sheet
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title={t("link.cancel.title")}
+        locked={busy}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-[15px] text-body">{t("link.cancel.body")}</p>
+          <Button size="lg" className="w-full" busy={busy} onClick={() => void run("cancel")}>
+            {t("link.cancel")}
+          </Button>
+          <Button
+            variant="quiet"
+            className="w-full"
+            disabled={busy}
+            onClick={() => setConfirm(false)}
+          >
+            {t("link.cancel.keep")}
+          </Button>
+        </div>
+      </Sheet>
+    </section>
+  )
+}

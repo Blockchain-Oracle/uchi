@@ -36,7 +36,6 @@ const roles = {
     ...vtpass,
     QUOTER_KEY: key("quoter.json"),
     PAYMASTER_SIGNER_KEY: key("paymaster-signer.json"),
-    RELAYER_KEY: key("relayer.json"),
   },
   worker: {
     ...vtpass,
@@ -44,6 +43,8 @@ const roles = {
     REFUNDER_KEY: key("refunder.json"),
     TREASURY_KEY: key("treasury.json"),
     SETTLEMENT_KEY: key("settlement.json"),
+    // the relayer's lane is the worker's since S04: wallet payments and public reclaims go through its queue
+    RELAYER_KEY: key("relayer.json"),
   },
   indexer: { DATABASE_SCHEMA: "i_local" },
 }

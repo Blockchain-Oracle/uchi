@@ -7,6 +7,8 @@ minimumReleaseAge: 1440
 
 # Only these packages may run install scripts.
 allowBuilds:
+  # its postinstall only checks its own version; nothing at runtime needs it
+  "@reown/appkit": false
   esbuild: true
   sharp: true
 

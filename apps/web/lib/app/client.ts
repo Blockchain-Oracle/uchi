@@ -9,7 +9,7 @@ import type {
   CardPreparedAnswer,
   CardsAnswer,
   CardTermsRequest,
-  CardView,
+  LinkView,
   Me,
   NameCheckAnswer,
   Prepared,
@@ -17,6 +17,7 @@ import type {
   PrivatePayment,
   PublicPayment,
   PurchaseView,
+  WalletPrepared,
 } from "@uchi/api"
 import type { BillKind } from "@uchi/config"
 
@@ -121,6 +122,40 @@ export const api = {
     call<Me>("/api/auth/sign-in/verify", { challengeId, response }),
   signOut: () => call<Me>("/api/auth/sign-out", {}),
 
+  // pay links (acceptance/S04.md)
+  links: () => call<{ links: LinkView[] }>("/api/links"),
+  link: (id: string) => call<{ link: LinkView }>(`/api/links/${encodeURIComponent(id)}`),
+  makeLink: (b: { ask: BillAskBody; askedBy: string; note?: string; savedBillId?: string }) =>
+    call<{ kind: "made"; link: LinkView } | Condition>("/api/links", b),
+  editLink: (id: string, b: { ask: BillAskBody; askedBy: string; note?: string }) =>
+    call<{ kind: "made"; link: LinkView } | Condition>(
+      `/api/links/${encodeURIComponent(id)}/edit`,
+      b,
+    ),
+  cancelLink: (id: string) =>
+    call<{ kind: "cancelled"; link: LinkView } | Condition>(
+      `/api/links/${encodeURIComponent(id)}/cancel`,
+      {},
+    ),
+  askAgain: (id: string) =>
+    call<{ kind: "made"; link: LinkView } | Condition>(
+      `/api/links/${encodeURIComponent(id)}/again`,
+      {},
+    ),
+  linkPreview: (id: string) =>
+    call<{ kind: "preview"; preview: Preview } | Condition>(
+      `/api/links/${encodeURIComponent(id)}/preview`,
+      {},
+    ),
+  linkPay: (id: string, previewId: string) =>
+    call<Prepared>(`/api/links/${encodeURIComponent(id)}/pay`, { previewId }),
+  walletPrepare: (id: string, previewId: string, address: string) =>
+    call<WalletPrepared>(`/api/links/${encodeURIComponent(id)}/wallet`, { previewId, address }),
+  walletSubmit: (id: string, paymentId: string, signature: string) =>
+    call<{ kind: "sent"; paymentId: string } | Condition | { kind: "refused" }>(
+      `/api/links/${encodeURIComponent(id)}/wallet/submit`,
+      { paymentId, signature },
+    ),
   cards: () => call<CardsAnswer>("/api/cards"),
   card: (id: string) => call<CardAnswer>(`/api/cards/${encodeURIComponent(id)}`),
   purchase: (id: string) => call<PurchaseView>(`/api/cards/purchases/${encodeURIComponent(id)}`),

@@ -10,7 +10,7 @@ export async function POST(req: Request): Promise<Response> {
   if (b instanceof Response) return b
   const r = await verifySignIn(db(), b.challengeId, b.response as never)
   if ("error" in r) return problem(400, r.error)
-  await setSession(r.sessionToken)
+  await setSession(r.sessionToken, r.accountId)
   return json(
     await meOf(
       { accountId: r.accountId, address: r.address, recipientSalt: "0x", contactPhone: null },

@@ -60,6 +60,17 @@ export const CONDITIONS = {
   "issuer-down": { fix: action("retry") },
   "card-terms": { fix: field("limit") },
   "card-not-live": { fix: null },
+  // pay links and wallets (acceptance/S04.md)
+  "link-being-paid": { fix: null },
+  "link-paid": { fix: null },
+  "link-expired": { fix: null },
+  "link-cancelled": { fix: null },
+  "link-replaced": { fix: place("/p/{newId}") },
+  "link-not-yours": { fix: action("sign-in") },
+  "name-changed": { fix: null },
+  "wallet-not-enough": { fix: dialog("add-money#faucet") },
+  "wallet-wrong-network": { fix: action("add-network") },
+  "wallet-unsupported": { fix: action("pay-face-id") },
 } as const satisfies Record<string, { fix: Fix | null; alt?: Fix; note?: boolean }>
 
 export type ConditionId = keyof typeof CONDITIONS

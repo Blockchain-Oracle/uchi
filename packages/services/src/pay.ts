@@ -59,7 +59,7 @@ import { newId } from "./crypto.ts"
 import { env } from "./env.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { applyChain, movePayment } from "./payments.ts"
-import { signQuote, storedOrder } from "./quotes.ts"
+import { type LinkTerms, signQuote, storedOrder } from "./quotes.ts"
 import { starterState } from "./starter.ts"
 
 /** Margins that held on QDay's bundler in S01's walk: pre-verification +10%, verification +25%, call +20%. */
@@ -195,6 +195,7 @@ export async function prepare(
   viewer: Viewer,
   previewId: string,
   now = Date.now(),
+  link?: LinkTerms & { id: string; attempt: number },
 ): Promise<Prepared | { kind: "invalid"; field: string } | { kind: "missing" }> {
   await dropStaleOperations(db, viewer.accountId)
   const keys = await passkeysOf(db, viewer.accountId)
@@ -243,6 +244,7 @@ export async function prepare(
       recipientSalt: viewer.recipientSalt,
     },
     now,
+    link,
   )
   if (signed.kind === "missing") return { kind: "missing" }
   if (signed.kind === "price-moved") return signed
@@ -324,6 +326,7 @@ export async function prepare(
         kobo: q.priced.bill.kobo,
         usd: q.order.amount,
         receiptSlug: newId("r").slice(2),
+        ...(link ? { linkId: link.id, linkAttempt: link.attempt } : {}),
       })
       await tx.insert(userOp).values({
         hash,

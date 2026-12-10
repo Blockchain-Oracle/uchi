@@ -23,6 +23,7 @@ import { settleCardOperation } from "./cards.ts"
 import { accountNonce, balanceOf, getUserOpReceipt, publicClient, readOrders } from "./chain.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { LANES, LaneBusy, laneAddress, Refused, send, stoppedLanes } from "./lanes.ts"
+import { followWalletFunding } from "./links.ts"
 import { dropStaleOperations, settleUserOp } from "./pay.ts"
 import { applyChain } from "./payments.ts"
 import { vtpass } from "./vtpass.ts"
@@ -164,6 +165,7 @@ async function wakeDue(db: Db, now: number) {
 export async function sweep(db: Db, now = Date.now()): Promise<void> {
   await dropStaleOperations(db)
   await followOperations(db)
+  await followWalletFunding(db, now)
   await readOpenOrders(db, now)
   await wakeDue(db, now)
 }

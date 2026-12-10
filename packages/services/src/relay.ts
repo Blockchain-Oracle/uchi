@@ -1,0 +1,93 @@
+/**
+ * The relayer lane's work, all in the worker (acceptance/S04.md, Codex #1, #6): a wallet's pay-link funding, and the
+ * public "take it back" for a bill or a card purchase. The web only queues these, so a web deploy never cuts a send
+ * short, and the worker's sweep can pick up anything a lost answer left behind.
+ */
+import { addresses, billEscrowAbi, cardHoldsAbi } from "@uchi/chain"
+import { type Db, purchase, purchaseStep } from "@uchi/db"
+import { eq } from "drizzle-orm"
+import type { Hex } from "viem"
+import { readOrders } from "./chain.ts"
+import { enqueue, QUEUES } from "./jobs.ts"
+import { Refused, send } from "./lanes.ts"
+import { fundFromWallet } from "./links.ts"
+import { applyChain, loadPayment } from "./payments.ts"
+
+export type RelayJob = { kind: "fund-wallet" | "reclaim-bill" | "reclaim-card"; id: string }
+
+export async function relay(db: Db, job: RelayJob): Promise<void> {
+  if (job.kind === "fund-wallet") return fundFromWallet(db, job.id)
+  if (job.kind === "reclaim-bill") return reclaimBill(db, job.id)
+  return reclaimPurchase(db, job.id)
+}
+
+/** `refundExpired` for a held bill past its deadline: the money can only go back to the payer. */
+async function reclaimBill(db: Db, paymentId: string): Promise<void> {
+  const row = await loadPayment(db, { id: paymentId })
+  if (!row) return
+  const orderId = row.p.orderId as Hex
+  const [before] = await readOrders([orderId])
+  if (before?.status === "held") {
+    try {
+      const sent = await send(
+        db,
+        "relayer",
+        {
+          to: addresses.billEscrow,
+          abi: billEscrowAbi,
+          functionName: "refundExpired",
+          args: [orderId],
+        },
+        { purpose: "reclaim", subject: paymentId },
+      )
+      if (sent.status === "mined") {
+        await db.transaction((tx) =>
+          applyChain(tx, paymentId, "reclaimed", { reclaimTx: sent.hash, endedAt: new Date() }),
+        )
+        await enqueue(QUEUES.lateCheck, { paymentId }, { singletonKey: paymentId })
+        return
+      }
+    } catch (e) {
+      if (!(e instanceof Refused)) throw e
+    }
+  }
+  // someone else took it back first, or the sweep will: the chain decides
+  const [after] = await readOrders([orderId])
+  if (after && after.status !== row.p.chain && after.status !== "none") {
+    await db.transaction((tx) => applyChain(tx, paymentId, after.status, { endedAt: new Date() }))
+  }
+}
+
+/** `releaseExpired` for a card hold past its date: the money goes back to the card's account. */
+async function reclaimPurchase(db: Db, purchaseId: string): Promise<void> {
+  const [p] = await db.select().from(purchase).where(eq(purchase.id, purchaseId))
+  if (!p?.holdId) return
+  const ref = `${p.issuerToken}:expired`
+  await db
+    .insert(purchaseStep)
+    .values({ purchaseId, kind: "release_expired", amount: p.held, ref })
+    .onConflictDoNothing()
+  try {
+    const sent = await send(
+      db,
+      "relayer",
+      {
+        to: addresses.cardHolds,
+        abi: cardHoldsAbi,
+        functionName: "releaseExpired",
+        args: [p.holdId as Hex],
+      },
+      { purpose: "card-reclaim", subject: purchaseId },
+    )
+    if (sent.status === "mined") {
+      await db
+        .update(purchaseStep)
+        .set({ tx: sent.hash, doneAt: new Date() })
+        .where(eq(purchaseStep.ref, ref))
+    }
+  } catch (e) {
+    if (!(e instanceof Refused)) throw e
+  }
+  // the follower reads the hold back either way (Back to you, with whoever's transaction did it)
+  await enqueue(QUEUES.cardFollow, { purchaseId }, { singletonKey: purchaseId })
+}

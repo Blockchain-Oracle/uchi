@@ -76,7 +76,27 @@ export const account = app.table("account", {
   recipientSalt: text().notNull(),
   /** Where VTpass texts tokens and PINs, as the person typed it last. */
   contactPhone: text(),
+  /**
+   * `passkey`: a person's account. `wallet`: a wallet that paid a link (its own address, its own recipient salt, no
+   * passkey, so nobody signs in as it; acceptance/S04.md, Codex #1).
+   */
+  kind: text().$type<"passkey" | "wallet">().notNull().default("passkey"),
   createdAt: created(),
+})
+
+/**
+ * A browser, known by an httpOnly cookie whose secret is kept hashed (acceptance/S04.md D-S04-1). It owns the pay
+ * links made signed out, holds a shared card, and is entitled to a payment its wallet funded. Signing in on it moves
+ * its links to the account.
+ */
+export const device = app.table("device", {
+  id: uuid().primaryKey().defaultRandom(),
+  /** sha256 of the cookie's random value. */
+  secretHash: text().notNull().unique(),
+  /** The account signed in on it last, once its links were claimed. */
+  accountId: uuid().references(() => account.id),
+  createdAt: created(),
+  lastSeenAt: at().notNull().defaultNow(),
 })
 
 /** One row per passkey: its account, public key and the factory salt that gave the address. */
@@ -239,6 +259,12 @@ export const payment = app.table(
     usd: money().notNull(),
     /** The public receipt's address. */
     receiptSlug: text().notNull().unique(),
+    /** A pay link's payment: the link and its attempt (the chain's link id is keccak256(id, attempt)). */
+    linkId: text(),
+    linkAttempt: integer(),
+    /** A wallet's payment: the browser that asked for it (sees the token) and its EIP-3009 signature. */
+    payerDeviceId: uuid(),
+    authSig: text(),
     deliverBy: at(),
     fundTx: text(),
     releaseTx: text(),
@@ -266,6 +292,45 @@ export const payment = app.table(
       .where(
         sql`${t.status} not in ('not_funded', 'refunded', 'reclaimed', 'delivered_after_refund')`,
       ),
+  ],
+)
+
+/**
+ * A pay link (acceptance/S04.md D-S04-2): a bill without a price, asked by someone, paid by anyone with the link.
+ * Owned by an account or, made signed out, by a device. One payer at a time holds the lease, which lives exactly as
+ * long as the quote issued for it (Codex #3, #4).
+ */
+export const payLink = app.table(
+  "pay_link",
+  {
+    /** 16 random bytes, base64url: the address `/p/<id>`. */
+    id: text().primaryKey(),
+    /** Bumped by Ask again: the chain's link id is keccak256(id, attempt). */
+    attempt: integer().notNull().default(0),
+    ownerAccountId: uuid().references(() => account.id),
+    ownerDeviceId: uuid().references(() => device.id),
+    askedBy: text().notNull(),
+    note: text(),
+    /** The bill as asked (packages/api BillAsk). */
+    ask: jsonb().notNull(),
+    /** The name checked when the link was made: the baseline every later check is compared with. */
+    verifiedName: text(),
+    kobo: money().notNull(),
+    savedBillId: uuid().references(() => savedBill.id),
+    status: text().$type<"open" | "cancelled" | "replaced">().notNull().default("open"),
+    replacedBy: text(),
+    /** The payer holding the lease ("account:<id>" or "wallet:<address>") and until when. */
+    leaseHolder: text(),
+    leaseUntil: at(),
+    /** This attempt's payment, once someone prepared one. */
+    paymentId: text(),
+    createdAt: created(),
+    expiresAt: at().notNull(),
+    endedAt: at(),
+  },
+  (t) => [
+    index("pay_link_owner_account").on(t.ownerAccountId, t.createdAt),
+    index("pay_link_owner_device").on(t.ownerDeviceId, t.createdAt),
   ],
 )
 

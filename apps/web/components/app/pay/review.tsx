@@ -9,6 +9,7 @@ import {
   KeyRound,
   MessageSquareText,
   ScanFace,
+  Send,
   ShieldCheck,
 } from "lucide-react"
 import Link from "next/link"
@@ -26,6 +27,7 @@ import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody, keys } from "@/lib/app/client"
 import { clock, countdown, naira, phoneGroups, usd } from "@/lib/app/format"
 import { createAccount, signHash, signIn, useMethodKind, useMethodName } from "@/lib/app/passkey"
+import { AskSheet } from "../links/ask-sheet"
 import { numberValues } from "./spec"
 
 type Ready = Extract<Prepared, { kind: "ready" }>
@@ -51,12 +53,15 @@ export function Review({
   ask,
   summary,
   sms,
+  linkId,
 }: {
   open: boolean
   onClose: () => void
   ask: BillAskBody
   summary: { number: string; detail: string | null; name: string | null }
   sms: string | null
+  /** Paying someone's pay link: the price and the payment come through the link (acceptance/S04.md). */
+  linkId?: string
 }) {
   const href = useHref()
   const router = useRouter()
@@ -71,6 +76,7 @@ export function Review({
   const [prepared, setPrepared] = useState<Ready | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [adding, setAdding] = useState(false)
+  const [asking, setAsking] = useState(false)
   const madeHere = useRef(false)
   const askKey = JSON.stringify(ask)
   const busy = ["creating", "preparing", "signing", "sending", "done"].includes(phase)
@@ -82,7 +88,9 @@ export function Review({
   const price = useCallback(async () => {
     setRepricing(true)
     try {
-      const r = await api.quote(JSON.parse(askKey) as BillAskBody)
+      const r = linkId
+        ? await api.linkPreview(linkId)
+        : await api.quote(JSON.parse(askKey) as BillAskBody)
       if (r.kind === "preview") {
         setSkew(new Date(r.preview.serverNow).getTime() - Date.now())
         setPreview((old) => {
@@ -99,7 +107,7 @@ export function Review({
     } finally {
       setRepricing(false)
     }
-  }, [askKey])
+  }, [askKey, linkId])
 
   useEffect(() => {
     if (!open) return
@@ -190,7 +198,9 @@ export function Review({
     setPhase("preparing")
     let r: Prepared
     try {
-      r = await api.prepare(preview.previewId)
+      r = linkId
+        ? await api.linkPay(linkId, preview.previewId)
+        : await api.prepare(preview.previewId)
     } catch {
       setNote({ id: "rate-unavailable" })
       back()
@@ -451,13 +461,27 @@ export function Review({
           ) : null}
           {problem ? null : (
             // the main action stays on screen however tall the review gets (320 px phones)
-            <div className="sticky bottom-0 -mx-5 -mb-5 border-t border-rule bg-card px-5 pt-3 pb-5 lg:static lg:m-0 lg:border-0 lg:p-0">
+            <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-col gap-2 border-t border-rule bg-card px-5 pt-3 pb-5 lg:static lg:m-0 lg:border-0 lg:p-0">
               {primary}
+              {busy || linkId ? null : (
+                <Button variant="quiet" className="w-full" onClick={() => setAsking(true)}>
+                  <Send className="size-4" aria-hidden />
+                  {t("link.ask")}
+                </Button>
+              )}
             </div>
           )}
         </div>
       </Sheet>
       <AddMoney open={adding} onClose={() => setAdding(false)} />
+      <AskSheet
+        open={asking}
+        onClose={() => setAsking(false)}
+        ask={ask}
+        name={summary.name}
+        usdNow={preview?.usd ?? null}
+        signedIn={me?.signedIn === true}
+      />
     </>
   )
 }

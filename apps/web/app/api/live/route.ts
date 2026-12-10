@@ -1,17 +1,19 @@
 import type { StreamEvent } from "@uchi/api"
+import { LinkId } from "@uchi/api"
 import { SSE_HEARTBEAT_MS } from "@uchi/config"
-import { loadPayment, privatePayment, publicPayment, topics } from "@uchi/services"
+import { loadPayment, privatePayment, publicPayment, topics, viewLink } from "@uchi/services"
 import { problem } from "@/lib/server/api"
 import { db } from "@/lib/server/db"
 import { subscribe } from "@/lib/server/live"
 import { meOf } from "@/lib/server/me"
-import { viewer } from "@/lib/server/session"
+import { actor, viewer } from "@/lib/server/session"
 
 export const dynamic = "force-dynamic"
 
 /**
  * Live updates (acceptance/S02.md D-S02-14): `?payment=<id>` (the payer's own, with the token), `?receipt=<slug>`
- * (anyone, the public view) or `?account=1` (the signed-in balance). A versioned snapshot on connect and after every
+ * (anyone, the public view), `?link=<id>` (a pay link as this browser may see it) or `?account=1` (the signed-in
+ * balance). A versioned snapshot on connect and after every
  * change, a heartbeat every 15 s, cleanup when the page goes.
  */
 export async function GET(req: Request): Promise<Response> {
@@ -37,6 +39,16 @@ export async function GET(req: Request): Promise<Response> {
     snapshot = async () => {
       const r = await loadPayment(db(), { slug })
       return r ? { type: "payment", payment: publicPayment(r.p, r.q) } : null
+    }
+  } else if (q.get("link")) {
+    const id = q.get("link") ?? ""
+    if (!LinkId.safeParse(id).success) return problem(404, "link")
+    const who = await actor()
+    if (!(await viewLink(db(), id, who))) return problem(404, "link")
+    topic = topics.link(id)
+    snapshot = async () => {
+      const link = await viewLink(db(), id, who)
+      return link ? { type: "link", link } : null
     }
   } else if (q.get("account") && v) {
     topic = topics.account(v.accountId)

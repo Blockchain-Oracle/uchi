@@ -20,8 +20,10 @@ import {
   openAtIssuer,
   openPurchases,
   QUEUES,
+  type RelayJob,
   refreshCatalogue,
   refreshRate,
+  relay,
   sendStarter,
   setLaneOwner,
   staleCards,
@@ -33,7 +35,15 @@ import { sql as dsql, eq } from "drizzle-orm"
 import { PgBoss } from "pg-boss"
 import type { Address } from "viem"
 
-const WORKER_LANES: LaneName[] = ["fulfiller", "refunder", "treasury", "settlement", "cardSettler"]
+/** Every lane but the card's relayers (the gateway's). The relayer sends wallets' pay-link fundings (S04). */
+const WORKER_LANES: LaneName[] = [
+  "fulfiller",
+  "refunder",
+  "treasury",
+  "settlement",
+  "relayer",
+  "cardSettler",
+]
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }))
 const fail = (msg: string, e: unknown) =>
@@ -77,6 +87,13 @@ await boss.createQueue(QUEUES.starter, {
   retryDelay: 15,
   retryBackoff: true,
   expireInSeconds: 600,
+})
+await boss.createQueue(QUEUES.relay, {
+  ...stately,
+  retryLimit: 6,
+  retryDelay: 3,
+  retryBackoff: true,
+  expireInSeconds: 300,
 })
 await boss.createQueue(QUEUES.lateCheck, {
   ...stately,
@@ -201,6 +218,13 @@ await boss.work<{ grantId: string }>(
   { localConcurrency: 2, pollingIntervalSeconds: 0.5 },
   async ([job]) => {
     if (job) await sendStarter(db, job.data.grantId, addressOf)
+  },
+)
+await boss.work<RelayJob>(
+  QUEUES.relay,
+  { localConcurrency: 2, pollingIntervalSeconds: 0.5 },
+  async ([job]) => {
+    if (job) await relay(db, job.data)
   },
 )
 await boss.work(QUEUES.sweep, { pollingIntervalSeconds: 1 }, async () => {

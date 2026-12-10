@@ -1,0 +1,118 @@
+"use client"
+import { t } from "@uchi/i18n"
+import { Download, Link2, Share2 } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { CopyButton } from "@/components/ui/copy"
+import { QR } from "@/components/ui/qr"
+
+/**
+ * A link to hand on (DESIGN.md § Family pays): its QR on a white card, the address with Copy, and the places people
+ * actually send things, WhatsApp first; the phone's own share sheet where it has one.
+ */
+export function LinkShare({
+  url,
+  text,
+  title,
+  money,
+  line,
+}: {
+  url: string
+  /** The message sent with the link ("Can you pay my Ikeja Electric bill? ₦1,000 · ADEBAYO F."). */
+  text: string
+  title: string
+  money: string
+  line: string
+}) {
+  const [canShare, setCanShare] = useState(false)
+  const qrBox = useRef<HTMLDivElement>(null)
+  useEffect(() => setCanShare(typeof navigator !== "undefined" && "share" in navigator), [])
+  const message = `${text} ${url}`
+  const tile =
+    "flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[20px] border border-rule bg-card text-[12px] font-semibold transition-colors hover:bg-paper"
+
+  return (
+    <div className="flex flex-col gap-3">
+      <section className="flex flex-col items-center gap-3 rounded-[26px] border border-rule bg-card p-5 text-center">
+        <div ref={qrBox} className="rounded-[20px] bg-white p-3 ring-1 ring-rule">
+          <QR value={url} size={176} label={t("link.qr.label")} />
+        </div>
+        <div>
+          <p className="font-display text-[30px] leading-none font-semibold tracking-[-0.04em] tabular-nums">
+            {money}
+          </p>
+          <p className="mt-1.5 text-[14px] text-mute">{line}</p>
+        </div>
+      </section>
+
+      <div className="flex h-12 items-center gap-2 rounded-2xl border border-input bg-card pr-1.5 pl-4">
+        <Link2 className="size-4 shrink-0 text-mute" aria-hidden />
+        <input
+          readOnly
+          value={url.replace(/^https?:\/\//, "")}
+          aria-label={t("link.copy")}
+          onFocus={(e) => e.currentTarget.select()}
+          className="digits min-w-0 flex-1 bg-transparent text-[14px] outline-none"
+        />
+        <CopyButton text={url} label={t("link.copy")} compact />
+      </div>
+
+      <div className={canShare ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}>
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+          target="_blank"
+          rel="noreferrer"
+          className={tile}
+        >
+          <img src="/logos/whatsapp.svg" width={24} height={24} alt="" className="size-6" />
+          {t("link.share.whatsapp")}
+        </a>
+        <a
+          href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noreferrer"
+          className={tile}
+        >
+          <img src="/logos/telegram.svg" width={24} height={24} alt="" className="size-6" />
+          {t("link.share.telegram")}
+        </a>
+        {canShare ? (
+          <button
+            type="button"
+            className={tile}
+            onClick={() => void navigator.share({ title, text, url }).catch(() => undefined)}
+          >
+            <Share2 className="size-6" aria-hidden />
+            {t("link.share.more")}
+          </button>
+        ) : null}
+      </div>
+
+      <Button variant="quiet" onClick={() => void downloadQr(qrBox.current, "uchi-pay-link.png")}>
+        <Download className="size-4" aria-hidden />
+        {t("link.qr.download")}
+      </Button>
+    </div>
+  )
+}
+
+/** The QR as a 1024 px PNG, drawn from its own SVG. */
+async function downloadQr(box: HTMLDivElement | null, name: string) {
+  const svg = box?.querySelector("svg")
+  if (!svg) return
+  const xml = new XMLSerializer().serializeToString(svg)
+  const img = new Image()
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`
+  await img.decode()
+  const canvas = document.createElement("canvas")
+  canvas.width = 1024
+  canvas.height = 1024
+  canvas.getContext("2d")?.drawImage(img, 0, 0, 1024, 1024)
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"))
+  if (!blob) return
+  const a = document.createElement("a")
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}

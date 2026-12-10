@@ -2,8 +2,8 @@
  * The contracts between the app, the worker, the MCP server and the phone app: request bodies (checked with zod on
  * the server) and the shapes that come back. Money crosses the wire as decimal strings of base units or kobo.
  */
-import { BILL_KINDS, WAEC_MAX_PINS } from "@uchi/config"
-import type { ConditionId, PaymentStatus } from "@uchi/core"
+import { BILL_KINDS, LINK_LIMITS, WAEC_MAX_PINS } from "@uchi/config"
+import type { ConditionId, LinkState, PaymentStatus } from "@uchi/core"
 import { z } from "zod"
 
 const digits = (min: number, max: number) => z.string().regex(new RegExp(`^\\d{${min},${max}}$`))
@@ -201,6 +201,7 @@ export type PrivatePayment = PublicPayment & {
 export type StreamEvent =
   | { type: "payment"; payment: PublicPayment | PrivatePayment }
   | { type: "account"; me: Me }
+  | { type: "link"; link: LinkView }
   | { type: "ping" }
 
 // ------------------------------------------------------------------ the card (S03)
@@ -363,3 +364,85 @@ export const CardDetailsRequest = z.object({
 export type CardDetailsAnswer =
   | { kind: "session"; session: string; env: "SANDBOX" | "PRODUCTION"; expiresAt: number }
   | { kind: "refused" }
+
+// ------------------------------------------------------------------ pay links (acceptance/S04.md)
+
+const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/)
+const hex = z.string().regex(/^0x[0-9a-fA-F]*$/)
+export const LinkId = z.string().regex(/^[A-Za-z0-9_-]{22}$/)
+
+export const MakeLinkRequest = z.object({
+  ask: BillAsk,
+  askedBy: z.string().trim().min(1).max(LINK_LIMITS.askedByMax),
+  note: z.string().trim().max(LINK_LIMITS.noteMax).optional(),
+  savedBillId: z.string().uuid().optional(),
+})
+export const EditLinkRequest = MakeLinkRequest.omit({ savedBillId: true })
+
+/** A link as anyone with it may see it: the masked name and the last four only (D-S04-5). */
+export type LinkView = {
+  id: string
+  state: LinkState
+  askedBy: string
+  note: string | null
+  createdAt: string
+  expiresAt: string
+  /** When the current payer's hold ends (being paid). */
+  leaseUntil: string | null
+  replacedBy: string | null
+  bill: {
+    kind: string
+    serviceId: string
+    variant: string | null
+    plan: string | null
+    numberLast4: string
+    /** "ADEBAYO F.": the first name and initials, never the whole name. */
+    nameMasked: string | null
+    kobo: string
+  }
+  /** Who is looking: the asker (by account or this browser) or the payer of this attempt. */
+  viewer: { owner: boolean; payer: boolean; signedIn: boolean }
+  /** The asker's own view: the whole number and name, to edit and share. */
+  owner: { number: string; verifiedName: string | null; ask: BillAsk } | null
+  /** This attempt's payment: private to the asker and the payer, public otherwise. */
+  payment: PublicPayment | PrivatePayment | null
+  /** "0x12…ab" for a wallet, null for an account (never an account's address). */
+  paidFrom: string | null
+  /** Whether this account, or a wallet paid from this browser, delivered to this number before (D-S04-7). */
+  paidBefore: boolean
+  serverNow: string
+}
+
+export type MadeLink = { kind: "made"; link: LinkView }
+
+export const LinkPayRequest = z.object({ previewId: z.string().min(4).max(64) })
+export const WalletPrepareRequest = z.object({
+  previewId: z.string().min(4).max(64),
+  address,
+})
+export type WalletPrepared =
+  | {
+      kind: "ready"
+      paymentId: string
+      /** EIP-3009 ReceiveWithAuthorization, its domain read from tUSD8 itself. */
+      typedData: {
+        domain: { name: string; version: string; chainId: number; verifyingContract: string }
+        types: Record<string, { name: string; type: string }[]>
+        primaryType: "ReceiveWithAuthorization"
+        message: {
+          from: string
+          to: string
+          value: string
+          validAfter: string
+          validBefore: string
+          nonce: string
+        }
+      }
+      expiresAt: string
+    }
+  | { kind: "price-moved"; preview: Preview }
+  | { kind: "condition"; id: ConditionId; values: Record<string, string> }
+export const WalletSubmitRequest = z.object({
+  paymentId: z.string().min(4).max(64),
+  signature: hex.max(2 + 2 * 4096),
+})

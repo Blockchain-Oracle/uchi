@@ -10,7 +10,7 @@ export async function POST(req: Request): Promise<Response> {
   if (b instanceof Response) return b
   const r = await verifyRegistration(db(), b.challengeId, b.response as never)
   if ("error" in r) return problem(400, r.error)
-  await setSession(r.sessionToken)
+  await setSession(r.sessionToken, r.accountId)
   // the starter dollars are their own step: reserved now, sent by the worker, shown once mined
   await ensureStarter(db(), r.accountId, r.credentialId)
   const v = await viewer()

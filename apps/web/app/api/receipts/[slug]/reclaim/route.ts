@@ -1,16 +1,15 @@
-import { addresses, billEscrowAbi } from "@uchi/chain"
 import { TAKE_IT_BACK_AFTER_MS } from "@uchi/config"
 import { can } from "@uchi/core"
-import { applyChain, LaneBusy, loadPayment, readOrders, send } from "@uchi/services"
+import { enqueue, loadPayment, QUEUES, readOrders } from "@uchi/services"
 import type { Hex } from "viem"
 import { json, limited, problem, sameOrigin } from "@/lib/server/api"
-import { db, lanesReady } from "@/lib/server/db"
+import { db } from "@/lib/server/db"
 
 const lastTry = new Map<string, number>()
 
 /**
  * Take it back from the public receipt: once the deadline has passed by a minute and the order is still held, the
- * web sends `refundExpired` from its relayer lane. The money can only go to the payer. The receipt shows Reclaimed
+ * worker sends `refundExpired` from its relayer lane (queued here, so a web deploy never cuts it short). The money can only go to the payer. The receipt shows Reclaimed
  * once the chain does.
  */
 export async function POST(
@@ -35,30 +34,10 @@ export async function POST(
   if (!verdict.ok) return json({ kind: "condition", id: verdict.id, values: verdict.values })
   if (Date.now() - (lastTry.get(slug) ?? 0) < 60_000) return json({ kind: "started" })
   lastTry.set(slug, Date.now())
-  await lanesReady()
-  const paymentId = row.p.id
-  void send(
-    db(),
-    "relayer",
-    {
-      to: addresses.billEscrow,
-      abi: billEscrowAbi,
-      functionName: "refundExpired",
-      args: [row.p.orderId as Hex],
-    },
-    { purpose: "reclaim", subject: paymentId },
+  await enqueue(
+    QUEUES.relay,
+    { kind: "reclaim-bill", id: row.p.id },
+    { singletonKey: `reclaim:${row.p.id}` },
   )
-    .then(async (sent) => {
-      if (sent.status === "mined") {
-        await db().transaction((tx) =>
-          applyChain(tx, paymentId, "reclaimed", { reclaimTx: sent.hash, endedAt: new Date() }),
-        )
-      }
-    })
-    .catch((e: unknown) => {
-      // a busy lane is retried by the next press (a minute later); either way it is logged, never silent
-      if (e instanceof LaneBusy) lastTry.delete(slug)
-      console.error("receipt reclaim", e instanceof Error ? e.message : e)
-    })
   return json({ kind: "started" })
 }

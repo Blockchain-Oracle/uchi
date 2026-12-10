@@ -47,6 +47,8 @@ export async function movePayment(
   if (!updated) throw new Error(`payment ${id} vanished`)
   await notify(tx, topics.payment(id), updated.version)
   await notify(tx, topics.account(updated.accountId), updated.version)
+  // a pay link's page follows its payment (acceptance/S04.md)
+  if (updated.linkId) await notify(tx, topics.link(updated.linkId), updated.version)
   return updated
 }
 
@@ -69,6 +71,8 @@ export async function applyChain(
   if (!updated) throw new Error(`payment ${id} vanished`)
   await notify(tx, topics.payment(id), updated.version)
   await notify(tx, topics.account(updated.accountId), updated.version)
+  // a pay link's page follows its payment (acceptance/S04.md)
+  if (updated.linkId) await notify(tx, topics.link(updated.linkId), updated.version)
   return updated
 }
 

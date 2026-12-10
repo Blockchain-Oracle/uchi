@@ -9,6 +9,7 @@ export const CHANNEL = "uchi"
 export const topics = {
   payment: (id: string) => `payment:${id}`,
   account: (accountId: string) => `account:${accountId}`,
+  link: (id: string) => `link:${id}`,
 }
 
 type Executor = { execute: (q: ReturnType<typeof sql>) => Promise<unknown> }

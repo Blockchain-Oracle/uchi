@@ -162,6 +162,33 @@ export async function makePreview(
   return { kind: "preview", preview: previewOf(row, now) }
 }
 
+/**
+ * A pay link's terms for its quote (acceptance/S04.md, Codex #3, #12): its chain id, the lease's end as `payBy`, the
+ * name checked when the link was made (a different name now stops it) and the link's own bill (a preview of any
+ * other bill can't borrow the link).
+ */
+export type LinkTerms = {
+  linkId: Hex
+  payBy: number
+  expectName: string | null
+  ask: BillAsk
+}
+
+/** Two asks for the same bill, field by field (the stored JSON may order keys differently). */
+export function sameAsk(a: BillAsk, b: BillAsk): boolean {
+  const keys = [
+    "kind",
+    "serviceId",
+    "number",
+    "variant",
+    "plan",
+    "kobo",
+    "quantity",
+    "phone",
+  ] as const
+  return keys.every((k) => (a[k] ?? null) === (b[k] ?? null))
+}
+
 export type SignedQuote = {
   row: QuoteRow
   order: Order
@@ -179,6 +206,7 @@ export async function signQuote(
   previewId: string,
   payer: { id: string; address: Hex; recipientSalt: Hex },
   now = Date.now(),
+  link?: LinkTerms,
 ): Promise<
   | { kind: "signed"; quote: SignedQuote }
   | { kind: "price-moved"; preview: Preview }
@@ -190,8 +218,12 @@ export async function signQuote(
     .from(quote)
     .where(and(eq(quote.id, previewId), isNull(quote.orderId)))
   if (!seen || (seen.accountId && seen.accountId !== payer.id)) return { kind: "missing" }
+  if (link && !sameAsk(seen.ask as BillAsk, link.ask)) return { kind: "missing" }
   const p = await price(db, seen.ask as BillAsk, now)
   if ("kind" in p) return p
+  if (link?.expectName && p.verifiedName !== link.expectName) {
+    return { kind: "condition", id: "name-changed", values: {} }
+  }
   if (p.usd !== seen.usd) {
     const [fresh] = await db
       .insert(quote)
@@ -206,7 +238,7 @@ export async function signQuote(
   const order: Order = {
     payer: payer.address,
     amount: p.usd,
-    payBy: Math.floor((now + QUOTE_TTL_MS) / 1000),
+    payBy: link ? link.payBy : Math.floor((now + QUOTE_TTL_MS) / 1000),
     deliverWindow: p.deliverWindowS,
     recipientHash: recipient,
     billHash: billHash({
@@ -217,7 +249,7 @@ export async function signQuote(
       kobo: p.bill.kobo,
       quoteId: id,
     }),
-    linkId: zeroHash,
+    linkId: link ? link.linkId : zeroHash,
     salt: BigInt(random32()),
   }
   const quoteSig = await privateKeyToAccount(env.key("QUOTER")).signTypedData(orderTypedData(order))

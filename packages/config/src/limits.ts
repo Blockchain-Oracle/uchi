@@ -53,3 +53,11 @@ export const ALARM_FLOORS = {
   /** Our float at VTpass. */
   vtpassFloatKobo: 50_000n * NAIRA,
 } as const
+
+/** Pay links (acceptance/S04.md D-S04-2): what the asker types. */
+export const LINK_LIMITS = {
+  askedByMax: 40,
+  noteMax: 80,
+  /** Links one device or account may make in a day. */
+  perDay: 50,
+} as const

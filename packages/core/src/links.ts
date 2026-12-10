@@ -1,0 +1,84 @@
+/**
+ * A pay link's state (acceptance/S04.md, product-fidelity/flows/pay-link.md "Link states"), from its row, its current
+ * attempt's payment and the time. Pure, so the asker's view, `/p` and the lease all read the same answer.
+ */
+import type { PaymentStatus } from "./payment.ts"
+
+export type LinkState =
+  | "open"
+  /** A payer holds the lease: one payer at a time (D-S04-3). */
+  | "being_paid"
+  /** This attempt's payment is held, sent, delivered or being refunded: the link follows the payment. */
+  | "paid"
+  /** This attempt's payment ended without delivery: the asker may Ask again, a payer may Pay again. */
+  | "refunded"
+  | "expired"
+  | "cancelled"
+  | "replaced"
+
+export type LinkFacts = {
+  status: "open" | "cancelled" | "replaced"
+  expiresAt: number
+  leaseUntil: number | null
+  /** This attempt's payment, if one was prepared. */
+  payment: { status: PaymentStatus } | null
+}
+
+/** A payment that never took money, or gave it all back. */
+const ENDED_UNPAID: readonly PaymentStatus[] = ["refunded", "reclaimed"]
+
+export function linkState(f: LinkFacts, now: number): LinkState {
+  if (f.status === "cancelled") return "cancelled"
+  if (f.status === "replaced") return "replaced"
+  const p = f.payment?.status
+  // money on chain beats every clock: a funding that landed makes the link paid (Codex #4)
+  if (p && p !== "signing" && p !== "not_funded" && !ENDED_UNPAID.includes(p)) return "paid"
+  if (f.leaseUntil !== null && f.leaseUntil > now) return "being_paid"
+  if (f.expiresAt <= now) return "expired"
+  if (p && ENDED_UNPAID.includes(p)) return "refunded"
+  return "open"
+}
+
+/** May this payer take the lease now? The lease's own holder may come back to it (a cancelled Face ID, a retry). */
+export function mayLease(state: LinkState, holderIsMe: boolean): boolean {
+  if (state === "open" || state === "refunded") return true
+  return state === "being_paid" && holderIsMe
+}
+
+/** The asker may edit or cancel only while nobody holds a quote for it and nothing was paid (D-S04-2). */
+export function mayChange(state: LinkState): boolean {
+  return state === "open" || state === "refunded" || state === "expired"
+}
+
+const TITLES = new Set([
+  "MR",
+  "MRS",
+  "MS",
+  "MISS",
+  "DR",
+  "CHIEF",
+  "ALHAJI",
+  "ALHAJA",
+  "PROF",
+  "ENGR",
+])
+
+/**
+ * A name as public pages show it (D-S04-5): titles and the first name whole, every other word as its initial.
+ * "ADEBAYO FOLASADE" → "ADEBAYO F."; "MRS ADEBAYO FOLASADE O" → "MRS ADEBAYO F. O."
+ */
+export function maskName(name: string | null): string | null {
+  if (!name) return null
+  const words = name.trim().split(/\s+/)
+  let kept = false
+  return words
+    .map((w) => {
+      if (!kept && TITLES.has(w.replace(/\.$/, "").toUpperCase())) return w
+      if (!kept) {
+        kept = true
+        return w
+      }
+      return `${w[0]}.`
+    })
+    .join(" ")
+}
