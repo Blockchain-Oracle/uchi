@@ -55,7 +55,8 @@ function steps(stage: string): string {
   const at =
     stage === "quote" || stage === "link"
       ? 0
-      : stage === "paying"
+      : // a refusal or an unfunded bill stops at paying: nothing was held; only a refund comes after a hold
+        stage === "paying" || stage === "refused" || stage === "not_funded"
         ? 1
         : stage === "held" || stage === "delivering" || stage === "refunding"
           ? 2
@@ -70,7 +71,7 @@ function steps(stage: string): string {
           : i === at
             ? "now"
             : ""
-    const word = i === 3 && bad ? t(`mcp.stage.${stage}` as never) : t(`mcp.stage.${s}` as never)
+    const word = i === at && bad ? t(`mcp.stage.${stage}` as never) : t(`mcp.stage.${s}` as never)
     return `<li class="${cls}">${esc(word.split(":")[0]?.split("·")[0]?.trim())}</li>`
   }).join("")}</ol>`
 }
@@ -210,6 +211,19 @@ function declineWords(reason: string, values: Record<string, string>): string {
   return tMaybe(`decline.${reason}`, v) ?? reason
 }
 
+// the web's icons for the five kinds of shop (lucide: repeat, shopping-basket, utensils-crossed, car, store)
+const KIND_ICON = [
+  '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  '<path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/>',
+  '<path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>',
+  '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  '<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>',
+] as const
+const kindIcon = (kind: number) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+    KIND_ICON[kind] ?? KIND_ICON[4]
+  }</svg>`
+
 function purchaseView(p: McpPurchase): string {
   const status = p.decline ? "declined" : p.status
   const word = esc(tMaybe(`pstatus.${status}`) ?? status)
@@ -237,7 +251,7 @@ function purchaseView(p: McpPurchase): string {
     : ""
   const kind = tMaybe(`card.kind.${p.shopKind}`) ?? ""
   return `<article class="sheet"><div class="body">
-    <header class="row"><span class="logo" aria-hidden="true"></span><div class="grow"><p class="title">${esc(p.shop)}</p><p class="sub">${esc(kind)}${
+    <header class="row"><span class="logo kind" aria-hidden="true">${kindIcon(p.shopKind)}</span><div class="grow"><p class="title">${esc(p.shop)}</p><p class="sub">${esc(kind)}${
       p.last4 ? ` · <span class="mono">•••• ${esc(p.last4)}</span>` : ""
     }</p></div>${pillHtml}</header>
     <div class="amount"><span class="naira">${esc(usd(amount))}</span>${

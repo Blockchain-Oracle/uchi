@@ -139,7 +139,9 @@ export function CardFace({
                 over ? "text-on-ink/50" : "text-on-ink/85",
               )}
             >
-              •••• {last4}
+              {/* a small face (the allowance page, a narrow column) keeps only the digits, clear of the name */}
+              <span className="@max-[15rem]:hidden">•••• </span>
+              {last4}
             </span>
           ) : null}
           {state === "making" ? (

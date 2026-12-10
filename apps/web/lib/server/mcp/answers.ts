@@ -51,7 +51,8 @@ function stripLines(s: McpStrip | null): string[] {
 function refusalLines(r: McpRefusal | null): string[] {
   if (!r) return []
   return [
-    conditionText(r.condition, r.values),
+    // a card's refusal is a decline reason ("This card doesn't pay for travel"); a bill's falls through to its condition
+    declineText(r.condition, r.values),
     ...(r.txHash ? [t("mcp.onAevum", { url: txUrl(r.txHash) })] : []),
   ]
 }

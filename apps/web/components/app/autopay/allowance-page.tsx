@@ -158,7 +158,9 @@ export function AllowancePage({ grantId }: { grantId: string }) {
                   <CardFace name={card.name} last4={card.last4} state={faceState(card)} />
                 </div>
                 <p className="text-body-md text-pretty">
-                  {t("allowance.card.line", { kinds: listOf(card.shopKinds.map(kindShort)) })}
+                  {card.state === "stopped" || card.state === "ended"
+                    ? t("allowance.card.over")
+                    : t("allowance.card.line", { kinds: listOf(card.shopKinds.map(kindShort)) })}
                 </p>
               </div>
             </Panel>
@@ -354,6 +356,11 @@ function Live({
             {t("allowance.stop")}
           </button>
         </div>
+      ) : a.state !== "stopping" && !ended ? (
+        // stopped or past its end, still connected: allowing it again is one press away
+        <ButtonLink href={href(`/connect?grant=${grantId}`)} variant="onInk" className="w-fit">
+          {t("allowance.allow", { app: appName })}
+        </ButtonLink>
       ) : null}
     </section>
   )

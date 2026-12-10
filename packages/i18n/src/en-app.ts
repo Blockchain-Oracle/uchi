@@ -1278,6 +1278,7 @@ export const enApp = {
   "allowance.resets": "Resets {date}",
   "allowance.card": "Its card",
   "allowance.card.line": "Buys at {kinds}, under the same limit",
+  "allowance.card.over": "Stopped with the allowance. Nothing more can be bought with it.",
   "allowance.paid": "Paid by {app}",
   "allowance.paid.empty": "Nothing paid yet",
   "allowance.bought": "Bought with its card",

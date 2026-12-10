@@ -65,6 +65,17 @@ body {
   background: var(--wash);
   flex: none;
 }
+/* a purchase's mark: the kind of shop's icon on the card's paper, as the web's purchase rows draw it */
+.logo.kind {
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--ink);
+}
+.logo.kind svg {
+  width: 18px;
+  height: 18px;
+}
 .title {
   font-weight: 650;
   letter-spacing: -0.011em;

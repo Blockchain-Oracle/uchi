@@ -122,10 +122,13 @@ export function Activity() {
       at: s.createdAt,
       el: <SendRow key={s.hash} s={s} />,
     })),
-    ...(refusals.data?.refusals ?? []).map((r) => ({
-      at: r.createdAt,
-      el: <RefusalRow key={r.id} r={r} />,
-    })),
+    // a refused card purchase is already its own Declined row above; a refused bill has only this one
+    ...(refusals.data?.refusals ?? [])
+      .filter((r) => r.kind !== "card")
+      .map((r) => ({
+        at: r.createdAt,
+        el: <RefusalRow key={r.id} r={r} />,
+      })),
   ].sort((a, b) => b.at.localeCompare(a.at))
   return (
     <div data-wide className="mx-auto flex w-full max-w-4xl flex-col gap-5">
