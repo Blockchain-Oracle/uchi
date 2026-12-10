@@ -162,7 +162,7 @@ export function ReceiptStub({ p }: { p: PublicPayment }) {
             {billAmount(p.kobo, p.serviceId)}
           </p>
           <p className="mt-2 text-sm text-mute">
-            {t("payment.paidLine", {
+            {t(p.status === "not_funded" ? "payment.unpaidLine" : "payment.paidLine", {
               biller: billerName(p.serviceId),
               last4: p.numberLast4,
               usd: usd(p.usd),
@@ -176,7 +176,10 @@ export function ReceiptStub({ p }: { p: PublicPayment }) {
         <Field label={t("payment.field.number")}>
           <span className="digits block truncate">•••• {p.numberLast4}</span>
         </Field>
-        <Field label={t("payment.field.paid")} align="right">
+        <Field
+          label={t(p.status === "not_funded" ? "payment.field.price" : "payment.field.paid")}
+          align="right"
+        >
           <span className="amount block truncate">{usd(p.usd)}</span>
         </Field>
         {/* the third field: the checked name, else the plan; airtime has neither, so the date takes the row */}

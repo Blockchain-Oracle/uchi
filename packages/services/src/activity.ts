@@ -17,7 +17,7 @@ import type {
 import { ACTIVITY_TABS } from "@uchi/api"
 import { addresses } from "@uchi/chain"
 import { currencyOf } from "@uchi/config"
-import { formatBillAmount, formatNaira, formatUsd } from "@uchi/core"
+import { formatUsd } from "@uchi/core"
 import {
   account,
   agentAllowance,
@@ -93,7 +93,8 @@ function billersMatching(q: string): string[] {
     .map(([k]) => k.slice("biller.".length))
 }
 
-const day = (d: string, end = false) => sql`(${d}::date + ${end ? 1 : 0}) - interval '1 hour'`
+// the day's bound in Lagos (UTC+1); the offset is typed, or Postgres can't tell date + int from date + interval
+const day = (d: string, end = false) => sql`(${d}::date + ${end ? 1 : 0}::int) - interval '1 hour'`
 
 function dates(at: SQL, f: ActivityFilter): SQL[] {
   // dates are Lagos days
@@ -531,7 +532,8 @@ export async function activityCsv(db: Db, v: Viewer, f: ActivityFilter): Promise
     t("csv.what"),
     t("csv.detail"),
     t("csv.by"),
-    t("csv.naira"),
+    t("csv.amount"),
+    t("csv.currency"),
     t("csv.dollars"),
     t("csv.status"),
     t("csv.onAevum"),
@@ -552,6 +554,10 @@ export async function activityCsv(db: Db, v: Viewer, f: ActivityFilter): Promise
 const biller = (id: string) => tMaybe(`biller.${id}`) ?? id
 const dollars = (base: string | bigint) => formatUsd(BigInt(base)).replace(/^\$/, "")
 
+/** Hundredths as a plain decimal ("1000.50"), never through a float. */
+const plainAmount = (minor: bigint) =>
+  `${minor / 100n}.${(minor % 100n).toString().padStart(2, "0")}`
+
 function csvRow(i: ActivityItem): (string | number | null)[] {
   if (i.source === "payment") {
     const p = i.payment
@@ -561,10 +567,9 @@ function csvRow(i: ActivityItem): (string | number | null)[] {
       biller(p.serviceId),
       `•••• ${p.numberLast4}${p.verifiedName ? ` · ${p.verifiedName}` : ""}`,
       by,
-      // naira as a plain number; airtime abroad with its currency's code ("GHS 5")
-      currencyOf(p.serviceId) === "NGN"
-        ? formatNaira(BigInt(p.kobo)).replace(/^₦/, "")
-        : formatBillAmount(BigInt(p.kobo), currencyOf(p.serviceId)),
+      // the bill in its own currency, as a plain number a spreadsheet adds up, and that currency's code
+      plainAmount(BigInt(p.kobo)),
+      currencyOf(p.serviceId),
       dollars(p.usd),
       tMaybe(`status.${p.status}`) ?? p.status,
       p.held.tx ?? "",
@@ -578,6 +583,7 @@ function csvRow(i: ActivityItem): (string | number | null)[] {
       p.cardName,
       p.by ?? t("csv.you"),
       "",
+      "",
       dollars(p.captured !== "0" ? p.captured : p.held),
       tMaybe(`purchase.status.${p.status}`) ?? p.status,
       p.holdTx ?? "",
@@ -590,17 +596,19 @@ function csvRow(i: ActivityItem): (string | number | null)[] {
       i.send.to,
       t("csv.you"),
       "",
+      "",
       `-${dollars(i.send.amount)}`,
       i.send.status,
       i.send.tx ?? "",
     ]
   if (i.source === "in")
-    return [i.at, t("csv.in"), i.in.from, "", "", dollars(i.in.usd), t("csv.received"), i.in.tx]
+    return [i.at, t("csv.in"), i.in.from, "", "", "", dollars(i.in.usd), t("csv.received"), i.in.tx]
   return [
     i.at,
     t("csv.refused"),
     i.refusal.appName,
     i.refusal.appName,
+    "",
     "",
     "",
     tMaybe(`condition.${i.refusal.condition}`, i.refusal.values) ?? i.refusal.condition,
