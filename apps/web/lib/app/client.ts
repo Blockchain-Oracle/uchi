@@ -309,6 +309,8 @@ export const api = {
     call<{ kind: "queued" } | { kind: "refused" } | { kind: "invalid" }>(`/api/i/${id}/receipt`, {
       email,
     }),
+  cardShop: (cardId: string, shop: string, stopped: boolean) =>
+    call<{ kind: string; stopped?: boolean }>("/api/cards/shops", { cardId, shop, stopped }),
   cardFreeze: (cardId: string, frozen: boolean) =>
     call<{ kind: string; state?: string }>("/api/cards/freeze", { cardId, frozen }),
   cardDetailsChallenge: () => call<{ challengeId: string; options: unknown }>("/api/cards/details"),

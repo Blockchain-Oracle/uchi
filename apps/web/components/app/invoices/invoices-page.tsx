@@ -204,7 +204,8 @@ function inTab(r: InvoiceListRow, tab: InvoicesTab): boolean {
     case "all":
       return true
     case "open":
-      return r.state === "open" || r.state === "paying" || r.state === "overdue"
+      // as the count: overdue has its own tab
+      return r.state === "open" || r.state === "paying"
     case "overdue":
       return r.state === "overdue"
     case "paid":

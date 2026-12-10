@@ -459,12 +459,28 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
         values,
       ),
       ...(chip ? { chip } : {}),
-      title: t(reminder ? "email.invoice.reminder.title" : "email.invoice.sent.title", values),
+      // a reminder says where the due date stands: "Invoice 0007 is 3 days overdue" (DESIGN.md § Invoice emails)
+      title: reminder
+        ? f.overdueDays > 0
+          ? t(
+              f.overdueDays === 1
+                ? "email.invoice.reminder.overdueOne"
+                : "email.invoice.reminder.overdue",
+              {
+                ...values,
+                days: String(f.overdueDays),
+              },
+            )
+          : f.dueToday
+            ? t("email.invoice.reminder.today", values)
+            : t("email.invoice.reminder.title", values)
+        : t("email.invoice.sent.title", values),
       amount: f.usd,
       lines: [
         t(f.receipt ? "email.invoice.dueReceipt" : "email.invoice.dueOn", values),
         ...(f.note ? [f.note] : []),
         t("email.invoice.checked", values),
+        ...(reminder ? [t("email.invoice.reminder.once")] : []),
       ],
       cta: { label: t("email.invoice.cta"), url: `${app}/i/${row.ref}` },
       foot: invoiceFoot,

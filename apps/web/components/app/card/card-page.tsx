@@ -32,6 +32,7 @@ import { NewCard } from "./new-card"
 import { PayOwed } from "./pay-owed"
 import { PurchaseRow } from "./purchase-row"
 import { ShareCard } from "./share-card"
+import { Subscriptions } from "./subscriptions"
 import { TryPanel } from "./try-panel"
 
 /**
@@ -99,7 +100,7 @@ export function CardPage({ id }: { id: string }) {
       </Panel>
     )
 
-  const { card: c, purchases, owed, limits, share } = q.data
+  const { card: c, purchases, owed, limits, share, subscriptions } = q.data
   const openHolds = purchases.filter(purchaseOpen).length
   const live = isLive(c)
   const refresh = () => qc.invalidateQueries({ queryKey: keys.card(id) })
@@ -376,6 +377,9 @@ export function CardPage({ id }: { id: string }) {
               </ul>
             )}
           </section>
+          <div className="max-lg:order-3">
+            <Subscriptions cardId={c.id} list={subscriptions} live={live} onChange={refresh} />
+          </div>
         </div>
       </div>
 

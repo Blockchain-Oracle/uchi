@@ -80,6 +80,7 @@ export type DeclineReason =
   | "aevum-late"
   | "card-paused"
   | "not-ours"
+  | "shop-stopped"
 
 /** The issuer's result code for each reason (D-S03-6). Our page always shows our reason, not this. */
 export const ISSUER_RESULT: Record<DeclineReason, string> = {
@@ -97,6 +98,16 @@ export const ISSUER_RESULT: Record<DeclineReason, string> = {
   "aevum-late": "INSUFFICIENT_FUNDS",
   "card-paused": "INSUFFICIENT_FUNDS",
   "not-ours": "UNAUTHORIZED_MERCHANT",
+  // Stop this shop (A26): the person said no to this shop on this card
+  "shop-stopped": "UNAUTHORIZED_MERCHANT",
+}
+
+/**
+ * The key a shop is stopped by on a card: its descriptor as the issuer sends it, trimmed, spaces folded and
+ * lowercased, so "UCHI STREAMING" and "Uchi  Streaming " are one shop.
+ */
+export function shopKeyOf(descriptor: string): string {
+  return descriptor.trim().replace(/\s+/g, " ").toLowerCase().slice(0, 80)
 }
 
 export type Decline = { reason: DeclineReason; values: Record<string, string> }

@@ -62,6 +62,7 @@ import {
   invoiceState,
   lagosDate,
   parseSnapshot,
+  parseUsd,
   reminderPlan,
   snapshotAddsUp,
 } from "@uchi/core"
@@ -2042,4 +2043,105 @@ export async function emailInvoiceReceipt(
     dedupe: `invoice-receipt:${id}:${addr.id}`,
   })
   return { kind: "queued" }
+}
+
+// ------------------------------------------------------------------ AI apps (D-S06b-13)
+
+/**
+ * `draft_invoice`: an AI app writes a Draft, "Drafted by <app>". It has no number, no `/i` page and no signature;
+ * only the person's Face ID on New invoice sends it. The sender's details come from their last invoice.
+ */
+export async function mcpDraftInvoice(
+  db: Db,
+  viewer: Viewer,
+  appName: string,
+  input: {
+    client: string
+    clientEmail?: string | undefined
+    lines: { description: string; quantity: number; priceUsd: string }[]
+    due?: "receipt" | "7" | "14" | "30" | undefined
+    note?: string | undefined
+  },
+  now = Date.now(),
+) {
+  const [last] = await db
+    .select({ draft: invoice.draft })
+    .from(invoice)
+    .where(
+      and(
+        eq(invoice.accountId, viewer.accountId),
+        ne(invoice.status, "draft"),
+        isNotNull(invoice.draft),
+      ),
+    )
+    .orderBy(desc(invoice.createdAt))
+    .limit(1)
+  const from = last?.draft?.from ?? { name: viewer.displayName ?? "" }
+  const email = input.clientEmail?.trim().toLowerCase() || undefined
+  const draft: InvoiceDraft = {
+    from,
+    client: { name: input.client.trim(), ...(email ? { email } : {}) },
+    lines: input.lines.map((l) => ({
+      description: l.description.trim(),
+      quantity: l.quantity,
+      unitPrice: (parseUsd(l.priceUsd.replace(/^\$/, "")) ?? 0n).toString(),
+    })),
+    due: { kind: input.due ?? "14", date: "" },
+    ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+    reminders: Boolean(email),
+  }
+  const r = await saveDraft(db, viewer, { draft, draftedBy: appName })
+  if (!r) return null
+  const paper = paperOfDraft(r.draft, viewer.address, lagosDate(now))
+  return {
+    invoiceId: r.id,
+    status: "draft" as const,
+    signed: false,
+    client: paper.to.name,
+    lines: paper.lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      priceUsd: formatUsd(BigInt(l.unitPrice)),
+      amountUsd: formatUsd(BigInt(l.amount)),
+    })),
+    totalUsd: formatUsd(BigInt(paper.total)),
+    due: paper.due,
+    draftedBy: appName,
+    reviewUrl: `${env.appOrigin()}/invoices/new?draft=${r.id}`,
+  }
+}
+
+/** `my_invoices`: numbers, clients' names, totals, states and who paid; never a client's email. */
+export async function mcpMyInvoices(db: Db, viewer: Viewer, now = Date.now()) {
+  const v = await myInvoices(db, viewer, now)
+  const ids = v.rows.map((r) => r.id)
+  const payers = ids.length
+    ? await db
+        .select({ id: invoice.id, payer: invoice.payer, tx: invoice.paidTx })
+        .from(invoice)
+        .where(inArray(invoice.id, ids))
+    : []
+  const by = new Map(payers.map((p) => [p.id, p]))
+  return {
+    owedUsd: formatUsd(BigInt(v.owed.total)),
+    overdueUsd: formatUsd(BigInt(v.overdue.total)),
+    paidThisMonthUsd: formatUsd(BigInt(v.paidThisMonth.total)),
+    counts: v.counts,
+    invoices: v.rows.slice(0, 50).map((r) => ({
+      invoiceId: r.id,
+      number: r.number,
+      client: r.client,
+      state: r.state,
+      totalUsd: formatUsd(BigInt(r.amount)),
+      due: r.due,
+      paidAt: r.paidAt,
+      paidBy: by.get(r.id)?.payer ?? null,
+      paidTx: by.get(r.id)?.tx ?? null,
+      draftedBy: r.draftedBy,
+      url:
+        r.state === "draft"
+          ? `${env.appOrigin()}/invoices/new?draft=${r.id}`
+          : `${env.appOrigin()}/i/${r.id}`,
+    })),
+  }
 }

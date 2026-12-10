@@ -18,10 +18,11 @@ import {
   declineFromRefusal,
   heldFor,
   ISSUER_RESULT,
+  shopKeyOf,
   shopKindOf,
   unitsFromCents,
 } from "@uchi/core"
-import { card, type Db, purchase } from "@uchi/db"
+import { card, cardShopBlock, type Db, purchase } from "@uchi/db"
 import { cardKeyAccount, holdIdOf, newId, notify, topics } from "@uchi/services"
 import { and, eq, notInArray, sql } from "drizzle-orm"
 import {
@@ -148,6 +149,14 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
     if (used) return decline(m.token, "card-used", "one-purchase card already used")
   }
 
+  // Stop this shop (A26): one primary-key read, before anything is signed or sent
+  const shopName = (m.merchant?.descriptor ?? "A shop").trim().slice(0, 80)
+  const [blocked] = await g.db
+    .select({ shop: cardShopBlock.shop })
+    .from(cardShopBlock)
+    .where(and(eq(cardShopBlock.cardId, c.id), eq(cardShopBlock.shopKey, shopKeyOf(shopName))))
+    .limit(1)
+
   const askedCents = m.amounts?.cardholder?.amount ?? m.amount ?? 0
   const issuerHoldCents = m.amounts?.hold?.amount ?? askedCents
   const mcc = m.merchant?.mcc ?? null
@@ -173,7 +182,7 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
       accountId: c.accountId,
       issuerToken: m.token,
       holdId,
-      shop: (m.merchant?.descriptor ?? "A shop").trim().slice(0, 80),
+      shop: shopName,
       mcc,
       shopKind,
       asked,
@@ -219,6 +228,9 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
       endedAt: new Date(),
       ...extra,
     })
+
+  // a stopped shop declines like any decline, with its row and reason; no hold is signed and nothing moves
+  if (blocked) return declined({ reason: "shop-stopped", values: { shop: blocked.shop } })
 
   // sign the hold with this card's key
   const key = cardKeyAccount(c.keyIndex)

@@ -150,7 +150,7 @@ function fixFor(p: PurchaseView, href: (p: string) => string) {
     to:
       r === "not-enough-dollars"
         ? href("/")
-        : href(`/card/${p.cardId}${change ? "?change=1" : ""}`),
+        : href(`/card/${p.cardId}${change ? "?change=1" : r === "shop-stopped" ? "#shops" : ""}`),
   }
 }
 

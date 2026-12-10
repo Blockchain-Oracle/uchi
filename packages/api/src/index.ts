@@ -253,6 +253,12 @@ export const CardFreezeRequest = z.object({
   cardId: z.string().min(4).max(64),
   frozen: z.boolean(),
 })
+/** Stop this shop on this card, or allow it again (A26): no Face ID, as freezing. */
+export const CardShopStopRequest = z.object({
+  cardId: z.string().min(4).max(64),
+  shop: z.string().trim().min(1).max(80),
+  stopped: z.boolean(),
+})
 export const CardTryRequest = z.object({
   cardId: z.string().min(4).max(64),
   kind: z.enum(["groceries", "streaming", "dinner", "travel", "casino"]),
@@ -341,6 +347,23 @@ export type CardAnswer = {
   limits: CardLimitView[]
   /** Who it is shared with now, or was last (null if it never was). */
   share: CardShareView | null
+  /** Shops that charge this card about monthly, and shops stopped on it (A26). */
+  subscriptions: SubscriptionView[]
+}
+/** A repeat shop on a card (A26, D-S06b-11): two charges about a month apart (minutes apart on the test network). */
+export type SubscriptionView = {
+  cardId: string
+  shop: string
+  shopKey: string
+  shopKind: number
+  charges: number
+  lastAt: string | null
+  lastUsd: string | null
+  /** The last charge plus the gap between the last two. */
+  nextAt: string | null
+  stoppedAt: string | null
+  /** Purchases there declined since it was stopped. */
+  declinedSince: number
 }
 export type CardsAnswer = { cards: CardView[]; purchases: PurchaseView[]; owed: string }
 

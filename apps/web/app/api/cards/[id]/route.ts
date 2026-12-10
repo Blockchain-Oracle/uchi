@@ -1,6 +1,13 @@
 import type { CardAnswer } from "@uchi/api"
 import { card } from "@uchi/db"
-import { cardView, limitHistory, owedOf, purchaseViews, shareOf } from "@uchi/services"
+import {
+  cardSubscriptions,
+  cardView,
+  limitHistory,
+  owedOf,
+  purchaseViews,
+  shareOf,
+} from "@uchi/services"
 import { and, eq } from "drizzle-orm"
 import { json, problem } from "@/lib/server/api"
 import { db } from "@/lib/server/db"
@@ -19,12 +26,20 @@ export async function GET(
     .from(card)
     .where(and(eq(card.id, id), eq(card.accountId, v.accountId)))
   if (!c) return problem(404, "card")
-  const [view, purchases, owed, limits, share] = await Promise.all([
+  const [view, purchases, owed, limits, share, subscriptions] = await Promise.all([
     cardView(c),
     purchaseViews(db(), v.accountId, c.id),
     owedOf(v.address),
     limitHistory(db(), c.id),
     shareOf(db(), c.id),
+    cardSubscriptions(db(), v.accountId, c.id),
   ])
-  return json({ card: view, purchases, owed: owed.toString(), limits, share } satisfies CardAnswer)
+  return json({
+    card: view,
+    purchases,
+    owed: owed.toString(),
+    limits,
+    share,
+    subscriptions,
+  } satisfies CardAnswer)
 }

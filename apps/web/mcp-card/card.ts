@@ -12,7 +12,18 @@ import { BILLER_LOGO } from "../lib/biller-logos"
 import { callTool, connect, openLink, type ToolResult, updateModelContext } from "./bridge"
 
 type Refused = { ok: false; condition: string; copy: string; fix_url: string | null }
-type View = McpBill | McpPurchase | McpAllowance | Refused
+/** A Draft an AI app wrote (S06b): only the person's Face ID, in the app, sends it. */
+type McpInvoice = {
+  view: "invoice"
+  status: "draft"
+  client: string
+  lines: { description: string; quantity: number; priceUsd: string; amountUsd: string }[]
+  totalUsd: string
+  due: string
+  draftedBy: string
+  reviewUrl: string
+}
+type View = McpBill | McpPurchase | McpAllowance | McpInvoice | Refused
 type Secrets = {
   token?: string
   units?: string
@@ -355,6 +366,30 @@ function allowanceView(a: McpAllowance): string {
   </div></article>`
 }
 
+function invoiceView(v: McpInvoice): string {
+  const lines = v.lines
+    .map(
+      (l) =>
+        `<li><div class="grow"><p class="title">${esc(l.description)}</p><p class="sub">${esc(
+          `${l.quantity} × ${l.priceUsd}`,
+        )}</p></div><span class="mono">${esc(l.amountUsd)}</span></li>`,
+    )
+    .join("")
+  const due = new Date(`${v.due}T00:00:00Z`).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  })
+  return `<article class="sheet"><div class="body">
+    <header class="row"><div class="grow"><p class="label">${esc(t("mcpCard.invoice.label", { client: v.client }))}</p></div><span class="pill">${esc(t("mcpCard.invoice.draft"))}</span></header>
+    <div class="amount"><span class="naira">${esc(v.totalUsd)}</span><span class="usd">${esc(t("mcpCard.invoice.due", { due }))}</span></div>
+    <ul class="list">${lines}</ul>
+    <p class="line">${esc(t("mcpCard.invoice.sentence", { app: v.draftedBy }))}</p>
+    <div class="actions">${link(v.reviewUrl, t("mcpCard.invoice.review"), "primary")}</div>
+    <p class="foot"><span>${esc(t("mcpCard.test"))}</span></p>
+  </div></article>`
+}
+
 function refusedView(r: Refused): string {
   return `<article class="sheet"><div class="body"><p class="sentence">${esc(r.copy)}</p>${
     r.fix_url ? `<div class="actions">${link(r.fix_url, t("mcpCard.fix"), "primary")}</div>` : ""
@@ -370,6 +405,7 @@ function render() {
   else if ("view" in view && view.view === "bill") root.innerHTML = billView(view)
   else if ("view" in view && view.view === "purchase") root.innerHTML = purchaseView(view)
   else if ("view" in view && view.view === "allowance") root.innerHTML = allowanceView(view)
+  else if ("view" in view && view.view === "invoice") root.innerHTML = invoiceView(view)
 }
 
 // ------------------------------------------------------------------ following it live
@@ -392,7 +428,7 @@ async function take(result: ToolResult) {
     "view" in view
       ? view.view === "bill"
         ? view.stage
-        : view.view === "purchase"
+        : view.view === "purchase" || view.view === "invoice"
           ? view.status
           : view.state
       : "refused"

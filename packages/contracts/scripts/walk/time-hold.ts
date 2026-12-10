@@ -61,6 +61,7 @@ const types = {
   Hold: [
     { name: "allowanceId", type: "bytes32" },
     { name: "holdId", type: "bytes32" },
+    { name: "asked", type: "uint128" },
     { name: "amount", type: "uint128" },
     { name: "shopKind", type: "uint8" },
     { name: "expiresAt", type: "uint48" },
@@ -96,6 +97,7 @@ for (let i = 0; i < RUNS; i++) {
     message: {
       allowanceId,
       holdId,
+      asked: AMOUNT,
       amount: AMOUNT,
       shopKind: SHOP_KINDS.subscriptions,
       expiresAt,
@@ -108,7 +110,16 @@ for (let i = 0; i < RUNS; i++) {
     data: encodeFunctionData({
       abi: allowancesAbi,
       functionName: "holdWithSig",
-      args: [allowanceId, holdId, AMOUNT, SHOP_KINDS.subscriptions, expiresAt, deadline, sig],
+      args: [
+        allowanceId,
+        holdId,
+        AMOUNT,
+        AMOUNT,
+        SHOP_KINDS.subscriptions,
+        expiresAt,
+        deadline,
+        sig,
+      ],
     }),
     nonce: nonce++,
     gas: HOLD_GAS,

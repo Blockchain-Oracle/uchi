@@ -8,6 +8,7 @@ import {
   BILL_KINDS,
   type BillKind,
   currencyOf,
+  INVOICE_LIMITS,
   MCP_ORIGIN,
 } from "@uchi/config"
 import { maskName } from "@uchi/core"
@@ -21,6 +22,8 @@ import {
   mcpBills,
   mcpCancelBill,
   mcpCardPurchase,
+  mcpDraftInvoice,
+  mcpMyInvoices,
   mcpPayBill,
   mcpPayments,
   mcpPurchaseStatus,
@@ -50,6 +53,7 @@ const INSTRUCTIONS = [
   "Buying with the AI app's own card: card_purchase { shop, amountUsd, kind, reason }. On the test network the purchase goes through the card issuer's simulator. You never see the card number.",
   "Hosts that draw MCP Apps show quote, pay_bill, order_status, card_purchase and my_allowance as Uchi's card, which follows the payment and has Stop. When it shows, point the person to it instead of repeating it.",
   "A refusal answers { ok: false, condition, copy, fix_url }: say the copy and offer the fix link. Never retry a refused payment in a loop.",
+  "Getting paid: draft_invoice { client, clientEmail?, lines: [{ description, quantity, priceUsd }], due?, note? } writes a Draft in the person's Uchi; it is not sent, numbered or signed. Its card's Review and send opens Uchi, where the person checks it and signs it with Face ID; only then does the client get it. my_invoices lists what's owed, overdue and paid.",
   "Removing Uchi from the AI app doesn't stop its allowance: the person presses Stop on the card or at app.uchipay.xyz/autopay. Amounts are in naira for bills and dollars for the card. Test network: nothing real is bought.",
 ].join("\n\n")
 
@@ -71,6 +75,8 @@ const PERSONAL = new Set([
   "allowance_view",
   "allowance_stop",
   "purchase_status",
+  "draft_invoice",
+  "my_invoices",
 ])
 
 export function needsSignIn(tool: string, args: unknown): boolean {
@@ -531,6 +537,82 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
       _meta: APP_ONLY,
     },
     allowanceAnswer,
+  )
+
+  server.registerTool(
+    "draft_invoice",
+    {
+      title: "Draft an invoice",
+      description:
+        'Draft an invoice to the person\'s client, in dollars (test network). It is saved as a Draft in their Uchi, "Drafted by" this app: it is not numbered, not signed and not sent. Only the person sends it, with Face ID, from the card\'s Review and send. Amounts are dollars with cents ("300" or "12.50").',
+      inputSchema: z.object({
+        client: z
+          .string()
+          .trim()
+          .min(1)
+          .max(INVOICE_LIMITS.nameMax)
+          .describe("Who it's to (a person or a company)"),
+        clientEmail: z
+          .string()
+          .trim()
+          .email()
+          .max(254)
+          .optional()
+          .describe("Their email: Uchi emails them the invoice once it's sent"),
+        lines: z
+          .array(
+            z.object({
+              description: z.string().trim().min(1).max(INVOICE_LIMITS.descriptionMax),
+              quantity: z.number().int().min(1).max(INVOICE_LIMITS.maxQuantity).default(1),
+              priceUsd: z
+                .string()
+                .regex(/^\$?\d{1,5}(\.\d{1,2})?$/)
+                .describe("Price of one, in dollars"),
+            }),
+          )
+          .min(1)
+          .max(INVOICE_LIMITS.maxLines),
+        due: z
+          .enum(["receipt", "7", "14", "30"])
+          .optional()
+          .describe("When it's due: on receipt or days after sending (default 14)"),
+        note: z.string().trim().max(INVOICE_LIMITS.noteMax).optional(),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+      _meta: CARD_META,
+    },
+    async (input) => {
+      const no = needs("read")
+      if (no || !ctx) return no ?? fail("")
+      const d = await mcpDraftInvoice(db(), ctx.viewer, appName, input)
+      if (!d) return fail(t("mcpCard.invoice.failed"))
+      return text(
+        t("mcpCard.invoice.drafted", { client: d.client, usd: d.totalUsd, url: d.reviewUrl }),
+        { view: "invoice", ...d },
+      )
+    },
+  )
+
+  server.registerTool(
+    "my_invoices",
+    {
+      title: "Invoices",
+      description:
+        "The person's invoices: what clients owe, what's overdue and paid this month, and each invoice's number, client, state, total and who paid it (an address on Aevum). Never a client's email.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () => {
+      const no = needs("read")
+      if (no || !ctx) return no ?? fail("")
+      const v = await mcpMyInvoices(db(), ctx.viewer)
+      return text(JSON.stringify(v, null, 2), v)
+    },
   )
 
   server.registerTool(
