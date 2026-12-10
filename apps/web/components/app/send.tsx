@@ -177,7 +177,8 @@ function SendBody({ onClose }: { onClose: () => void }) {
           size="lg"
           busy={busy}
           aria-busy={busy}
-          disabled={missing !== null || badAddress}
+          // a wrong address keeps the button live: pressing it is what shows why it can't go yet
+          disabled={missing !== null}
         >
           {amount > 0n
             ? t("send.button", { usd: usd(amount.toString()), method })
