@@ -3,7 +3,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LinkView, Preview, PrivatePayment } from "@uchi/api"
 import { type BillKind, SUPPORT_EMAIL } from "@uchi/config"
 import { t } from "@uchi/i18n"
-import { BadgeCheck, Fingerprint, KeyRound, ScanFace, ShieldCheck, Wallet } from "lucide-react"
+import {
+  BadgeCheck,
+  Fingerprint,
+  KeyRound,
+  PencilLine,
+  ScanFace,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { EmailField } from "@/components/app/email-field"
 import { Review } from "@/components/app/pay/review"
@@ -18,15 +27,17 @@ import { TestNetworkChip } from "@/components/ui/qday"
 import { Sheet } from "@/components/ui/sheet"
 import { StatusPill } from "@/components/ui/status-pill"
 import { useHref } from "@/lib/app/base"
-import { api } from "@/lib/app/client"
+import { api, type BillAskBody } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { naira, usd } from "@/lib/app/format"
 import { useLinkUrl } from "@/lib/app/link-url"
 import { useLive } from "@/lib/app/live"
 import { useMethodKind, useMethodName } from "@/lib/app/passkey"
 import { BillCard, left, TimeChip } from "./bill-card"
+import { PriceInput, useBillPrice } from "./price"
 import { LinkShare } from "./share"
 import { WalletPay } from "./wallet-pay"
+import { LinkWords } from "./words"
 
 type Stop = { id: string; values: Record<string, string> }
 
@@ -338,6 +349,9 @@ function Paid({ link }: { link: LinkView }) {
 /** The asker's own link: where it stands, the share block, and Cancel or Ask again. */
 function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => void }) {
   const [confirm, setConfirm] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const router = useRouter()
+  const href = useHref()
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<Stop | null>(null)
   const url = useLinkUrl(link.id)
@@ -401,6 +415,12 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
               {t("link.again")}
             </Button>
           ) : null}
+          {link.state === "open" && link.owner ? (
+            <Button variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
+              <PencilLine className="size-4" aria-hidden />
+              {t("link.edit")}
+            </Button>
+          ) : null}
           {link.state !== "expired" ? (
             <Button variant="secondary" disabled={busy} onClick={() => setConfirm(true)}>
               {t("link.cancel")}
@@ -429,6 +449,94 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
           </Button>
         </div>
       </Sheet>
+      {link.owner ? (
+        <EditSheet
+          key={editing ? "open" : "closed"}
+          link={link}
+          ask={link.owner.ask as BillAskBody}
+          open={editing}
+          onClose={() => setEditing(false)}
+          onEdited={(l) => {
+            setEditing(false)
+            onChange(l)
+            router.replace(href(`/p/${l.id}`))
+          }}
+        />
+      ) : null}
     </section>
+  )
+}
+
+/**
+ * Edit before anyone pays (D-S04-2): the amount or the plan, the name and the note. A new link replaces this one;
+ * the old address says where the new one is. Refused while someone is paying (`link-being-paid`).
+ */
+function EditSheet({
+  link,
+  ask,
+  open,
+  onClose,
+  onEdited,
+}: {
+  link: LinkView
+  ask: BillAskBody
+  open: boolean
+  onClose: () => void
+  onEdited: (l: LinkView) => void
+}) {
+  const kind = link.bill.kind as BillKind
+  const price = useBillPrice({
+    kind,
+    serviceId: link.bill.serviceId,
+    renewKobo: kind === "tv" ? link.bill.kobo : null,
+    start: { kobo: ask.kobo ?? null, plan: ask.plan ?? null },
+  })
+  const [askedBy, setAskedBy] = useState(link.askedBy)
+  const [note, setNote] = useState(link.note ?? "")
+  const [busy, setBusy] = useState(false)
+  const [stop, setStop] = useState<Stop | null>(null)
+  const priced = price.keypad || kind === "data" ? price.ready : true
+
+  const save = async () => {
+    if (!askedBy.trim()) return setStop({ id: "asked-by-missing", values: {} })
+    setBusy(true)
+    setStop(null)
+    try {
+      const r = await api.editLink(link.id, {
+        ask: {
+          ...ask,
+          ...(price.keypad && price.kobo ? { kobo: price.kobo.toString() } : {}),
+          ...(kind === "data" && price.plan ? { plan: price.plan } : {}),
+        },
+        askedBy: askedBy.trim(),
+        ...(note.trim() ? { note: note.trim() } : {}),
+      })
+      if (r.kind === "made") onEdited(r.link)
+      else setStop({ id: r.id, values: r.values })
+    } catch {
+      setStop({ id: "network", values: {} })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title={t("link.edit.title")} locked={busy}>
+      <div className="flex flex-col gap-4">
+        <PriceInput price={price} they />
+        <LinkWords askedBy={askedBy} onAskedBy={setAskedBy} note={note} onNote={setNote} />
+        <p className="text-[14px] text-mute">{t("link.edit.body")}</p>
+        {stop ? <ConditionLine id={stop.id} values={stop.values} /> : null}
+        <Button
+          size="lg"
+          className="w-full"
+          busy={busy}
+          disabled={!priced}
+          onClick={() => void save()}
+        >
+          {t("link.edit.save")}
+        </Button>
+      </div>
+    </Sheet>
   )
 }

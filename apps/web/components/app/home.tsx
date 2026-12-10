@@ -1,6 +1,6 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
-import type { Me, PurchaseView } from "@uchi/api"
+import type { LinkView, Me, PurchaseView } from "@uchi/api"
 import { BILL_KINDS, type BillerId, NIGERIA_BILLERS } from "@uchi/config"
 import { nairaAbout } from "@uchi/core"
 import { t } from "@uchi/i18n"
@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
+  ChevronRight,
   CreditCard,
   FlaskConical,
   History,
@@ -34,6 +35,7 @@ import { BILLER_LOGO, QDAY_LOGO } from "@/lib/biller-logos"
 import { AddMoney } from "./add-money"
 import { PurchaseRow } from "./card/purchase-row"
 import { CardTeaser } from "./card-teaser"
+import { left } from "./links/bill-card"
 import { PaymentRow } from "./payment-row"
 import { useMe } from "./providers"
 
@@ -50,6 +52,9 @@ export function Home() {
   const payments = useQuery({ queryKey: keys.payments, queryFn: api.payments, enabled: member })
   const saved = useQuery({ queryKey: keys.savedBills, queryFn: api.savedBills, enabled: member })
   const cards = useQuery({ queryKey: keys.cards, queryFn: api.cards, enabled: member })
+  // links this account or this browser asked for (a visitor's too: the browser owns them until it signs in)
+  const links = useQuery({ queryKey: keys.links, queryFn: api.links, enabled: me !== undefined })
+  const asked = (links.data?.links ?? []).filter((l) => LINK_SHOWN.has(l.state)).slice(0, 4)
   const list = payments.data?.payments ?? []
   // bills and card purchases together, newest first
   const recent: Recent[] = [
@@ -109,6 +114,8 @@ export function Home() {
       {member && (saved.data?.bills.length ?? 0) > 0 ? (
         <Saved bills={saved.data?.bills ?? []} />
       ) : null}
+
+      {asked.length > 0 ? <YourLinks links={asked} /> : null}
 
       {member ? (
         payments.isPending ? (
@@ -695,6 +702,44 @@ export function Saved({
             </li>
           )
         })}
+      </ul>
+    </section>
+  )
+}
+
+/** On Home: links still waiting, being paid, or paid or sent back lately. */
+const LINK_SHOWN = new Set<LinkView["state"]>(["open", "being_paid", "paid", "refunded"])
+
+/** The links you asked for (flows/pay-link.md): each opens its page, where it is shared, edited or cancelled. */
+function YourLinks({ links }: { links: LinkView[] }) {
+  const href = useHref()
+  return (
+    <section aria-labelledby="your-links" className="flex flex-col gap-3">
+      <SectionHead id="your-links" title={t("link.yours")} />
+      <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-card">
+        {links.map((l) => (
+          <li key={l.id}>
+            <Link
+              href={href(`/p/${l.id}`)}
+              className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-paper sm:px-5"
+            >
+              <BillerLogo serviceId={l.bill.serviceId} kind={l.bill.kind} size="size-11" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{billerName(l.bill.serviceId)}</span>
+                <span className="block text-body-sm text-mute">
+                  <span className="digits">•••• {l.bill.numberLast4}</span> ·{" "}
+                  {l.state === "open"
+                    ? t("link.owner.open", { left: left(Date.parse(l.expiresAt), Date.now()) })
+                    : t(`link.owner.${l.state}`)}
+                </span>
+              </span>
+              <span className="amount shrink-0 font-display text-[17px] font-semibold tracking-[-0.02em]">
+                {naira(l.bill.kobo)}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-mute max-sm:hidden" aria-hidden />
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   )

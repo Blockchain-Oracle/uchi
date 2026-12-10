@@ -818,6 +818,7 @@ export function AmountInput({
   minKobo,
   problem,
   balance,
+  they = false,
 }: {
   presets: readonly bigint[]
   value: string
@@ -826,6 +827,8 @@ export function AmountInput({
   minKobo: bigint
   problem: { id: string; values: Record<string, string> } | null
   balance: string | null
+  /** The asker sets an amount someone else pays. */
+  they?: boolean
 }) {
   const short = balance !== null && dollars !== null && BigInt(balance) < dollars
   const [adding, setAdding] = useState(false)
@@ -849,7 +852,7 @@ export function AmountInput({
           />
         </span>
         <span className="amount inline-flex rounded-full border border-rule bg-card px-3 py-1 text-[14px] font-semibold text-ink">
-          {dollars ? t("pay.amount.usd", { usd: usd(dollars) }) : " "}
+          {dollars ? t(they ? "pay.amount.theyUsd" : "pay.amount.usd", { usd: usd(dollars) }) : " "}
         </span>
       </label>
       <div className="flex flex-wrap gap-2">

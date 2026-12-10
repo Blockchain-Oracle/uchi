@@ -1,6 +1,5 @@
 "use client"
 import type { LinkView } from "@uchi/api"
-import { LINK_LIMITS } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { useEffect, useState } from "react"
 import { billerName } from "@/components/ui/biller"
@@ -13,6 +12,7 @@ import { naira, usd } from "@/lib/app/format"
 import { useLinkUrl } from "@/lib/app/link-url"
 import { BillCard, left, TimeChip } from "./bill-card"
 import { LinkShare } from "./share"
+import { LinkWords } from "./words"
 
 const NAME_KEY = "uchi.askedBy"
 
@@ -105,39 +105,7 @@ export function AskSheet({
               </>
             }
           />
-          <label className="flex flex-col gap-1.5">
-            <span className="flex items-baseline justify-between gap-3 text-[14px] font-semibold">
-              {t("link.askedBy")}
-              <span className="font-normal text-mute">{t("link.askedBy.help")}</span>
-            </span>
-            <input
-              value={askedBy}
-              onChange={(e) => setAskedBy(e.target.value)}
-              maxLength={LINK_LIMITS.askedByMax}
-              aria-label={t("link.askedBy")}
-              autoComplete="given-name"
-              className="h-14 rounded-2xl border border-input bg-card px-4 text-[16px] outline-none focus:border-ink focus:ring-3 focus:ring-ink/15"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="flex items-baseline justify-between gap-3 text-[14px] font-semibold">
-              <span>
-                {t("link.note")}{" "}
-                <span className="font-normal text-mute">({t("link.note.optional")})</span>
-              </span>
-              <span className="digits text-[12px] font-normal text-mute">
-                {note.length}/{LINK_LIMITS.noteMax}
-              </span>
-            </span>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={LINK_LIMITS.noteMax}
-              aria-label={t("link.note")}
-              placeholder={t("link.note.placeholder")}
-              className="h-14 rounded-2xl border border-input bg-card px-4 text-[16px] outline-none placeholder:text-mute/70 focus:border-ink focus:ring-3 focus:ring-ink/15"
-            />
-          </label>
+          <LinkWords askedBy={askedBy} onAskedBy={setAskedBy} note={note} onNote={setNote} />
           {problem ? (
             <ConditionLine
               id={problem.id}

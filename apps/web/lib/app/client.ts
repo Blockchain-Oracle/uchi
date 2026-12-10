@@ -267,6 +267,7 @@ export const keys = {
   payments: ["payments"] as const,
   payment: (id: string) => ["payment", id] as const,
   savedBills: ["saved-bills"] as const,
+  links: ["links"] as const,
   savedBill: (id: string) => ["saved-bill", id] as const,
   email: (owner: string, id?: string) => ["email", owner, id ?? ""] as const,
   catalogue: (kind: string) => ["catalogue", kind] as const,

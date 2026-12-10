@@ -1,15 +1,12 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
 import type { LinkView, Preview, TapView } from "@uchi/api"
-import { type BillKind, NAIRA_PRESETS_KOBO } from "@uchi/config"
-import { parseNaira, usdForKobo } from "@uchi/core"
+import type { BillKind } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { BadgeCheck, Flag, Send, ShieldCheck } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { AmountInput } from "@/components/app/pay/flow"
-import { planName, specFor } from "@/components/app/pay/spec"
-import { billerName } from "@/components/ui/biller"
+import { specFor } from "@/components/app/pay/spec"
 import { Button } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
 import { Skeleton } from "@/components/ui/panel"
@@ -17,11 +14,12 @@ import { TestNetworkChip } from "@/components/ui/qday"
 import { Sheet } from "@/components/ui/sheet"
 import { When } from "@/components/ui/when"
 import { useHref } from "@/lib/app/base"
-import { api, keys } from "@/lib/app/client"
+import { api } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { naira, usd } from "@/lib/app/format"
 import { BillCard } from "./bill-card"
 import { Payable } from "./pay-link"
+import { PriceInput, useBillPrice } from "./price"
 
 type Stop = { id: string; values: Record<string, string> }
 
@@ -125,49 +123,15 @@ function Amount({
 }) {
   const bill = tap.bill as NonNullable<TapView["bill"]>
   const kind = bill.kind as BillKind
-  const keypad = !tap.presetKobo && (kind === "electricity" || kind === "airtime")
-  const [typed, setTyped] = useState("")
-  const [plan, setPlan] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [stop, setStop] = useState<Stop | null>(null)
-  const catalogue = useQuery({
-    queryKey: keys.catalogue(kind),
-    queryFn: () => api.catalogue(kind),
-    staleTime: 60_000,
+  const price = useBillPrice({
+    kind,
+    serviceId: bill.serviceId,
+    presetKobo: tap.presetKobo,
+    renewKobo: tap.renewKobo,
   })
-  const rate = useQuery({ queryKey: keys.rate, queryFn: api.rate, staleTime: 30_000 })
-  const service = catalogue.data?.services.find((s) => s.serviceId === bill.serviceId)
-  const plans = (catalogue.data?.plans ?? []).filter((p) => p.serviceId === bill.serviceId)
-
-  const kobo: bigint | null = tap.presetKobo
-    ? BigInt(tap.presetKobo)
-    : keypad
-      ? parseNaira(typed)
-      : kind === "tv"
-        ? tap.renewKobo
-          ? BigInt(tap.renewKobo)
-          : null
-        : plan
-          ? BigInt(plans.find((p) => p.code === plan)?.kobo ?? "0")
-          : null
-  const minKobo = service?.minKobo ? BigInt(service.minKobo) : 0n
-  const maxKobo = service?.maxKobo ? BigInt(service.maxKobo) : null
-  const rateParts = rate.data
-    ? { scaled: BigInt(rate.data.scaled), decimals: rate.data.decimals }
-    : null
-  const dollars = kobo && kobo > 0n && rateParts ? usdForKobo(kobo, rateParts) : null
-  const problem: Stop | null =
-    keypad && kobo !== null
-      ? kobo < minKobo
-        ? { id: "below-minimum", values: { min: naira(minKobo) } }
-        : maxKobo && kobo > maxKobo
-          ? {
-              id: "above-maximum",
-              values: { biller: billerName(bill.serviceId), max: naira(maxKobo) },
-            }
-          : null
-      : null
-  const ready = kobo !== null && kobo > 0n && !problem && (kind !== "data" || plan !== null)
+  const { kobo, dollars, plan, ready } = price
 
   const go = async () => {
     setBusy(true)
@@ -209,54 +173,11 @@ function Amount({
       ) : tap.viewer.signedIn ? (
         <p className="text-[14px] text-mute">{t("p.firstTime", { numberKind })}</p>
       ) : null}
-      {keypad ? (
-        <section className="flex flex-col gap-3">
-          <p className="text-[15px] font-semibold">{t("t.amount")}</p>
-          <AmountInput
-            presets={
-              kind === "airtime" ? NAIRA_PRESETS_KOBO.airtime : NAIRA_PRESETS_KOBO.electricity
-            }
-            value={typed}
-            onChange={setTyped}
-            dollars={dollars}
-            minKobo={minKobo}
-            problem={problem}
-            balance={null}
-          />
-        </section>
-      ) : kind === "tv" ? (
+      {kind === "tv" && !tap.presetKobo ? (
         <p className="text-[15px] text-mute">{t("t.renew")}</p>
-      ) : kind === "data" ? (
-        <section className="flex flex-col gap-3">
-          <p className="text-[15px] font-semibold">{t("t.plan")}</p>
-          {catalogue.isPending ? (
-            <Skeleton className="h-28 w-full rounded-2xl" />
-          ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {plans.slice(0, 12).map((p) => (
-                <li key={p.code}>
-                  <button
-                    type="button"
-                    aria-pressed={plan === p.code}
-                    onClick={() => setPlan(p.code)}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 text-left",
-                      plan === p.code
-                        ? "border-ink ring-3 ring-ink/15"
-                        : "border-rule hover:border-ink/40",
-                    )}
-                  >
-                    <span className="min-w-0 truncate text-[15px] font-medium">
-                      {planName(p.name)}
-                    </span>
-                    <span className="digits shrink-0 text-[14px] text-mute">{naira(p.kobo)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
+      ) : (
+        <PriceInput price={price} />
+      )}
       {stop ? <ConditionLine id={stop.id} values={stop.values} /> : null}
       <Button size="lg" className="w-full" busy={busy} disabled={!ready} onClick={() => void go()}>
         {t("t.continue")}

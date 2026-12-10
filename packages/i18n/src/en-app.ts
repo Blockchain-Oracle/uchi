@@ -384,6 +384,7 @@ export const enApp = {
   "pay.amount.title": "How much?",
   "pay.amount.label": "Amount in naira",
   "pay.amount.usd": "You pay {usd}",
+  "pay.amount.theyUsd": "They pay about {usd}",
   "pay.amount.balance": "You have {balance}",
   "pay.amount.useMin": "Use {amount}",
   "pay.amount.minimum": "Minimum {amount}",
@@ -891,6 +892,10 @@ export const enApp = {
   "link.openIt": "Open the link",
   "link.keep": "Sign in to keep this link on any device",
   "link.edit": "Edit",
+  "link.edit.title": "Edit this link",
+  "link.edit.body":
+    "A new link replaces this one. Anyone who opens the old one is sent to the new one.",
+  "link.edit.save": "Make the new link",
   "link.cancel": "Cancel link",
   "link.cancel.title": "Cancel this link?",
   "link.cancel.body": "Nobody will be able to pay it. Nothing was paid.",
