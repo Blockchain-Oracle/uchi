@@ -991,6 +991,17 @@ export async function eraseAccount(db: Db, accountId: string): Promise<void> {
           ),
         ),
       )
+    // a link someone made from one of these bills without this account (a sticker's tap, a device not signed in) may
+    // carry another payer's payment: it is closed and lets go of the bill instead of being deleted (10 Dec walk)
+    const bills = tx
+      .select({ id: savedBill.id })
+      .from(savedBill)
+      .where(eq(savedBill.accountId, accountId))
+    await tx
+      .update(payLink)
+      .set({ status: "cancelled", endedAt: new Date() })
+      .where(and(inArray(payLink.savedBillId, bills), eq(payLink.status, "open")))
+    await tx.update(payLink).set({ savedBillId: null }).where(inArray(payLink.savedBillId, bills))
     await tx.delete(savedBill).where(eq(savedBill.accountId, accountId))
     // sign-ins: every session ends; browsers forget the account; a device still joining is dropped
     await tx.delete(session).where(eq(session.accountId, accountId))
