@@ -273,6 +273,20 @@ export async function viewerFrom(db: Db, token: string | undefined | null): Prom
   }
 }
 
+/** An account as a viewer, for work done on its behalf with a token bound to it (a statement's print). */
+export async function viewerOfAccount(db: Db, accountId: string): Promise<Viewer | null> {
+  const [a] = await db.select().from(account).where(eq(account.id, accountId))
+  if (!a) return null
+  return {
+    accountId: a.id,
+    address: a.address as Hex,
+    recipientSalt: a.recipientSalt as Hex,
+    contactPhone: a.contactPhone,
+    displayName: a.displayName,
+    pushAskedAt: a.pushAskedAt,
+  }
+}
+
 /** The passkey a session signed in with (Settings marks "This device"). */
 export async function sessionCredentialOf(
   db: Db,

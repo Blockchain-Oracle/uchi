@@ -14,6 +14,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Download,
+  FileText,
   History,
   Search,
   SlidersHorizontal,
@@ -110,14 +111,17 @@ export function ActivityPage({ tab: initial = "all" }: { tab?: ActivityTab }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle title={t("activity.title")} line={t("activity.line")} />
         {member ? (
-          <a
-            href={`/api/activity/csv?${activityParams(filter)}`}
-            download
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-rule bg-card px-4 text-[14px] font-semibold hover:bg-paper"
-          >
-            <Download className="size-4" aria-hidden />
-            {t("activity.csv")}
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <Statement />
+            <a
+              href={`/api/activity/csv?${activityParams(filter)}`}
+              download
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-rule bg-card px-4 text-[14px] font-semibold hover:bg-paper"
+            >
+              <Download className="size-4" aria-hidden />
+              {t("activity.csv")}
+            </a>
+          </div>
         ) : null}
       </div>
 
@@ -337,6 +341,49 @@ function Row({ it }: { it: ActivityItem }) {
 }
 
 /** Dollars that arrived at the address: from whom, how much, and the transfer on Aevum. */
+/** The month's statement as PDF (A25): this month and the five before it, in Lagos time. */
+function Statement() {
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const now = new Date(Date.now() + 3_600_000)
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))
+    return {
+      id: d.toISOString().slice(0, 7),
+      name: new Intl.DateTimeFormat("en-GB", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(d),
+    }
+  })
+  const [month, setMonth] = useState(months[0]?.id ?? "")
+  return (
+    <span className="inline-flex h-10 items-center overflow-hidden rounded-full border border-rule bg-card text-[14px] font-semibold">
+      <label className="sr-only" htmlFor="statement-month">
+        {t("activity.statement.month")}
+      </label>
+      <select
+        id="statement-month"
+        value={month}
+        onChange={(e) => setMonth(e.target.value)}
+        className="h-full bg-transparent pr-1 pl-4 outline-none"
+      >
+        {months.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name}
+          </option>
+        ))}
+      </select>
+      <a
+        href={`/api/statement/${month}/pdf`}
+        className="inline-flex h-full items-center gap-2 border-l border-rule px-4 hover:bg-paper"
+      >
+        <FileText className="size-4" aria-hidden />
+        {t("activity.statement")}
+      </a>
+    </span>
+  )
+}
+
 export function MoneyInRow({ m }: { m: MoneyInView }) {
   return (
     <li>

@@ -570,6 +570,8 @@ export async function viewInvoice(
   id: string,
   actor: Actor,
   now = Date.now(),
+  /** Off for a print: printing the PDF isn't the client opening the invoice. */
+  record = true,
 ): Promise<InvoicePublicView | null> {
   if (!isInvoiceId(id)) return null
   const [r] = await db.select().from(invoice).where(eq(invoice.id, id))
@@ -598,7 +600,7 @@ export async function viewInvoice(
   // the chain moved ahead of our record (a payment the reconcile hasn't applied yet): show the chain's truth
   if (r.status === "open" && v.chain && v.chain !== "open")
     await enqueue(QUEUES.sweep, {}, { singletonKey: "sweep" }).catch(() => undefined)
-  if (!own && !r.openedAt && r.status === "open") await markOpened(db, r, now)
+  if (record && !own && !r.openedAt && r.status === "open") await markOpened(db, r, now)
   const snap = v.snapshot
   const name = snap?.from.name ?? ""
   let replacedBy: { id: string; number: string | null } | null = null

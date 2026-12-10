@@ -609,6 +609,22 @@ export async function activityPage(
   }
 }
 
+/** Every row Activity has for these filters, across all its pages, newest first (the statement's rows). */
+export async function activityAll(db: Db, v: Viewer, f: ActivityFilter): Promise<ActivityItem[]> {
+  const since = await watermark(db, v.accountId)
+  const out: ActivityItem[] = []
+  let c: Cursor | null = null
+  for (let guard = 0; guard < 200; guard++) {
+    const keys = await keysOf(db, v, f, since, c, 200)
+    if (keys.length === 0) break
+    out.push(...(await itemsOf(db, v, keys)))
+    const last = keys[keys.length - 1]
+    if (!last || keys.length < 200) break
+    c = { at: last.at, s: last.s, id: last.id, f: filterKey(f) }
+  }
+  return out
+}
+
 /** A cell a spreadsheet won't run: one starting = + - @ (or a tab or a return) gets a leading quote (Codex #14). */
 export function csvCell(value: string | number | null | undefined): string {
   let s = value === null || value === undefined ? "" : String(value)
