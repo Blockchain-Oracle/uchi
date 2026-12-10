@@ -89,6 +89,18 @@ export const signIn = () =>
     return api.signInVerify(challengeId, response)
   })
 
+/**
+ * A new device joins an account (acceptance/S06.md D-S06-11): a passkey made here for that account, kept waiting
+ * until a device already on it adds it on Aevum.
+ */
+export const joinAccount = (code: string) =>
+  attempt(async () => {
+    const o = await api.joinOptions(code)
+    if (o.kind === "condition") return o
+    const response = await startRegistration({ optionsJSON: o.options as never })
+    return api.joinVerify({ code, challengeId: o.challengeId, response, deviceName: "" })
+  })
+
 /** Prompt 2: the passkey signs the operation's hash; the server checks it and sends it. */
 export const signHash = (p: { challenge: string; credentialIds: string[]; rpId: string }) =>
   attempt(() =>

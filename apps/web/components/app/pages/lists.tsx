@@ -1,15 +1,12 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
+import { BILL_KINDS } from "@uchi/config"
 import { t } from "@uchi/i18n"
-import { Bookmark, History } from "lucide-react"
-import { PurchaseRow } from "@/components/app/card/purchase-row"
+import { Bookmark, type History } from "lucide-react"
 import { Saved } from "@/components/app/home"
-import { PaymentRow } from "@/components/app/payment-row"
 import { useMe } from "@/components/app/providers"
-import { RefusalRow } from "@/components/app/refusal-row"
-import { SendRow } from "@/components/app/send-row"
 import { ButtonLink } from "@/components/ui/button"
-import { PageTitle, Panel, Skeleton } from "@/components/ui/panel"
+import { PageTitle, Panel, SectionTitle, Skeleton } from "@/components/ui/panel"
 import { useHref } from "@/lib/app/base"
 import { api, keys } from "@/lib/app/client"
 
@@ -84,84 +81,7 @@ function Rows() {
   )
 }
 
-/** Every payment of this account, newest first (the last 20 in S02). */
-export function Activity() {
-  const me = useMe().data
-  const q = useQuery({
-    queryKey: keys.payments,
-    queryFn: api.payments,
-    enabled: me?.signedIn === true,
-  })
-  const sends = useQuery({
-    queryKey: keys.sends,
-    queryFn: api.sends,
-    enabled: me?.signedIn === true,
-  })
-  const refusals = useQuery({
-    queryKey: keys.refusals,
-    queryFn: api.refusals,
-    enabled: me?.signedIn === true,
-  })
-  const cards = useQuery({
-    queryKey: keys.cards,
-    queryFn: api.cards,
-    enabled: me?.signedIn === true,
-  })
-  // bills, card purchases, sends and AI apps' refusals together, newest first: dollars that left the account have a
-  // record here, and so does every attempt Aevum refused
-  const rows = [
-    ...(q.data?.payments ?? []).map((p) => ({
-      at: p.createdAt,
-      el: <PaymentRow key={p.id} p={p} />,
-    })),
-    ...(cards.data?.purchases ?? []).map((p) => ({
-      at: p.createdAt,
-      el: <PurchaseRow key={p.id} p={p} />,
-    })),
-    ...(sends.data?.sends ?? []).map((s) => ({
-      at: s.createdAt,
-      el: <SendRow key={s.hash} s={s} />,
-    })),
-    // a refused card purchase is already its own Declined row above; a refused bill has only this one
-    ...(refusals.data?.refusals ?? [])
-      .filter((r) => r.kind !== "card")
-      .map((r) => ({
-        at: r.createdAt,
-        el: <RefusalRow key={r.id} r={r} />,
-      })),
-  ].sort((a, b) => b.at.localeCompare(a.at))
-  return (
-    <div data-wide className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      <PageTitle title={t("activity.title")} line={t("activity.line")} />
-      {!me?.signedIn ? (
-        <Empty
-          Icon={History}
-          title={t("activity.empty")}
-          line={t("activity.emptyLine")}
-          cta={t("bills.emptyFix")}
-        />
-      ) : q.isPending ? (
-        <Rows />
-      ) : rows.length === 0 ? (
-        <Empty
-          Icon={History}
-          title={t("activity.empty")}
-          line={t("activity.emptyLine")}
-          cta={t("bills.emptyFix")}
-        />
-      ) : (
-        <>
-          <Panel className="p-2 sm:p-2">
-            <ul className="flex flex-col">{rows.map((r) => r.el)}</ul>
-          </Panel>
-          <p className="px-1 text-body-sm text-mute">{t("activity.more")}</p>
-        </>
-      )}
-    </div>
-  )
-}
-
-/** The bills this account saved, each one press from paying again. */
+/** The bills this account saved, grouped by kind, each with what it's part of and one press from paying again. */
 export function Bills() {
   const me = useMe().data
   const q = useQuery({
@@ -182,7 +102,13 @@ export function Bills() {
           cta={t("bills.emptyFix")}
         />
       ) : (
-        <Saved bills={q.data.bills} grid />
+        // grouped by kind, in the order Pay lists them
+        BILL_KINDS.filter((k) => q.data.bills.some((b) => b.kind === k)).map((k) => (
+          <section key={k} className="flex flex-col gap-3">
+            <SectionTitle className="px-1">{t(`kind.${k}`)}</SectionTitle>
+            <Saved bills={q.data.bills.filter((b) => b.kind === k)} grid />
+          </section>
+        ))
       )}
     </div>
   )

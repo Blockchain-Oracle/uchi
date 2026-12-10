@@ -8,6 +8,7 @@ import { TEST_METER_DISCOS, TEST_NUMBERS } from "@uchi/config"
 import { account, catalogueService, makeDb, testFixture } from "@uchi/db"
 import { MIGRATIONS_FOLDER, migrateApp } from "@uchi/db/migrate"
 import {
+  autoTick,
   closeAtIssuer,
   dropStaleCards,
   followPurchase,
@@ -16,17 +17,21 @@ import {
   type LaneName,
   LaneOwner,
   lateCheck,
+  moneyInNotices,
   need,
   openAtIssuer,
   openPurchases,
+  purchaseNotices,
   purgeOAuth,
   QUEUES,
   queueCardEnding,
+  queueSoonNotices,
   type RelayJob,
   refreshCatalogue,
   refreshRate,
   relay,
   sendDueEmails,
+  sendDuePushes,
   sendStarter,
   setLaneOwner,
   staleCards,
@@ -163,6 +168,20 @@ await boss.createQueue(QUEUES.tidy, {
   deleteAfterSeconds: 86_400,
 })
 
+await boss.createQueue(QUEUES.auto, {
+  ...stately,
+  retryLimit: 0,
+  expireInSeconds: 120,
+  deleteAfterSeconds: 3600,
+})
+await boss.createQueue(QUEUES.push, {
+  ...stately,
+  retryLimit: 0,
+  expireInSeconds: 60,
+  deleteAfterSeconds: 600,
+})
+await boss.schedule(QUEUES.auto, "* * * * *", null, { key: "auto" })
+await boss.schedule(QUEUES.push, "*/5 * * * * *", null, { precision: "second", key: "push" })
 await boss.schedule(QUEUES.catalogue, "7 * * * *", null, { key: "catalogue" })
 await boss.schedule(QUEUES.tidy, "17 2 * * *", null, { key: "tidy" })
 
@@ -285,6 +304,17 @@ await boss.work(QUEUES.upkeep, async () => {
 await boss.work(QUEUES.emails, { pollingIntervalSeconds: 1 }, async () => {
   const sent = await sendDueEmails(db)
   if (sent) log("emails", { sent })
+})
+await boss.work(QUEUES.auto, async () => {
+  const started = await autoTick(db)
+  if (started) log("auto", { started })
+  await queueSoonNotices(db)
+})
+await boss.work(QUEUES.push, { pollingIntervalSeconds: 1 }, async () => {
+  await purchaseNotices(db).catch((e) => console.error("purchase notices", e))
+  await moneyInNotices(db).catch((e) => console.error("money in notices", e))
+  const pushed = await sendDuePushes(db)
+  if (pushed) log("push", { pushed })
 })
 await boss.work(QUEUES.tidy, async () => {
   await purgeOAuth(db)

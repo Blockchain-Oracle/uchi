@@ -16,6 +16,7 @@ import { decrypt, encrypt, openJson, randomToken, sha256Hex } from "./crypto.ts"
 import { confirmsLastHour, type EmailOwner, paymentEmailKind, queueEmail } from "./email-queue.ts"
 import { env } from "./env.ts"
 import { type Actor, isOwner } from "./links.ts"
+import { noticeWords } from "./notices.ts"
 
 const CONFIRM_TTL_MS = 7 * 24 * 60 * MINUTE
 
@@ -388,6 +389,30 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
     }
   }
 
+  if (row.kind === "notice") {
+    // a bell notice that also goes by email (acceptance/S06.md D-S06-16): the same words, its one button
+    const kind = row.data?.kind ?? ""
+    const { kind: _k, href, ...values } = row.data ?? {}
+    const subject = tMaybe(`notice.${kind}.title`, values)
+    if (!subject) return null
+    const body = noticeWords(kind, values).body
+    const warn = kind === "auto-needs" || kind === "device-added" || kind === "device-removed"
+    return {
+      subject,
+      ...(warn ? { chip: { label: t("email.notice.check"), tone: "warning" as const } } : {}),
+      title: subject,
+      lines: [body ?? "", ...(kind.startsWith("device-") ? [t("email.notice.notYou")] : [])].filter(
+        Boolean,
+      ),
+      cta: {
+        label: tMaybe(`notice.${kind}.cta`) ?? t("email.notice.open"),
+        url: `${app}${href ?? ""}`,
+      },
+      foot,
+      ...(kind.startsWith("device-") ? {} : { stop }),
+    }
+  }
+
   if (row.kind === "delivered" || row.kind === "refunded") {
     const [p] = await db.select().from(payment).where(eq(payment.id, row.ref))
     if (!p) return null
@@ -527,6 +552,37 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
     foot,
     stop,
   }
+}
+
+/**
+ * One email sent now, outside the queue: "Your account was deleted" goes before the address it goes to is erased
+ * (acceptance/S06.md D-S06-12).
+ */
+export async function sendAccountDeletedEmail(to: string, address: string): Promise<boolean> {
+  const key = env.resendKey()
+  if (!key) return false
+  const m: Mail = {
+    subject: t("email.deleted.subject"),
+    title: t("email.deleted.subject"),
+    lines: [t("email.deleted.body", { address })],
+    cta: { label: t("email.deleted.cta"), url: `${env.appOrigin()}/sign-in` },
+    foot: [t("email.foot.test")],
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: `${t("email.from")} <hello@${APEX_DOMAIN}>`,
+      to: [to],
+      reply_to: SUPPORT_EMAIL,
+      subject: m.subject,
+      html: html(m, env.siteOrigin()),
+      text: text(m),
+      tags: [{ name: "kind", value: "account-deleted" }],
+    }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null)
+  return !!res?.ok
 }
 
 /** A queued email as it would go out now (for checking the look locally; never sends). */

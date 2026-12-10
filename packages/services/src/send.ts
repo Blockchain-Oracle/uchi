@@ -176,7 +176,7 @@ export async function submitSend(
   if (row.status !== "prepared") {
     return row.status === "abandoned"
       ? { kind: "refused", reason: "not-prepared" }
-      : { kind: "sent", send: view(row) }
+      : { kind: "sent", send: sendView(row) }
   }
   const keys = await passkeysOf(db, viewer.accountId)
   const key = keys.find((k) => k.credentialId === assertion.id)
@@ -197,7 +197,7 @@ export async function submitSend(
     })
     .where(and(eq(userOp.hash, hash), eq(userOp.status, "prepared")))
     .returning()
-  if (!claimed) return { kind: "sent", send: view((await mine(db, viewer, hash)) ?? row) }
+  if (!claimed) return { kind: "sent", send: sendView((await mine(db, viewer, hash)) ?? row) }
   try {
     await bundler<Hex>("eth_sendUserOperation", [op, addresses.entryPoint])
   } catch (e) {
@@ -217,7 +217,7 @@ export async function submitSend(
     }
     await new Promise((res) => setTimeout(res, 1_000))
   }
-  return { kind: "sent", send: view((await mine(db, viewer, hash)) ?? claimed) }
+  return { kind: "sent", send: sendView((await mine(db, viewer, hash)) ?? claimed) }
 }
 
 /** Face ID was closed: the waiting send is dropped. */
@@ -259,7 +259,7 @@ export async function settleSend(
 /** One send of the viewer's, as the sheet follows it. */
 export async function sendOf(db: Db, viewer: Viewer, hash: Hex): Promise<SendView | null> {
   const row = await mine(db, viewer, hash)
-  return row ? view(row) : null
+  return row ? sendView(row) : null
 }
 
 async function mine(db: Db, viewer: Viewer, hash: Hex) {
@@ -276,7 +276,7 @@ async function mine(db: Db, viewer: Viewer, hash: Hex) {
   return row ?? null
 }
 
-function view(row: typeof userOp.$inferSelect): SendView {
+export function sendView(row: typeof userOp.$inferSelect): SendView {
   const status =
     row.status === "prepared"
       ? "signing"
@@ -312,5 +312,5 @@ export async function sendsOf(db: Db, viewer: Viewer): Promise<SendView[]> {
     )
     .orderBy(desc(userOp.createdAt))
     .limit(20)
-  return rows.map(view)
+  return rows.map(sendView)
 }

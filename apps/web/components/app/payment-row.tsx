@@ -21,7 +21,13 @@ export function PaymentRow({ p, compact = false }: { p: Row; compact?: boolean }
           <span className="block truncate font-semibold">{billerName(p.serviceId)}</span>
           {/* who paid leads the line: on a phone the end of it is cut, and an AI app's name must survive */}
           <span className="block truncate text-body-sm text-mute">
-            {p.by ? `${t("payment.by", { app: p.by })} · ` : ""}
+            {p.by
+              ? `${t("payment.by", { app: p.by })} · `
+              : p.autoTopupId
+                ? `${t("payment.byAuto")} · `
+                : p.family
+                  ? `${t("payment.byFamily", { name: p.family })} · `
+                  : ""}
             <span className="digits">•••• {p.numberLast4}</span>
             {p.verifiedName ? ` · ${p.verifiedName}` : ""} · {clock(p.createdAt)}
           </span>

@@ -3,11 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { PrivatePayment } from "@uchi/api"
 import { SUPPORT_EMAIL, TAKE_IT_BACK_AFTER_MS, UCHI_CONTRACTS } from "@uchi/config"
 import { t } from "@uchi/i18n"
-import { ArrowLeft, BadgeCheck, LifeBuoy, RefreshCw, Share2 } from "lucide-react"
+import { ArrowLeft, BadgeCheck, CalendarClock, LifeBuoy, RefreshCw, Share2 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { AutoSetup } from "@/components/app/autopay/auto-setup"
 import { planName } from "@/components/app/pay/spec"
 import { useMe } from "@/components/app/providers"
+import { PushOffer } from "@/components/app/push-offer"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -250,6 +252,7 @@ function Actions({ p }: { p: PrivatePayment }) {
   const [saving, setSaving] = useState(false)
   const [shared, setShared] = useState(false)
   const [helped, setHelped] = useState(false)
+  const [auto, setAuto] = useState(false)
   const delivered = p.status === "delivered" || p.status === "delivered_after_refund"
   const again = new URLSearchParams({
     biller: p.serviceId,
@@ -306,6 +309,44 @@ function Actions({ p }: { p: PrivatePayment }) {
           </Panel>
         )
       ) : null}
+      {delivered && isSaved && p.kind !== "exam" && !p.autoTopupId ? (
+        isSaved.badges?.autoTopupId ? (
+          <Link
+            href={href(`/autopay/${isSaved.badges.autoTopupId}`)}
+            className="flex w-fit items-center gap-2 text-body-sm text-mute hover:text-ink hover:underline"
+          >
+            <CalendarClock className="size-4" aria-hidden />
+            {t("payment.auto.on", { label: isSaved.label })}
+          </Link>
+        ) : (
+          <Panel className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold">{t("payment.auto.title")}</p>
+              <p className="text-body-sm text-pretty text-mute">
+                {t("payment.auto.line", { label: isSaved.label })}
+              </p>
+            </div>
+            <Button variant="secondary" onClick={() => setAuto(true)}>
+              <CalendarClock className="size-4" aria-hidden />
+              {t("payment.auto.cta")}
+            </Button>
+            <AutoSetup
+              open={auto}
+              onClose={() => setAuto(false)}
+              bill={{
+                id: isSaved.id,
+                label: isSaved.label,
+                kind: isSaved.kind,
+                serviceId: isSaved.serviceId,
+                last4: isSaved.number.slice(-4),
+                verifiedName: isSaved.verifiedName,
+              }}
+              prefill={{ kobo: p.plan ? null : p.kobo }}
+            />
+          </Panel>
+        )
+      ) : null}
+      {delivered ? <PushOffer what="delivery" /> : null}
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"

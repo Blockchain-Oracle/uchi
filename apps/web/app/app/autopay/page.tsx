@@ -4,6 +4,11 @@ import { AutopayPage } from "@/components/app/autopay/autopay-page"
 
 export const metadata: Metadata = { title: t("app.nav.autopay") }
 
-export default function Page() {
-  return <AutopayPage />
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; bill?: string }>
+}) {
+  const { tab, bill } = await searchParams
+  return <AutopayPage tab={tab === "auto" ? "auto" : "ai"} startBill={bill ?? null} />
 }

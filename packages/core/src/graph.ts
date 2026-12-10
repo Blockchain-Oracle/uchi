@@ -96,6 +96,18 @@ export const CONDITIONS = {
   "agent-no-card": { fix: place("/autopay/{id}#change") },
   "card-is-agents": { fix: place("/autopay/{grant}") },
   "agent-quote-gone": { fix: action("requote") },
+  // auto top-up and the account (acceptance/S06.md)
+  "balance-low": { fix: dialog("add-money"), alt: place("/bills/{bill}#ask") },
+  "cap-reached": { fix: place("/autopay/{id}#change") },
+  "kind-no-schedule": { fix: null },
+  "auto-terms": { fix: field("ceiling") },
+  "outcome-unknown": { fix: place("/payments/{id}") },
+  "tv-due-unknown": { fix: field("when") },
+  "last-device": { fix: place("/settings/devices#add") },
+  "owed-open": { fix: place("/card/{id}#owed") },
+  "device-join-expired": { fix: null },
+  "device-gone": { fix: null },
+  "purchase-held": { fix: place("/purchases/{id}") },
 } as const satisfies Record<string, { fix: Fix | null; alt?: Fix; note?: boolean }>
 
 export type ConditionId = keyof typeof CONDITIONS

@@ -17,9 +17,11 @@ import { attempt, type Db, escrowOrder, payment, starterGrant, userOp, userOpEve
 import { and, eq, inArray, isNull, lt, or } from "drizzle-orm"
 import { type Address, erc20Abi, type Hex } from "viem"
 import { entryPoint07Abi } from "viem/account-abstraction"
+import { dropStaleJoins, resumeDeletions, settleAccountOperation } from "./account.ts"
 import { requeueAgentWork } from "./agent-pay.ts"
 import { dropStaleAllowances, settleAgentOperation } from "./agents.ts"
 import { raiseAlarm, resolveAlarm } from "./alarms.ts"
+import { requeueAutoWork, settleAutoOperation } from "./autotopup.ts"
 import { cardRefundable } from "./card-follow.ts"
 import { settleCardOperation } from "./cards.ts"
 import { accountNonce, balanceOf, getUserOpReceipt, publicClient, readOrders } from "./chain.ts"
@@ -70,6 +72,26 @@ async function followOperations(db: Db) {
         const nonce = await accountNonce(o.sender).catch(() => null)
         if (nonce !== null && nonce === BigInt(o.nonce))
           await settleAgentOperation(db, op.hash, { success: false, txHash: "" })
+      }
+      continue
+    }
+    // an S06 operation (auto top-up, a device, the account's deletion): its receipt settles it, or its nonce never
+    // moving fails it
+    if (op.subject) {
+      const settle = (o: { success: boolean; txHash: string }) =>
+        op.purpose.startsWith("auto-")
+          ? settleAutoOperation(db, op.hash, o)
+          : settleAccountOperation(db, op.hash, o)
+      const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)
+      if (r) await settle({ success: r.success, txHash: r.receipt.transactionHash })
+      else if (
+        Date.now() - (op.sentAt?.getTime() ?? op.createdAt.getTime()) >
+        SPONSORSHIP_TTL_MS + 60_000
+      ) {
+        const o = op.op as { sender: Address; nonce: Hex }
+        const nonce = await accountNonce(o.sender).catch(() => null)
+        if (nonce !== null && nonce === BigInt(o.nonce))
+          await settle({ success: false, txHash: "" })
       }
       continue
     }
@@ -206,6 +228,9 @@ export async function sweep(db: Db, now = Date.now()): Promise<void> {
   await dropStaleAllowances(db)
   await followOperations(db)
   await requeueAgentWork(db, now)
+  await requeueAutoWork(db, now)
+  await resumeDeletions(db)
+  await dropStaleJoins(db)
   await followWalletFunding(db, now)
   await readOpenOrders(db, now)
   await wakeDue(db, now)

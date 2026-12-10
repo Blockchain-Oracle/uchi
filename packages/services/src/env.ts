@@ -27,6 +27,9 @@ export const env = {
   rpcUrl: () => read("AEVUM_RPC_URL"),
   operatorEmail: () => read("OPERATOR_EMAIL"),
   resendKey: () => read("RESEND_API_KEY"),
+  /** Web push (acceptance/S06.md D-S06-15): the public key goes to browsers; the private key signs only in the worker. */
+  vapidPublic: () => read("VAPID_PUBLIC_KEY"),
+  vapidPrivate: () => read("VAPID_PRIVATE_KEY"),
   key: (
     role:
       | "QUOTER"

@@ -81,6 +81,19 @@ export const account = app.table("account", {
    * passkey, so nobody signs in as it; acceptance/S04.md, Codex #1).
    */
   kind: text().$type<"passkey" | "wallet">().notNull().default("passkey"),
+  /** Shown on pay links and to family ("Ada"); null until the person sets it (S06 Settings → Account). */
+  displayName: text(),
+  /** Which events may reach this account by push and email (S06 D-S06-15); security notices are always on. */
+  notifyPrefs: jsonb().$type<Partial<Record<NoticeTopic, boolean>>>().notNull().default({}),
+  /** When Uchi last offered push after a delivery or a purchase (asked once, never on arrival). */
+  pushAskedAt: timestamp({ withTimezone: true }),
+  /**
+   * Deleted and kept only as a sign-in record (acceptance/S06.md D-S06-12): nothing before this time is shown again
+   * (Money in from the indexer included). Null for an account never deleted.
+   */
+  historyFrom: at(),
+  /** Set while a deletion's operation is on its way: no new payment, card, allowance or auto top-up starts. */
+  deletingAt: at(),
   createdAt: created(),
 })
 
@@ -114,6 +127,13 @@ export const passkey = app.table(
     factorySalt: text().notNull(),
     counter: bigint({ mode: "number" }).notNull().default(0),
     transports: jsonb().$type<string[]>(),
+    /** What the person sees in Devices ("iPhone", "Mac", "Android", "Windows"), from the browser that made it. */
+    deviceName: text(),
+    /**
+     * `active` signs in and signs operations. `pending`: a device being added (acceptance/S06.md D-S06-11), unusable
+     * until its `addPasskey` is mined from a device already on the account.
+     */
+    state: text().$type<"active" | "pending">().notNull().default("active"),
     createdAt: created(),
     lastUsedAt: at(),
   },
@@ -128,6 +148,8 @@ export const session = app.table(
     accountId: uuid()
       .notNull()
       .references(() => account.id),
+    /** The passkey that signed in (S06: removing a device ends its sessions). */
+    credentialId: text(),
     createdAt: created(),
     lastSeenAt: at().notNull().defaultNow(),
     expiresAt: at().notNull(),
@@ -271,6 +293,8 @@ export const payment = app.table(
     /** An AI app's payment: the allowance it was paid under and the reason it gave (shown on the receipt). */
     agentAllowanceId: text(),
     reason: text(),
+    /** An auto top-up's run (S06): the payment reads "Auto top-up". */
+    autoTopupId: text(),
     deliverBy: at(),
     fundTx: text(),
     releaseTx: text(),
@@ -355,6 +379,11 @@ export const userOp = app.table(
     cardId: text().references((): AnyPgColumn => card.id),
     /** An AI app's allowance: `agent-grant`, `agent-change` (revoke and a new one), `agent-stop` (revoke). */
     agentAllowanceId: text(),
+    /**
+     * What an S06 operation is about: an auto top-up (`auto-grant`, `auto-change`, `auto-stop`), a device join
+     * (`device-add`), a passkey's credential id (`device-remove`), or the account itself (`account-delete`).
+     */
+    subject: text(),
     status: userOpStatus().notNull().default("prepared"),
     /**
      * `fund` pays the order; `reclaim` is the payer's own Take it back after the deadline. A card: `card-make` (the
@@ -373,6 +402,12 @@ export const userOp = app.table(
         | "agent-grant"
         | "agent-change"
         | "agent-stop"
+        | "auto-grant"
+        | "auto-change"
+        | "auto-stop"
+        | "device-add"
+        | "device-remove"
+        | "account-delete"
       >()
       .notNull()
       .default("fund"),
@@ -800,7 +835,15 @@ export const email = app.table(
       .notNull()
       .references(() => emailAddress.id),
     kind: text()
-      .$type<"confirm" | "delivered" | "refunded" | "card-owed" | "card-notice" | "card-ending">()
+      .$type<
+        | "confirm"
+        | "delivered"
+        | "refunded"
+        | "card-owed"
+        | "card-notice"
+        | "card-ending"
+        | "notice"
+      >()
       .notNull(),
     /** What it is about: a payment, a card or a purchase id. */
     ref: text().notNull(),
@@ -1026,4 +1069,224 @@ export const agentPay = app.table("agent_pay", {
   error: text(),
   createdAt: created(),
   endedAt: at(),
+})
+
+// ------------------------------------------------------------------ S06: auto top-up, notices, push, devices
+
+/** What a notice is about, for the switches in Settings → Email & notifications; `security` is always on. */
+export type NoticeTopic =
+  | "delivered"
+  | "refunded"
+  | "family"
+  | "auto"
+  | "ai"
+  | "card"
+  | "tv"
+  | "security"
+
+/** When an auto top-up runs (acceptance/S06.md D-S06-2). Days are Lagos days; runs start at 09:00 Lagos. */
+export type AutoSchedule =
+  /** 0 = Sunday … 6 = Saturday */
+  | { every: "week"; weekday: number }
+  /** the first run's Lagos date (YYYY-MM-DD); then every 14 days */
+  | { every: "2weeks"; anchor: string }
+  /** 1–28 */
+  | { every: "month"; day: number }
+  /** a TV bill, two days before the due date the biller gives */
+  | { every: "tv-due"; daysBefore: number }
+
+/** A Change waiting for Face ID: the new terms, applied to the auto top-up once its operation is mined. */
+export type AutoPending = {
+  userOpHash: string
+  allowanceId: string
+  capPerPeriod: string
+  maxPerSpend: string
+  lifetimeCap: string
+  period: number
+  startsAt: string
+  endsAt: string
+  ask: Record<string, unknown>
+  planName: string | null
+  kobo: string
+  schedule: AutoSchedule
+  headsUp: boolean
+  nextRunAt: string | null
+}
+
+/**
+ * An auto top-up (acceptance/S06.md D-S06-1): one saved bill paid on a schedule, inside an allowance on chain whose
+ * spender is this auto top-up's own keeper key (child `keyIndex` of the agent master; only the worker signs). Skip,
+ * Pause and Resume are the scheduler's records; Change and Stop are Face ID operations.
+ */
+export const autoTopup = app.table(
+  "auto_topup",
+  {
+    id: text().primaryKey(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    savedBillId: uuid()
+      .notNull()
+      .references(() => savedBill.id),
+    state: text()
+      .$type<"signing" | "active" | "stopping" | "stopped" | "ended" | "failed">()
+      .notNull()
+      .default("signing"),
+    /** The bill as asked at every run (a `BillAsk`: kind, service, number, variant, plan or naira). */
+    ask: jsonb().$type<Record<string, unknown>>().notNull(),
+    planName: text(),
+    kobo: money().notNull(),
+    schedule: jsonb().$type<AutoSchedule>().notNull(),
+    headsUp: boolean().notNull().default(true),
+    /** The next run's time; null while it waits for a TV due date or once it ended. */
+    nextRunAt: at(),
+    /** The run the person skipped (Undo skip puts it back while it hasn't passed). */
+    skippedRunAt: at(),
+    /** The run whose heads-up went out. */
+    headsUpFor: at(),
+    pausedAt: at(),
+    pausedBy: text().$type<"person" | "name-changed">(),
+    /** A condition id from the graph while the last run couldn't happen (nothing moved), and its values. */
+    needs: text(),
+    needsValues: jsonb().$type<Record<string, string>>(),
+    needsAt: at(),
+    /** When the scheduler tries the current run again (balance low, biller down, refunded). */
+    retryAt: at(),
+    /** A refunded run tried once more (an hour later): the slot it was for. */
+    retrySlotAt: at(),
+    retries: integer().notNull().default(0),
+    /** TV: the due date the biller gave at the last check (YYYY-MM-DD), when it gives one. */
+    dueDate: text(),
+    keyIndex: integer().notNull(),
+    keeper: text().notNull(),
+    allowanceId: text().notNull().unique(),
+    capPerPeriod: money().notNull(),
+    maxPerSpend: money().notNull(),
+    lifetimeCap: money().notNull(),
+    period: integer().notNull(),
+    startsAt: at().notNull(),
+    endsAt: at().notNull(),
+    recipientHash: text().notNull(),
+    pending: jsonb().$type<AutoPending>(),
+    approveTx: text(),
+    revokeTx: text(),
+    stoppedBy: text().$type<"person" | "delete">(),
+    stoppedAt: at(),
+    endedAt: at(),
+    /** The last "Run the next one now" (test network), to space them. */
+    nowAt: at(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("auto_topup_account").on(t.accountId, t.createdAt),
+    index("auto_topup_bill").on(t.savedBillId),
+  ],
+)
+
+/**
+ * One run of an auto top-up: the slot it was for, and what happened. At most one run per auto top-up is being sent
+ * at a time (a unique partial index), so a second tick can never pay twice (acceptance/S06.md C7).
+ */
+export const autoRun = app.table(
+  "auto_run",
+  {
+    id: text().primaryKey(),
+    autoTopupId: text()
+      .notNull()
+      .references(() => autoTopup.id),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    slotAt: at().notNull(),
+    attempt: integer().notNull().default(1),
+    trigger: text().$type<"schedule" | "retry" | "now">().notNull(),
+    state: text()
+      .$type<"queued" | "sending" | "paid" | "needs" | "failed">()
+      .notNull()
+      .default("queued"),
+    condition: text(),
+    values: jsonb().$type<Record<string, string>>(),
+    quoteId: text(),
+    paymentId: text(),
+    txHash: text(),
+    error: text(),
+    createdAt: created(),
+    endedAt: at(),
+  },
+  (t) => [
+    uniqueIndex("auto_run_slot").on(t.autoTopupId, t.slotAt, t.attempt),
+    uniqueIndex("auto_run_one_live")
+      .on(t.autoTopupId)
+      .where(sql`${t.state} in ('queued', 'sending')`),
+    index("auto_run_topup").on(t.autoTopupId, t.createdAt),
+  ],
+)
+
+/**
+ * The bell (acceptance/S06.md D-S06-14): one row per event for an account. The words are rendered when read, from
+ * `kind` and `values`; `pushedAt` marks it sent to the account's browsers. Never a token, a PIN or a card number.
+ */
+export const notice = app.table(
+  "notice",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    topic: text().$type<NoticeTopic>().notNull(),
+    kind: text().notNull(),
+    values: jsonb().$type<Record<string, string>>().notNull().default({}),
+    /** The app path it opens ("/payments/p_…"). */
+    href: text().notNull(),
+    dedupe: text().notNull().unique(),
+    readAt: at(),
+    pushedAt: at(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("notice_account").on(t.accountId, t.createdAt),
+    index("notice_unpushed").on(t.createdAt).where(sql`${t.pushedAt} is null`),
+  ],
+)
+
+/** A browser that turned push on (D-S06-15). Gone once the push service answers 404 or 410. */
+export const pushSubscription = app.table(
+  "push_subscription",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    endpoint: text().notNull().unique(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    userAgent: text(),
+    createdAt: created(),
+    lastOkAt: at(),
+  },
+  (t) => [index("push_subscription_account").on(t.accountId)],
+)
+
+/**
+ * Add a device (D-S06-11): a one-use link shown as a QR on a device already on the account. The new browser makes a
+ * passkey (pending) and keeps a claim secret in a cookie; the old device's Face ID mines `addPasskey`; then only that
+ * new browser collects its session.
+ */
+export const deviceJoin = app.table("device_join", {
+  id: text().primaryKey(),
+  accountId: uuid()
+    .notNull()
+    .references(() => account.id),
+  codeHash: text().notNull().unique(),
+  state: text()
+    .$type<"waiting" | "joined" | "adding" | "added" | "cancelled" | "failed">()
+    .notNull()
+    .default("waiting"),
+  credentialId: text(),
+  deviceName: text(),
+  claimHash: text(),
+  userOpHash: text(),
+  expiresAt: at().notNull(),
+  createdAt: created(),
+  addedAt: at(),
 })

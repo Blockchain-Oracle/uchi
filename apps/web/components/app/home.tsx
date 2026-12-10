@@ -1,9 +1,16 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
-import type { AccountRefusalView, LinkView, Me, PurchaseView, SendView } from "@uchi/api"
+import type {
+  AccountRefusalView,
+  AutoTopupView,
+  LinkView,
+  Me,
+  PurchaseView,
+  SendView,
+} from "@uchi/api"
 import { BILL_KINDS, type BillerId, NIGERIA_BILLERS } from "@uchi/config"
 import { nairaAbout } from "@uchi/core"
-import { t } from "@uchi/i18n"
+import { t, tMaybe } from "@uchi/i18n"
 import {
   ArrowRight,
   ArrowUpRight,
@@ -30,7 +37,7 @@ import { ConditionLine } from "@/components/ui/condition"
 import { LiveDot, Panel, SectionHead, Skeleton } from "@/components/ui/panel"
 import { refusalWords } from "@/lib/app/allowance"
 import { useHref } from "@/lib/app/base"
-import { api, keys } from "@/lib/app/client"
+import { api, type BillBadges, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { clock, naira, usd } from "@/lib/app/format"
 import { BILLER_LOGO, QDAY_LOGO } from "@/lib/biller-logos"
@@ -77,13 +84,16 @@ export function Home() {
   const refused = (refusals.data?.refusals ?? [])
     .filter((r) => Date.now() - Date.parse(r.createdAt) < 86_400_000)
     .slice(0, 3)
+  // an auto top-up that couldn't run (too few dollars, a changed name, the limit reached) needs you
+  const autos = useQuery({ queryKey: keys.autos, queryFn: api.autos, enabled: member })
+  const stuck = (autos.data?.autoTopups ?? []).filter((a) => a.needs && a.state === "needs")
   const [adding, setAdding] = useState(false)
   const [sending, setSending] = useState(false)
 
   return (
     <div className="flex flex-col gap-8" data-wide>
       <h1 className="sr-only">{t("app.nav.home")}</h1>
-      {needs.length > 0 || refused.length > 0 ? (
+      {needs.length > 0 || refused.length > 0 || stuck.length > 0 ? (
         <section aria-labelledby="needs" className="rounded-xl border border-rule bg-card p-2">
           <p id="needs" className="flex items-center gap-2 px-4 pt-3 pb-1 text-sm font-semibold">
             <LiveDot />
@@ -98,6 +108,9 @@ export function Home() {
                 last4={p.numberLast4}
                 deliverBy={p.deliverBy}
               />
+            ))}
+            {stuck.map((a) => (
+              <AutoNeedsRow key={a.id} a={a} onAdd={() => setAdding(true)} />
             ))}
             {refused.map((r) => (
               <RefusedRow key={r.id} r={r} />
@@ -637,6 +650,35 @@ function NeedsRow({
   )
 }
 
+/** An auto top-up that needs you: what it is and why, with its fix (Add money for too few dollars). */
+function AutoNeedsRow({ a, onAdd }: { a: AutoTopupView; onAdd: () => void }) {
+  const href = useHref()
+  const needs = a.needs
+  if (!needs) return null
+  const why =
+    tMaybe(`auto.needs.${needs.id}`, needs.values) ??
+    tMaybe(`condition.${needs.id}`, needs.values) ??
+    ""
+  return (
+    <li className="flex items-center gap-3 rounded-2xl px-4 py-3">
+      <BillerLogo serviceId={a.bill.serviceId} size="size-9" />
+      <Link href={href(`/autopay/${a.id}`)} className="min-w-0 flex-1 text-body-sm hover:underline">
+        <span className="block font-semibold">{t("home.needs.auto", { label: a.bill.label })}</span>
+        <span className="line-clamp-2 text-mute text-pretty">{why}</span>
+      </Link>
+      {needs.id === "balance-low" ? (
+        <button type="button" onClick={onAdd} className={buttonClass("quiet", "sm")}>
+          {t("condition.balance-low.fix")}
+        </button>
+      ) : (
+        <Link href={href(`/autopay/${a.id}`)} className={buttonClass("quiet", "sm")}>
+          {t("home.needs.open")}
+        </Link>
+      )}
+    </li>
+  )
+}
+
 function RefusedRow({ r }: { r: AccountRefusalView }) {
   const href = useHref()
   return (
@@ -673,18 +715,16 @@ export function Saved({
     number: string
     variant: string | null
     verifiedName: string | null
+    badges?: BillBadges | undefined
   }[]
   /** The Saved bills page lays them out in a grid; Home scrolls them in a row. */
   grid?: boolean
 }) {
   const href = useHref()
   return (
-    <section aria-labelledby="saved" className="flex flex-col gap-3">
-      {grid ? (
-        <h2 id="saved" className="sr-only">
-          {t("home.saved.title")}
-        </h2>
-      ) : (
+    <section aria-labelledby={grid ? undefined : "saved"} className="flex flex-col gap-3">
+      {/* on the Saved bills page each kind's group has its own title */}
+      {grid ? null : (
         <SectionHead
           id="saved"
           title={t("home.saved.title")}
@@ -731,6 +771,7 @@ export function Saved({
                   />
                 </div>
               </Link>
+              {grid && b.badges ? <Badges badges={b.badges} /> : null}
               <ButtonLink
                 href={`${href(`/pay/${b.kind}`)}?${q}`}
                 variant="secondary"
@@ -744,6 +785,32 @@ export function Saved({
         })}
       </ul>
     </section>
+  )
+}
+
+/** What a saved bill is part of (acceptance/S06.md D-S06-9): its auto top-up, AI apps that may pay it, a sticker. */
+function Badges({ badges }: { badges: BillBadges }) {
+  const on = [
+    badges.autoTopupId ? t("bills.badge.auto") : null,
+    badges.aiApps.length === 1
+      ? t("bills.badge.ai", { app: badges.aiApps[0]?.appName ?? "" })
+      : badges.aiApps.length > 1
+        ? t("bills.badge.ais", { n: String(badges.aiApps.length) })
+        : null,
+    badges.sticker ? t("bills.badge.sticker") : null,
+  ].filter((x): x is string => !!x)
+  if (!on.length) return null
+  return (
+    <p className="mt-3 flex flex-wrap gap-1.5">
+      {on.map((w) => (
+        <span
+          key={w}
+          className="inline-flex max-w-full truncate rounded-full bg-wash px-2.5 py-1 text-[12px] font-semibold text-ink"
+        >
+          {w}
+        </span>
+      ))}
+    </p>
   )
 }
 

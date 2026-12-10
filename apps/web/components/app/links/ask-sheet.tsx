@@ -2,6 +2,7 @@
 import type { LinkView } from "@uchi/api"
 import { t } from "@uchi/i18n"
 import { useEffect, useState } from "react"
+import { useMe } from "@/components/app/providers"
 import { billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -39,6 +40,8 @@ export function AskSheet({
   signedIn: boolean
   savedBillId?: string
 }) {
+  const me = useMe().data
+  const displayName = me?.signedIn ? (me.displayName ?? "") : ""
   const [askedBy, setAskedBy] = useState("")
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
@@ -51,8 +54,9 @@ export function AskSheet({
     if (!open) return
     setMade(null)
     setProblem(null)
-    setAskedBy((v) => v || localStorage.getItem(NAME_KEY) || "")
-  }, [open])
+    // the account's own name (Settings → Account) first, then what this browser typed last
+    setAskedBy((v) => v || displayName || localStorage.getItem(NAME_KEY) || "")
+  }, [open, displayName])
 
   async function make() {
     const who = askedBy.trim()

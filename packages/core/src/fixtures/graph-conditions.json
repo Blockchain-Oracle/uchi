@@ -85,5 +85,10 @@
   "agent-no-card",
   "card-is-agents",
   "agent-quote-gone",
-  "connect-expired"
+  "connect-expired",
+  "tv-due-unknown",
+  "device-join-expired",
+  "device-gone",
+  "purchase-held",
+  "auto-terms"
 ]

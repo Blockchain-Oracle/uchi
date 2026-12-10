@@ -12,6 +12,9 @@ import { viewer } from "@/lib/server/session"
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? APP_ORIGIN),
   title: { default: t("app.title"), template: `%s · ${t("app.title")}` },
+  // added to a Home Screen it opens on its own, which is also what lets an iPhone show its notifications
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: t("app.title"), statusBarStyle: "default" },
 }
 
 /** The app (app.uchipay.xyz): one shell around every page, the account read on the server first. */

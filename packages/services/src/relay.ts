@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm"
 import type { Hex } from "viem"
 import { agentPayWork } from "./agent-pay.ts"
 import { agentStopWork } from "./agents.ts"
+import { autoRunWork } from "./autotopup.ts"
 import { readOrders } from "./chain.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { Refused, send } from "./lanes.ts"
@@ -16,7 +17,7 @@ import { fundFromWallet } from "./links.ts"
 import { applyChain, loadPayment } from "./payments.ts"
 
 export type RelayJob = {
-  kind: "fund-wallet" | "reclaim-bill" | "reclaim-card" | "agent-pay" | "agent-stop"
+  kind: "fund-wallet" | "reclaim-bill" | "reclaim-card" | "agent-pay" | "agent-stop" | "auto-run"
   id: string
 }
 
@@ -24,6 +25,7 @@ export async function relay(db: Db, job: RelayJob): Promise<void> {
   if (job.kind === "fund-wallet") return fundFromWallet(db, job.id)
   if (job.kind === "agent-pay") return agentPayWork(db, job.id)
   if (job.kind === "agent-stop") return agentStopWork(db, job.id)
+  if (job.kind === "auto-run") return autoRunWork(db, job.id)
   if (job.kind === "reclaim-bill") return reclaimBill(db, job.id)
   return reclaimPurchase(db, job.id)
 }

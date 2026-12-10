@@ -8,6 +8,7 @@ import {
   deviceFrom,
   makeDevice,
   SESSION_COOKIE,
+  sessionCredentialOf,
   type Viewer,
   viewerFrom,
 } from "@uchi/services"
@@ -31,6 +32,11 @@ export async function setSession(token: string, accountId: string): Promise<void
     path: "/",
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
   })
+}
+
+/** The passkey this browser signed in with. */
+export async function sessionCredential(): Promise<string | null> {
+  return sessionCredentialOf(db(), (await cookies()).get(SESSION_COOKIE)?.value)
 }
 
 export async function sessionToken(): Promise<string | undefined> {

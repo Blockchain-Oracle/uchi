@@ -143,6 +143,10 @@ export type Me =
       heldBillsUsd: string
       heldCardUsd: string
       starter: "none" | "pending" | "confirmed" | "empty"
+      /** Shown on pay links and to family (Settings → Account). */
+      displayName?: string | null
+      /** Push was offered once already (after the first delivery or purchase). */
+      pushAsked?: boolean
     }
 
 /** A step on the receipt's timeline, with its transaction. */
@@ -151,6 +155,8 @@ export type TimelineStep = { at: string | null; tx: string | null }
 /** What anyone with the receipt link may see: no token, name, address or full number (D-S02-25). */
 export type PublicPayment = {
   id: string
+  /** Paid by this account's auto top-up (its page, for the owner). */
+  autoTopupId?: string | null
   slug: string
   version: number
   status: PaymentStatus
@@ -891,4 +897,267 @@ export type McpAllowance = {
   revokeTx: string | null
   allowanceUrl: string
   connectUrl: string
+}
+
+// ------------------------------------------------------------------ auto top-up (S06, acceptance/S06.md D-S06-1…7)
+
+export const AutoSchedule = z.discriminatedUnion("every", [
+  z.object({ every: z.literal("week"), weekday: z.number().int().min(0).max(6) }),
+  z.object({ every: z.literal("2weeks"), anchor: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  z.object({ every: z.literal("month"), day: z.number().int().min(1).max(28) }),
+  z.object({ every: z.literal("tv-due"), daysBefore: z.number().int().min(1).max(7) }),
+])
+export type AutoSchedule = z.infer<typeof AutoSchedule>
+
+/** Turn on (or Change): the saved bill, what each run buys, when, the 30-day ceiling, the end, the heads-up. */
+export const AutoTermsRequest = z.object({
+  savedBillId: z.string().uuid(),
+  /** Naira for a typed amount (electricity, airtime, TV renew), in kobo; or a plan's code. */
+  kobo: money.optional(),
+  plan: z.string().max(60).optional(),
+  schedule: AutoSchedule,
+  /** The most it may spend each 30 days, tUSD8 base units: the cap on chain. */
+  ceiling: money,
+  /** ISO date-time it ends; null runs for a year. */
+  endsAt: z.string().datetime().nullable(),
+  headsUp: z.boolean(),
+  /** Change: the auto top-up it replaces. */
+  autoTopupId: z.string().min(4).max(64).optional(),
+})
+export type AutoTermsRequest = z.infer<typeof AutoTermsRequest>
+
+export const AutoIdRequest = z.object({ autoTopupId: z.string().min(4).max(64) })
+export const AutoSubmitRequest = AutoIdRequest.extend({ assertion: AssertionJSON })
+export const AutoActRequest = AutoIdRequest.extend({
+  act: z.enum(["skip", "unskip", "pause", "resume", "run-now", "confirm-name"]),
+})
+
+export type AutoState =
+  | "signing"
+  | "active"
+  | "paused"
+  | "needs"
+  | "stopping"
+  | "stopped"
+  | "ended"
+  | "failed"
+
+export type AutoRunView = {
+  id: string
+  slotAt: string
+  trigger: "schedule" | "retry" | "now"
+  state: "queued" | "sending" | "paid" | "needs" | "failed"
+  condition: string | null
+  values: Record<string, string> | null
+  paymentId: string | null
+  /** The payment's status once there is one. */
+  status: PaymentStatus | null
+  kobo: string | null
+  usd: string | null
+  createdAt: string
+}
+
+export type AutoTopupView = {
+  id: string
+  state: AutoState
+  pausedBy: "person" | "name-changed" | null
+  pausedAt: string | null
+  bill: {
+    id: string
+    label: string
+    kind: string
+    serviceId: string
+    variant: string | null
+    numberLast4: string
+    verifiedName: string | null
+  }
+  planName: string | null
+  plan: string | null
+  kobo: string
+  /** One run's dollars at today's rate (null when the rate can't be read). */
+  usdEstimate: string | null
+  schedule: AutoSchedule
+  headsUp: boolean
+  nextRunAt: string | null
+  /** The next three runs as the scheduler will run them (a skipped one left out). */
+  nextRuns: string[]
+  skippedRunAt: string | null
+  /** The heads-up went out for the next run. */
+  dueSoon: boolean
+  needs: { id: string; values: Record<string, string>; at: string } | null
+  /** The cap on chain each 30 days, what this period spent, what's left and when the period ends. */
+  ceiling: string
+  spent: string | null
+  left: string | null
+  periodEndsAt: string | null
+  maxPerSpend: string
+  startsAt: string
+  endsAt: string
+  chainId: string
+  keeper: string
+  approveTx: string | null
+  revokeTx: string | null
+  stoppedAt: string | null
+  stoppedBy: "person" | "delete" | null
+  endedAt: string | null
+  createdAt: string
+  /** A run is being sent or its payment hasn't finished: the next waits for it. */
+  runningPaymentId: string | null
+  /** Test network: Run the next one now is allowed (nothing running, spaced 2 minutes). */
+  canRunNow: boolean
+  /** The TV decoder's due date the biller gave at the last check, when it gives one. */
+  dueDate: string | null
+  runs: AutoRunView[]
+}
+
+export type AutoPreparedAnswer = AllowancePreparedAnswer
+export type AutoSubmitAnswer =
+  | { kind: "done"; autoTopupId: string }
+  | { kind: "sent"; autoTopupId: string }
+  | { kind: "failed" }
+  | { kind: "refused"; reason: "signature" | "not-prepared" | "bundler" }
+
+// ------------------------------------------------------------------ the account (S06 Settings)
+
+export const NOTICE_TOPICS = [
+  "delivered",
+  "refunded",
+  "family",
+  "auto",
+  "ai",
+  "card",
+  "tv",
+  "security",
+] as const
+export type NoticeTopicId = (typeof NOTICE_TOPICS)[number]
+
+export const DisplayNameRequest = z.object({ name: z.string().trim().max(40) })
+export const NotifyPrefsRequest = z.object({
+  topic: z.enum(NOTICE_TOPICS).exclude(["security"]),
+  on: z.boolean(),
+})
+export const JoinCodeRequest = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{43}$/) })
+export const JoinVerifyRequest = JoinCodeRequest.extend({
+  challengeId: z.string().uuid(),
+  response: RegistrationJSON,
+  deviceName: z.string().trim().max(40),
+})
+export const JoinIdRequest = z.object({ joinId: z.string().min(4).max(64) })
+export const RemoveDeviceRequest = z.object({ credentialId: z.string().min(8).max(1400) })
+export const AccountOpRequest = z.object({ hash: z.string().regex(/^0x[0-9a-fA-F]{64}$/) })
+export const AccountSubmitRequest = AccountOpRequest.extend({ assertion: AssertionJSON })
+
+export type DeviceView = {
+  credentialId: string
+  name: string | null
+  state: "active" | "pending"
+  createdAt: string
+  lastUsedAt: string | null
+  /** This browser signed in with it. */
+  thisOne: boolean
+}
+
+export type SettingsView = {
+  address: string
+  displayName: string | null
+  email: EmailView
+  prefs: Record<NoticeTopicId, boolean>
+  devices: DeviceView[]
+  pushOn: boolean
+  createdAt: string
+}
+
+/** Add a device, as each screen sees it: the QR's link while it waits, then the new device's name and match code. */
+export type JoinView = {
+  id: string
+  state: "waiting" | "joined" | "adding" | "added" | "cancelled" | "failed" | "expired"
+  url: string | null
+  expiresAt: string
+  deviceName: string | null
+  /** Four digits from the new passkey's key: both screens show them before Add with Face ID. */
+  match: string | null
+}
+
+export type AccountPreparedAnswer =
+  | {
+      kind: "ready"
+      userOpHash: string
+      challenge: string
+      credentialIds: string[]
+      rpId: string
+      expiresAt: string
+    }
+  | { kind: "condition"; id: ConditionId; values: Record<string, string> }
+
+export type AccountSubmitAnswer =
+  | { kind: "done" }
+  | { kind: "sent" }
+  | { kind: "failed" }
+  | { kind: "refused"; reason: "signature" | "not-prepared" | "bundler" }
+
+/** What deleting the account would do, read back before Face ID. */
+export type DeleteReadBack =
+  | {
+      kind: "ready"
+      /** Dollars that stay at the address on Aevum (Send them out first if you want them). */
+      balance: string
+      address: string
+      allowances: number
+      autoTopups: number
+      aiApps: number
+      cards: number
+      savedBills: number
+      payments: number
+    }
+  | { kind: "condition"; id: ConditionId; values: Record<string, string> }
+
+// ------------------------------------------------------------------ Activity in full (S06 D-S06-8)
+
+export const ACTIVITY_TABS = ["all", "onway", "card", "links", "refunded", "money"] as const
+export type ActivityTab = (typeof ACTIVITY_TABS)[number]
+export const ACTIVITY_WHO = ["you", "family", "ai", "auto", "holder"] as const
+export type ActivityWho = (typeof ACTIVITY_WHO)[number]
+
+export const ActivityQuery = z.object({
+  tab: z.enum(ACTIVITY_TABS).default("all"),
+  q: z.string().trim().max(60).optional(),
+  who: z.enum(ACTIVITY_WHO).optional(),
+  kind: z.enum([...BILL_KINDS, "card", "send", "in"] as [string, ...string[]]).optional(),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  cursor: z.string().max(200).optional(),
+})
+export type ActivityQueryInput = z.input<typeof ActivityQuery>
+
+export type MoneyInView = { id: string; from: string; usd: string; tx: string; createdAt: string }
+
+/** One row of Activity, whatever it is: its own view, placed by time. */
+export type ActivityItem =
+  | {
+      source: "payment"
+      key: string
+      at: string
+      payment: PublicPayment & {
+        verifiedName: string | null
+        by: string | null
+        auto: boolean
+        family: string | null
+      }
+    }
+  | { source: "purchase"; key: string; at: string; purchase: PurchaseView }
+  | { source: "send"; key: string; at: string; send: SendView }
+  | { source: "in"; key: string; at: string; in: MoneyInView }
+  | { source: "refusal"; key: string; at: string; refusal: AccountRefusalView }
+
+export type ActivityPage = {
+  items: ActivityItem[]
+  counts: Record<ActivityTab, number>
+  /** The next page's cursor, bound to these filters; null on the last page. */
+  next: string | null
 }

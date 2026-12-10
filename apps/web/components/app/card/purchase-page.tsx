@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUpRight, Check, Undo2, X } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useMe } from "@/components/app/providers"
+import { PushOffer } from "@/components/app/push-offer"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { Panel, Skeleton } from "@/components/ui/panel"
 import { ClockChip, Field, Tear } from "@/components/ui/stub"
@@ -356,6 +357,8 @@ export function PurchasePage({ id }: { id: string }) {
           ) : null}
         </dl>
       </section>
+
+      {p.status !== "declined" ? <PushOffer what="purchase" /> : null}
 
       {/* the page's next step: back to the card it was made with */}
       <ButtonLink href={href(`/card/${p.cardId}`)} variant="secondary" className="w-fit">

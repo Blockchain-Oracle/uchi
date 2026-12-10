@@ -43,6 +43,11 @@ function AccountLive() {
       void qc.invalidateQueries({ queryKey: keys.cards })
       void qc.invalidateQueries({ queryKey: ["card"] })
       void qc.invalidateQueries({ queryKey: ["purchase"] })
+      void qc.invalidateQueries({ queryKey: keys.notices })
+      void qc.invalidateQueries({ queryKey: ["activity"] })
+      void qc.invalidateQueries({ queryKey: keys.autos })
+      void qc.invalidateQueries({ queryKey: ["auto"] })
+      void qc.invalidateQueries({ queryKey: keys.sends })
     },
     { poll: () => qc.invalidateQueries({ queryKey: keys.me }) },
   )

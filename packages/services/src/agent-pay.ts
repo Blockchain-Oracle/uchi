@@ -49,6 +49,7 @@ import {
   quote,
   savedBill,
 } from "@uchi/db"
+import { tMaybe } from "@uchi/i18n"
 import { simulatePurchase } from "@uchi/issuers"
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm"
 import type { Hex } from "viem"
@@ -73,6 +74,7 @@ import { env } from "./env.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { LaneBusy, Refused, send } from "./lanes.ts"
 import { cancelLink, makeLink, viewLink } from "./links.ts"
+import { addNotice } from "./notices.ts"
 import { notify, topics } from "./notify.ts"
 import { applyChain, movePayment, type PaymentRow, type QuoteRow } from "./payments.ts"
 import { makePreview, signQuote, storedOrder } from "./quotes.ts"
@@ -572,6 +574,15 @@ async function recordRefusal(
     })
     .returning({ id: agentRefusal.id })
   await endUnpaid(db, row, "refused", { refusalId: r?.id, txHash })
+  if (r) {
+    const c = refusalCondition(refused.errorName, refused.args.map(String), row.g.appName)
+    await addNotice(db, row.p.accountId, {
+      kind: "ai-refused",
+      values: { app: row.g.appName, reason: tMaybe(`condition.${c.condition}`, c.values) ?? "" },
+      href: `/autopay/${row.g.id}`,
+      dedupe: `ai-refused:${r.id}`,
+    })
+  }
   await notify(db, topics.account(row.p.accountId)).catch(() => undefined)
 }
 

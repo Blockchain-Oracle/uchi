@@ -1,4 +1,5 @@
 export * from "./agents.ts"
+export * from "./auto.ts"
 export * from "./billers.ts"
 export * from "./cards.ts"
 export * from "./chain.ts"

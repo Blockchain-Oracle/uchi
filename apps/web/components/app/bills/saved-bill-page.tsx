@@ -3,10 +3,21 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LinkView, PrivatePayment, SavedBillView, StickerView } from "@uchi/api"
 import { STICKER_KINDS } from "@uchi/config"
 import { t, tMaybe } from "@uchi/i18n"
-import { ArrowLeft, BadgeCheck, Nfc, Pencil, RefreshCw, Send } from "lucide-react"
+import {
+  ArrowLeft,
+  BadgeCheck,
+  CalendarClock,
+  ChevronRight,
+  Nfc,
+  Pencil,
+  RefreshCw,
+  Send,
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { AutoPill } from "@/components/app/autopay/auto-page"
+import { AutoSetup } from "@/components/app/autopay/auto-setup"
 import { StickerSheet } from "@/components/app/bills/sticker-sheet"
 import { left } from "@/components/app/links/bill-card"
 import { PaymentRow } from "@/components/app/payment-row"
@@ -17,13 +28,15 @@ import { ConditionLine } from "@/components/ui/condition"
 import { CopyButton } from "@/components/ui/copy"
 import { Panel, SectionTitle, Skeleton } from "@/components/ui/panel"
 import { Sheet } from "@/components/ui/sheet"
+import { autoLive, autoStatus, runAmount, runDate, scheduleWords } from "@/lib/app/auto"
 import { useHref } from "@/lib/app/base"
 import { api, keys } from "@/lib/app/client"
-import { dateTime, fours, naira } from "@/lib/app/format"
+import { dateTime, fours, naira, usd } from "@/lib/app/format"
 
 /**
  * A saved bill (surfaces/web-app.md § a saved bill): its name as the biller gives it now, Pay and Ask someone to
- * pay, every token it got, its payments and pay links, rename and delete.
+ * pay, Automatic (its auto top-up, the AI apps that may pay it), every token it got, its payments and pay links,
+ * rename and delete.
  */
 export function SavedBillPage({ id }: { id: string }) {
   const href = useHref()
@@ -129,6 +142,8 @@ function Bill({ b }: { b: SavedBillView }) {
         )}
       </Panel>
 
+      {b.kind !== "exam" ? <Automatic b={b} /> : null}
+
       {tokens.length > 0 ? <Tokens tokens={tokens} /> : null}
 
       <section className="flex flex-col gap-3">
@@ -166,6 +181,87 @@ function Bill({ b }: { b: SavedBillView }) {
 
       <Delete b={b} open={deleting} setOpen={setDeleting} />
     </div>
+  )
+}
+
+/**
+ * Automatic (acceptance/S06.md D-S06-9): this bill's auto top-up, or Turn on; and the AI apps whose allowance may pay
+ * it.
+ */
+function Automatic({ b }: { b: SavedBillView }) {
+  const href = useHref()
+  const [open, setOpen] = useState(false)
+  const autos = useQuery({ queryKey: keys.autos, queryFn: api.autos })
+  const list = useQuery({ queryKey: keys.savedBills, queryFn: api.savedBills })
+  const auto = (autos.data?.autoTopups ?? []).find((a) => a.bill.id === b.id && autoLive(a))
+  const apps = list.data?.bills.find((x) => x.id === b.id)?.badges?.aiApps ?? []
+  const last = b.payments.find((p) => p.status === "delivered" && !p.plan)
+  return (
+    <section className="flex flex-col gap-3">
+      <SectionTitle>{t("bill.auto.title")}</SectionTitle>
+      {autos.isPending ? (
+        <Skeleton className="h-20 w-full rounded-xl" />
+      ) : auto ? (
+        <Link
+          href={href(`/autopay/${auto.id}`)}
+          className="flex items-center gap-3 rounded-xl border border-rule bg-card p-4 transition-colors hover:bg-paper sm:p-5"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-wash">
+            <CalendarClock className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">
+                {runAmount(auto)} · {scheduleWords(auto.schedule)}
+              </span>
+              <AutoPill status={autoStatus(auto)} />
+            </span>
+            <span className="block text-body-sm text-mute">
+              {auto.nextRunAt && auto.state === "active"
+                ? t("autopay.auto.next", { date: runDate(auto.nextRunAt) })
+                : t("auto.terms.capLine", { cap: usd(auto.ceiling) })}
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden />
+        </Link>
+      ) : (
+        <Panel className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <p className="min-w-0 flex-1 text-body-md text-pretty text-mute">{t("bill.auto.none")}</p>
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            <CalendarClock className="size-4" aria-hidden />
+            {t("payment.auto.cta")}
+          </Button>
+        </Panel>
+      )}
+      {apps.length ? (
+        <ul className="flex flex-wrap gap-2">
+          {apps.map((a) => (
+            <li key={a.grantId}>
+              <Link
+                href={href(`/autopay/${a.grantId}`)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-wash px-3 text-[13px] font-semibold hover:bg-rule"
+              >
+                {t("bills.badge.ai", { app: a.appName })}
+                <ChevronRight className="size-3.5" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <AutoSetup
+        open={open}
+        onClose={() => setOpen(false)}
+        bill={{
+          id: b.id,
+          label: b.label,
+          kind: b.kind,
+          serviceId: b.serviceId,
+          last4: b.number.slice(-4),
+          verifiedName: b.verifiedName,
+        }}
+        prefill={{ kobo: last?.kobo ?? null }}
+      />
+    </section>
   )
 }
 

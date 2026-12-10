@@ -26,7 +26,7 @@ const ES256 = -7
 
 export const SESSION_COOKIE = "uchi_session"
 
-async function saveChallenge(db: Db, kind: "register" | "sign_in", value: string) {
+export async function saveChallenge(db: Db, kind: "register" | "sign_in", value: string) {
   const [row] = await db
     .insert(challenge)
     .values({
@@ -40,7 +40,7 @@ async function saveChallenge(db: Db, kind: "register" | "sign_in", value: string
 }
 
 /** Takes a challenge once; a second use, or a late one, gets nothing. */
-async function takeChallenge(
+export async function takeChallenge(
   db: Db,
   id: string,
   kind: "register" | "sign_in",
@@ -99,13 +99,18 @@ export async function addressFor(qx: Hex, qy: Hex): Promise<Hex> {
   return (a as string).toLowerCase() as Hex
 }
 
-export async function verifyRegistration(
-  db: Db,
-  challengeId: string,
+/** A new passkey's credential and P-256 key, from a registration over the expected challenge. */
+type NewCredential = NonNullable<
+  Awaited<ReturnType<typeof verifyRegistrationResponse>>["registrationInfo"]
+>["credential"]
+export type CheckedRegistration =
+  | { ok: false; error: "unverified" | "not-p256" }
+  | { ok: true; cred: NewCredential; qx: Hex; qy: Hex }
+
+export async function checkRegistration(
+  expected: string,
   response: Parameters<typeof verifyRegistrationResponse>[0]["response"],
-): Promise<SignedIn | { error: "challenge" | "unverified" | "not-p256" }> {
-  const expected = await takeChallenge(db, challengeId, "register")
-  if (!expected) return { error: "challenge" }
+): Promise<CheckedRegistration> {
   const result = await verifyRegistrationResponse({
     response,
     expectedChallenge: expected,
@@ -114,7 +119,7 @@ export async function verifyRegistration(
     requireUserVerification: true,
     supportedAlgorithmIDs: [ES256],
   }).catch(() => null)
-  if (!result?.verified) return { error: "unverified" }
+  if (!result?.verified) return { ok: false, error: "unverified" }
   const cred = result.registrationInfo.credential
   const key = decodeCredentialPublicKey(cred.publicKey)
   if (
@@ -122,13 +127,24 @@ export async function verifyRegistration(
     key.get(cose.COSEKEYS.alg) !== cose.COSEALG.ES256 ||
     key.get(cose.COSEKEYS.crv) !== cose.COSECRV.P256
   ) {
-    return { error: "not-p256" }
+    return { ok: false, error: "not-p256" }
   }
   const x = key.get(cose.COSEKEYS.x)
   const y = key.get(cose.COSEKEYS.y)
-  if (!x || !y) return { error: "not-p256" }
-  const qx = bytesToHex(x, { size: 32 })
-  const qy = bytesToHex(y, { size: 32 })
+  if (!x || !y) return { ok: false, error: "not-p256" }
+  return { ok: true, cred, qx: bytesToHex(x, { size: 32 }), qy: bytesToHex(y, { size: 32 }) }
+}
+
+export async function verifyRegistration(
+  db: Db,
+  challengeId: string,
+  response: Parameters<typeof verifyRegistrationResponse>[0]["response"],
+): Promise<SignedIn | { error: "challenge" | "unverified" | "not-p256" }> {
+  const expected = await takeChallenge(db, challengeId, "register")
+  if (!expected) return { error: "challenge" }
+  const checked = await checkRegistration(expected, response)
+  if (!checked.ok) return { error: checked.error }
+  const { cred, qx, qy } = checked
   const address = await addressFor(qx, qy)
 
   return db.transaction(async (tx) => {
@@ -162,6 +178,7 @@ export async function verifyRegistration(
     await tx.insert(session).values({
       id: sha256Hex(sessionToken),
       accountId,
+      credentialId: cred.id,
       expiresAt: new Date(Date.now() + SESSION_TTL_MS),
     })
     return { accountId, address, sessionToken, credentialId: cred.id, isNew }
@@ -189,7 +206,8 @@ export async function verifySignIn(
     .select({ p: passkey, address: account.address })
     .from(passkey)
     .innerJoin(account, eq(account.id, passkey.accountId))
-    .where(eq(passkey.credentialId, response.id))
+    // a device still being added can't sign in until its key is on chain (acceptance/S06.md, Codex #3)
+    .where(and(eq(passkey.credentialId, response.id), eq(passkey.state, "active")))
   if (!row) return { error: "unknown-passkey" }
   const result = await verifyAuthenticationResponse({
     response,
@@ -214,6 +232,7 @@ export async function verifySignIn(
     await tx.insert(session).values({
       id: sha256Hex(sessionToken),
       accountId: row.p.accountId,
+      credentialId: row.p.credentialId,
       expiresAt: new Date(Date.now() + SESSION_TTL_MS),
     })
   })
@@ -231,6 +250,8 @@ export type Viewer = {
   address: Hex
   recipientSalt: Hex
   contactPhone: string | null
+  displayName?: string | null
+  pushAskedAt?: Date | null
 }
 
 /** The signed-in account behind a session cookie, or null. */
@@ -247,7 +268,22 @@ export async function viewerFrom(db: Db, token: string | undefined | null): Prom
     address: row.a.address as Hex,
     recipientSalt: row.a.recipientSalt as Hex,
     contactPhone: row.a.contactPhone,
+    displayName: row.a.displayName,
+    pushAskedAt: row.a.pushAskedAt,
   }
+}
+
+/** The passkey a session signed in with (Settings marks "This device"). */
+export async function sessionCredentialOf(
+  db: Db,
+  token: string | undefined | null,
+): Promise<string | null> {
+  if (!token) return null
+  const [row] = await db
+    .select({ credentialId: session.credentialId })
+    .from(session)
+    .where(eq(session.id, sha256Hex(token)))
+  return row?.credentialId ?? null
 }
 
 export async function endSession(db: Db, token: string): Promise<void> {
@@ -255,8 +291,12 @@ export async function endSession(db: Db, token: string): Promise<void> {
 }
 
 /** The account's passkeys, for prompt 2's allow list and the operation's key. */
+/** The account's passkeys that may sign: a device still being added (`pending`) can't until `addPasskey` is mined. */
 export async function passkeysOf(db: Db, accountId: string) {
-  return db.select().from(passkey).where(eq(passkey.accountId, accountId))
+  return db
+    .select()
+    .from(passkey)
+    .where(and(eq(passkey.accountId, accountId), eq(passkey.state, "active")))
 }
 
 /**
@@ -274,7 +314,13 @@ export async function verifyFresh(
   const [row] = await db
     .select({ p: passkey })
     .from(passkey)
-    .where(and(eq(passkey.credentialId, response.id), eq(passkey.accountId, viewer.accountId)))
+    .where(
+      and(
+        eq(passkey.credentialId, response.id),
+        eq(passkey.accountId, viewer.accountId),
+        eq(passkey.state, "active"),
+      ),
+    )
   if (!row) return false
   const result = await verifyAuthenticationResponse({
     response,

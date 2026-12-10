@@ -2,6 +2,7 @@
 export const SECOND = 1_000
 export const MINUTE = 60 * SECOND
 export const HOUR = 60 * MINUTE
+export const DAY = 24 * HOUR
 
 /** A quote holds its price this long. */
 export const QUOTE_TTL_MS = 60 * SECOND

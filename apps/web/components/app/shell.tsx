@@ -31,6 +31,7 @@ import { faceState, leftLine, ownCard } from "@/lib/app/card"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { shortAddress, usd } from "@/lib/app/format"
+import { Bell } from "./bell"
 import { CardFace } from "./card-teaser"
 import { Identicon } from "./identicon"
 import { useMe } from "./providers"
@@ -128,11 +129,15 @@ export function Shell({ children }: { children: ReactNode }) {
       <Sidebar collapsed={collapsed} onToggle={toggle} />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col bg-paper lg:min-h-[calc(100dvh-1.25rem)] lg:rounded-frame">
         <TopBar />
+        {/* desktop: the bell at the top right of the page's frame (phones have it in the top bar) */}
+        <div className="hidden items-center justify-end px-10 pt-4 lg:flex">
+          <Bell />
+        </div>
         <main
           id="main"
           tabIndex={-1}
           className={cn(
-            "mx-auto w-full max-w-6xl flex-1 px-4 pt-3 outline-none sm:px-6 lg:px-10 lg:pt-8",
+            "mx-auto w-full max-w-6xl flex-1 px-4 pt-3 outline-none sm:px-6 lg:px-10 lg:pt-2",
             focused ? "pb-10" : "pb-32 lg:pb-12",
             "[:where(&>:not([data-wide]))]:mx-auto [:where(&>:not([data-wide]))]:max-w-2xl",
           )}
@@ -477,6 +482,7 @@ function TopBar() {
             ) : null}
           </div>
         ) : null}
+        {me?.signedIn ? <Bell /> : null}
         {me?.signedIn ? (
           <AccountMenu align="end">
             <span className="block rounded-full ring-1 ring-rule">

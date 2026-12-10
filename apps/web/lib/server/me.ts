@@ -48,5 +48,7 @@ export async function meOf(v: Viewer | null, fresh = false): Promise<Me> {
     heldBillsUsd: c ? c.held.toString() : "0",
     heldCardUsd: c ? c.cardHeld.toString() : "0",
     starter,
+    displayName: v.displayName ?? null,
+    pushAsked: !!v.pushAskedAt,
   }
 }

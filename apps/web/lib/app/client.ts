@@ -3,13 +3,21 @@
  * answer is typed by `@uchi/api`.
  */
 import type {
+  AccountPreparedAnswer,
   AccountRefusalView,
+  AccountSubmitAnswer,
+  ActivityPage,
+  ActivityQueryInput,
   AddEmailResult,
   AgentGrantAnswer,
   AgentGrantView,
   AllowancePreparedAnswer,
   AllowanceSubmitAnswer,
   AllowanceTermsRequest,
+  AutoPreparedAnswer,
+  AutoSubmitAnswer,
+  AutoTermsRequest,
+  AutoTopupView,
   CardAnswer,
   CardDetailsAnswer,
   CardLimitRequest,
@@ -17,12 +25,15 @@ import type {
   CardShareView,
   CardsAnswer,
   CardTermsRequest,
+  DeleteReadBack,
   EmailOwnerKind,
   EmailView,
   HolderView,
+  JoinView,
   LinkView,
   Me,
   NameCheckAnswer,
+  NoticeTopicId,
   Prepared,
   Preview,
   PrivatePayment,
@@ -31,6 +42,7 @@ import type {
   SavedBillView,
   SendPreparedAnswer,
   SendView,
+  SettingsView,
   StickerView,
   WalletPrepared,
 } from "@uchi/api"
@@ -74,6 +86,11 @@ export type CataloguePlan = {
   kobo: string
   fixed: boolean
 }
+export type BillBadges = {
+  autoTopupId: string | null
+  aiApps: { grantId: string; appName: string }[]
+  sticker: boolean
+}
 export type Rate = { text: string; scaled: string; decimals: number; source: string; at: string }
 export type SavedBill = {
   id: string
@@ -84,7 +101,13 @@ export type SavedBill = {
   variant: string | null
   verifiedName: string | null
 }
-export type PaymentRow = PublicPayment & { verifiedName: string | null; by?: string | null }
+export type PaymentRow = PublicPayment & {
+  verifiedName: string | null
+  /** An AI app's name when it paid. */
+  by?: string | null
+  /** Someone else paid it through this account's pay link. */
+  family?: string | null
+}
 export type BillAskBody = {
   kind: BillKind
   serviceId: string
@@ -126,7 +149,7 @@ export const api = {
       "/api/test-meter",
       {},
     ),
-  savedBills: () => call<{ bills: SavedBill[] }>("/api/saved-bills"),
+  savedBills: () => call<{ bills: (SavedBill & { badges?: BillBadges })[] }>("/api/saved-bills"),
   saveBill: (b: Omit<SavedBill, "id">) => call<{ bill: SavedBill }>("/api/saved-bills", b),
   savedBill: (id: string) =>
     call<{ bill: SavedBillView }>(`/api/saved-bills/${encodeURIComponent(id)}`),
@@ -304,6 +327,83 @@ export const api = {
     call<{ redirect: string } | Condition>("/api/connect/keep", { requestId }),
   connectDeny: (requestId: string) =>
     call<{ redirect: string | null }>("/api/connect/deny", { requestId }),
+
+  // ── S06: auto top-ups
+  autos: () => call<{ autoTopups: AutoTopupView[] }>("/api/auto"),
+  auto: (id: string) => call<AutoTopupView>(`/api/auto/${encodeURIComponent(id)}`),
+  autoPrepare: (b: AutoTermsRequest) => call<AutoPreparedAnswer>("/api/auto/prepare", b),
+  autoStop: (autoTopupId: string) => call<AutoPreparedAnswer>("/api/auto/stop", { autoTopupId }),
+  autoSubmit: (autoTopupId: string, assertion: unknown) =>
+    call<AutoSubmitAnswer | Condition>("/api/auto/submit", { autoTopupId, assertion }),
+  autoFinish: (autoTopupId: string) =>
+    call<AutoSubmitAnswer | Condition>("/api/auto/finish", { autoTopupId }),
+  autoCancel: (autoTopupId: string) =>
+    call<{ dropped: boolean }>("/api/auto/cancel", { autoTopupId }),
+  autoAct: (autoTopupId: string, act: AutoAct) =>
+    call<{ kind: "ok" } | Condition>("/api/auto/act", { autoTopupId, act }),
+
+  // ── S06: Activity, the bell, push
+  activity: (q: ActivityQueryInput) => call<ActivityPage>(`/api/activity?${activityParams(q)}`),
+  notices: () => call<NoticesAnswer>("/api/notices"),
+  readNotices: (id?: string) => call<{ ok: true }>("/api/notices/read", id ? { id } : {}),
+  pushKey: () => call<{ publicKey: string | null }>("/api/push"),
+  pushSave: (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) =>
+    call<{ ok: true }>("/api/push", sub),
+  pushAsked: () => call<{ ok: true }>("/api/push", { asked: true }),
+
+  // ── S06: Settings, devices, delete
+  settings: () => call<SettingsView>("/api/settings"),
+  setName: (name: string) => call<{ name: string | null }>("/api/settings/name", { name }),
+  setPref: (topic: Exclude<NoticeTopicId, "security">, on: boolean) =>
+    call<{ prefs: Record<NoticeTopicId, boolean> }>("/api/settings/prefs", { topic, on }),
+  joinStart: () => call<JoinView | Condition>("/api/devices/join", {}),
+  joinView: (id: string) => call<JoinView>(`/api/devices/join/${encodeURIComponent(id)}`),
+  joinCancel: (joinId: string) => call<{ cancelled: boolean }>("/api/devices/cancel", { joinId }),
+  deviceAdd: (joinId: string) => call<AccountPreparedAnswer>("/api/devices/add", { joinId }),
+  deviceRemove: (credentialId: string) =>
+    call<AccountPreparedAnswer>("/api/devices/remove", { credentialId }),
+  accountSubmit: (hash: string, assertion: unknown) =>
+    call<AccountSubmitAnswer | Condition>("/api/account/submit", { hash, assertion }),
+  accountCancel: (hash: string) => call<{ dropped: boolean }>("/api/account/cancel", { hash }),
+  accountState: (hash: string) =>
+    call<AccountSubmitAnswer | Condition>("/api/account/state", { hash }),
+  deleteReadBack: () => call<DeleteReadBack>("/api/account/delete"),
+  deletePrepare: () => call<AccountPreparedAnswer>("/api/account/delete", {}),
+  joinOptions: (code: string) =>
+    call<{ kind: "options"; challengeId: string; options: unknown } | Condition>(
+      "/api/join/options",
+      { code },
+    ),
+  joinVerify: (b: { code: string; challengeId: string; response: unknown; deviceName: string }) =>
+    call<{ kind: "joined"; match: string } | Condition | { kind: "refused" }>(
+      "/api/join/verify",
+      b,
+    ),
+  joinClaim: () =>
+    call<
+      | { kind: "signed-in" }
+      | { kind: "waiting"; state: JoinView["state"]; match: string | null }
+      | { kind: "gone" }
+    >("/api/join/claim"),
+}
+
+export type AutoAct = "skip" | "unskip" | "pause" | "resume" | "run-now" | "confirm-name"
+export type NoticeRow = {
+  id: string
+  kind: string
+  title: string
+  body: string
+  href: string
+  read: boolean
+  createdAt: string
+}
+export type NoticesAnswer = { unread: number; notices: NoticeRow[] }
+
+/** Activity's filters as a query string (empty ones left out). */
+export function activityParams(q: ActivityQueryInput): string {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v))
+  return p.toString()
 }
 
 export type TryKind = "groceries" | "streaming" | "dinner" | "travel" | "casino"
@@ -327,4 +427,10 @@ export const keys = {
   purchase: (id: string) => ["purchase", id] as const,
   allowances: ["allowances"] as const,
   allowance: (grantId: string) => ["allowance", grantId] as const,
+  autos: ["autos"] as const,
+  auto: (id: string) => ["auto", id] as const,
+  activity: (q: ActivityQueryInput) => ["activity", activityParams(q)] as const,
+  notices: ["notices"] as const,
+  settings: ["settings"] as const,
+  join: (id: string) => ["join", id] as const,
 }

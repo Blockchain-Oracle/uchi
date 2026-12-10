@@ -1063,7 +1063,7 @@ export async function cardViews(db: Db, accountId: string): Promise<CardView[]> 
 }
 
 /** The times each card was held by someone it was shared with: a purchase inside one reads "Mum · shop". */
-async function holdsOf(db: Db, cardIds: string[]) {
+export async function holdsOf(db: Db, cardIds: string[]) {
   if (cardIds.length === 0) return []
   return db
     .select({
@@ -1076,7 +1076,7 @@ async function holdsOf(db: Db, cardIds: string[]) {
     .where(and(inArray(cardShare.cardId, cardIds), isNotNull(cardShare.claimedAt)))
 }
 
-const heldBy = (
+export const heldBy = (
   holds: Awaited<ReturnType<typeof holdsOf>>,
   p: { cardId: string; createdAt: Date },
 ): string | null =>

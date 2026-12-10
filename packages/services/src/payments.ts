@@ -16,6 +16,7 @@ import { and, eq } from "drizzle-orm"
 import { openJson } from "./crypto.ts"
 import { queuePaymentEmails } from "./email-queue.ts"
 import { notify, topics } from "./notify.ts"
+import { paymentNotices } from "./payment-notices.ts"
 
 export type PaymentRow = typeof payment.$inferSelect
 export type QuoteRow = typeof quote.$inferSelect
@@ -60,6 +61,7 @@ export async function movePayment(
   if (updated.linkId) await notify(tx, topics.link(updated.linkId), updated.version)
   // delivered or money back: the emails go with the change, in its transaction (D-S04-11)
   await queuePaymentEmails(tx, updated)
+  await paymentNotices(tx, updated, row.status)
   return updated
 }
 
@@ -84,7 +86,10 @@ export async function applyChain(
   await notify(tx, topics.account(updated.accountId), updated.version)
   // a pay link's page follows its payment (acceptance/S04.md)
   if (updated.linkId) await notify(tx, topics.link(updated.linkId), updated.version)
-  if (status !== row.status) await queuePaymentEmails(tx, updated)
+  if (status !== row.status) {
+    await queuePaymentEmails(tx, updated)
+    await paymentNotices(tx, updated, row.status)
+  }
   return updated
 }
 
@@ -94,6 +99,7 @@ const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null)
 export function publicPayment(p: PaymentRow, q: QuoteRow): PublicPayment {
   return {
     id: p.id,
+    autoTopupId: p.autoTopupId,
     slug: p.receiptSlug,
     version: p.version,
     status: p.status,

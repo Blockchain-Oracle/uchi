@@ -1,5 +1,5 @@
 import { BILL_KINDS } from "@uchi/config"
-import { saveBill, savedBills } from "@uchi/services"
+import { billBadges, saveBill, savedBills } from "@uchi/services"
 import { z } from "zod"
 import { body, json, problem } from "@/lib/server/api"
 import { db } from "@/lib/server/db"
@@ -17,7 +17,12 @@ const SaveRequest = z.object({
 export async function GET(): Promise<Response> {
   const v = await viewer()
   if (!v) return problem(401, "signed-out")
-  return json({ bills: await savedBills(db(), v.accountId) })
+  const [bills, badges] = await Promise.all([
+    savedBills(db(), v.accountId),
+    billBadges(db(), v.accountId),
+  ])
+  const none = { autoTopupId: null, aiApps: [], sticker: false }
+  return json({ bills: bills.map((b) => ({ ...b, badges: badges.get(b.id) ?? none })) })
 }
 
 export async function POST(req: Request): Promise<Response> {

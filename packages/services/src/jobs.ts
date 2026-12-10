@@ -30,6 +30,10 @@ export const QUEUES = {
   emails: "emails",
   /** Daily: OAuth requests, dead tokens and registered apps nobody connected. */
   tidy: "tidy",
+  /** Every minute: auto top-ups' heads-ups and runs (S06 D-S06-3, D-S06-4). */
+  auto: "auto",
+  /** Every 5 s: notices not yet pushed go to the account's browsers (S06 D-S06-15). */
+  push: "push",
 } as const
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES]
 
