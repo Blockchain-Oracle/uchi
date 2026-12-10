@@ -84,6 +84,9 @@ async function saveAnswer(
       answersEnc: sealJson(answers),
       lastOutcome: outcome.kind,
       requeries: kind === "requery" ? a.requeries + 1 : a.requeries,
+      ...(kind === "pay" && a.dispatchedAt && a.payAnswerMs === null
+        ? { payAnswerMs: Date.now() - a.dispatchedAt.getTime() }
+        : {}),
       nextCheckAt: null,
       ...(providerRef ? { providerRef } : {}),
       // refused before it was processed (019, or 085 for an id whose Lagos date has passed): a requery's 015 then
@@ -460,4 +463,51 @@ export async function lateCheck(db: Db, paymentId: string, now = Date.now()): Pr
     return null
   }
   return { afterMs: LATE_CHECK_EVERY_MS }
+}
+
+// ------------------------------------------------------------------ the ops console (S07)
+
+/**
+ * Refund now, from the ops console: only for a payment left unresolved whose last answer was a definite failure
+ * (the caller checks); the same `refund` from the refunder's lane as every refund. Returns the transaction.
+ */
+export async function refundFailedNow(db: Db, paymentId: string): Promise<string | null> {
+  const [p] = await db.select().from(payment).where(eq(payment.id, paymentId))
+  if (!p || p.status !== "unresolved") return null
+  await startRefund(db, p, "BillerFailed")
+  const [after] = await db
+    .select({ tx: payment.refundTx })
+    .from(payment)
+    .where(eq(payment.id, paymentId))
+  return after?.tx ?? null
+}
+
+/**
+ * Ask the biller again now, from the ops console. The answer is read and shown, never acted on here: a payment
+ * still on its way gets its next check moved to now, so the worker's own job (one per payment) acts on it.
+ */
+export async function requeryNow(
+  db: Db,
+  paymentId: string,
+): Promise<{ outcome: string; moved: boolean } | null> {
+  const [a] = await db
+    .select({ a: attempt, status: payment.status })
+    .from(attempt)
+    .innerJoin(payment, eq(payment.id, attempt.paymentId))
+    .where(eq(attempt.paymentId, paymentId))
+    .orderBy(desc(attempt.createdAt))
+    .limit(1)
+  if (!a) return null
+  let outcome: string
+  if (a.a.providerRef) {
+    const answer = await africasTalking().find(a.a.providerRef)
+    outcome = String(atFindStatus(answer) ?? "no answer")
+  } else {
+    const answer = await vtpass().requery(a.a.requestId)
+    outcome = outcomeOf(answer, "requery").kind
+  }
+  const onItsWay = ["held", "sent", "taking_longer"].includes(a.status)
+  if (onItsWay && a.a.live)
+    await db.update(attempt).set({ nextCheckAt: new Date() }).where(eq(attempt.id, a.a.id))
+  return { outcome, moved: onItsWay && a.a.live }
 }

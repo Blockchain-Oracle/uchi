@@ -75,3 +75,13 @@ export const shortAddress = (a: string) => {
   const c = isAddress(a, { strict: false }) ? getAddress(a) : a
   return `${c.slice(0, 6)}…${c.slice(-4)}`
 }
+
+/** A duration as people read it: "840 ms", "2.1 s", "48 s", "3 min", "2 h". */
+export function duration(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined) return "–"
+  if (ms < 1000) return `${Math.round(ms)} ms`
+  if (ms < 10_000) return `${(ms / 1000).toFixed(1)} s`
+  if (ms < 90_000) return `${Math.round(ms / 1000)} s`
+  if (ms < 90 * 60_000) return `${Math.round(ms / 60_000)} min`
+  return `${Math.round(ms / 3_600_000)} h`
+}

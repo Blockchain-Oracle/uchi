@@ -326,6 +326,8 @@ export type CardView = {
   stoppedAt: string | null
   /** An AI app's own card: its limit and Stop are that app's allowance (`/autopay/<grant>`). */
   agentGrantId: string | null
+  /** Uchi froze this card (the ops console), with the reason the owner reads; only Uchi opens it again. */
+  frozenByUchi: string | null
 }
 
 /** A limit the card had before: its numbers, and when it was replaced. */
@@ -1407,3 +1409,36 @@ export type InvoiceWalletPrepared =
       expiresAt: string
     }
   | InvoiceCondition
+
+// ------------------------------------------------------------------ ops (S07)
+
+/** One console action, by name, with what it acts on (acceptance/S07.md D-S07-7). */
+export const OpsAsk = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("switch"),
+    key: z.enum(["paying", "card-purchases"]),
+    on: z.boolean(),
+  }),
+  z.object({ action: z.literal("biller"), serviceId: z.string().min(2).max(80), on: z.boolean() }),
+  z.object({ action: z.literal("requery"), paymentId: z.string().min(4).max(64) }),
+  z.object({ action: z.literal("refund"), paymentId: z.string().min(4).max(64) }),
+  z.object({
+    action: z.literal("refundDelivered"),
+    paymentId: z.string().min(4).max(64),
+    usd: z.string().regex(/^[1-9][0-9]{0,15}$/),
+  }),
+  z.object({ action: z.literal("reread"), purchaseId: z.string().min(4).max(64) }),
+  z.object({ action: z.literal("freeze"), cardId: z.string().min(4).max(64), on: z.boolean() }),
+])
+export type OpsAsk = z.infer<typeof OpsAsk>
+/** Prepare: the action and why; the answer is the passkey request for it. */
+export const OpsPrepareRequest = z.object({
+  ask: OpsAsk,
+  reason: z.string().trim().min(3).max(200),
+})
+/** Act: the prepared action's id and the passkey's answer over it. */
+export const OpsActRequest = z.object({ id: z.string().uuid(), response: AssertionJSON })
+export type OpsActAnswer =
+  | { kind: "done"; result: string; tx?: string | null }
+  | { kind: "queued"; result: string }
+  | { kind: "refused"; reason: string }

@@ -50,7 +50,6 @@ import {
   hasCode,
   headBlock,
   heldOf,
-  intakePaused,
   paymasterDeposit,
   publicClient,
   readOrders,
@@ -58,6 +57,7 @@ import {
 import { newId } from "./crypto.ts"
 import { env } from "./env.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
+import { payingPaused } from "./ops.ts"
 import { applyChain, movePayment } from "./payments.ts"
 import { type LinkTerms, signQuote, storedOrder } from "./quotes.ts"
 import { starterState } from "./starter.ts"
@@ -254,7 +254,7 @@ export async function prepare(
     starterState(db, viewer.accountId),
     balanceOf(viewer.address),
     heldOf(viewer.address),
-    intakePaused(),
+    payingPaused(db).then((s) => s.paused),
   ])
   const sponsorLow = (await paymasterDeposit()) < ALARM_FLOORS.paymasterDepositWei
 
@@ -436,6 +436,11 @@ export async function submit(
   if (row.op.purpose === "fund" && Date.now() / 1000 > row.payBy - SUBMIT_MARGIN_S) {
     await abandon(db, hash, paymentId)
     return { kind: "condition", id: "quote-expired", values: {} }
+  }
+  // paused between the press and the passkey (S07): nothing is sent
+  if (row.op.purpose === "fund" && (await payingPaused(db)).paused) {
+    await abandon(db, hash, paymentId)
+    return { kind: "condition", id: "paused", values: {} }
   }
   const op = { ...(row.op.op as RpcUserOp), signature: encodePasskeySignature(pub, a) }
   const block = await headBlock()

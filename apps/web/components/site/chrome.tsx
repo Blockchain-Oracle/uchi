@@ -22,8 +22,18 @@ export const NAV: readonly { role: Role; href: string; label: MessageKey }[] = [
   { role: "docs", href: DOCS_ORIGIN, label: "nav.docs" },
 ]
 
-/** The paper notch at the top of the ink hero holds the addresses; phones fold them into a menu. */
-export function Nav({ role, app }: { role: Role; app: string }) {
+/** The site's own pages beside the four addresses, in the foot only (S07). */
+const MORE: readonly { href: string; label: MessageKey }[] = [
+  { href: `${SITE_ORIGIN}/status`, label: "nav.status" },
+  { href: `${SITE_ORIGIN}/terms`, label: "nav.terms" },
+  { href: `${SITE_ORIGIN}/privacy`, label: "nav.privacy" },
+]
+
+/**
+ * The paper notch at the top of the ink hero holds the addresses; phones fold them into a menu. A page that is none of
+ * the four (Status, Terms) passes `current={false}`, so no address reads as the one you're on.
+ */
+export function Nav({ role, app, current = true }: { role: Role; app: string; current?: boolean }) {
   return (
     <header className="relative z-20 flex h-[76px] items-center justify-between gap-3 px-5 sm:px-8 lg:px-12">
       <a href={SITE_ORIGIN} aria-label={t("brand.home")} className="text-on-ink">
@@ -42,7 +52,7 @@ export function Nav({ role, app }: { role: Role; app: string }) {
             <li key={item.role}>
               <a
                 href={item.href}
-                aria-current={item.role === role ? "page" : undefined}
+                aria-current={current && item.role === role ? "page" : undefined}
                 className="inline-flex h-10 items-center rounded-full px-4 text-[15px] font-medium text-mute transition-colors hover:text-ink aria-[current=page]:border aria-[current=page]:border-rule aria-[current=page]:bg-wash aria-[current=page]:text-ink"
               >
                 {t(item.label)}
@@ -88,7 +98,7 @@ export function Nav({ role, app }: { role: Role; app: string }) {
               <li key={item.role}>
                 <a
                   href={item.href}
-                  aria-current={item.role === role ? "page" : undefined}
+                  aria-current={current && item.role === role ? "page" : undefined}
                   className="flex h-12 items-center rounded-lg px-4 font-medium hover:bg-wash aria-[current=page]:bg-wash"
                 >
                   {t(item.label)}
@@ -115,8 +125,8 @@ export function SiteFooter() {
           <Wordmark />
         </a>
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-on-ink/65">
-          {NAV.map((item) => (
-            <li key={item.role}>
+          {[...NAV, ...MORE].map((item) => (
+            <li key={item.href}>
               <a href={item.href} className="transition-colors hover:text-on-ink">
                 {t(item.label)}
               </a>

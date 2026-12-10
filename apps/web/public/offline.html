@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2efe9">
+<meta name="robots" content="noindex">
+<title>Uchi · offline</title>
+<style>
+  /* The offline page (acceptance/S07.md D-S07-9): self-contained, so the service worker can show it with no network. */
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 16px; background: #f2efe9; color: #161617;
+    font-family: "Funnel Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  main { width: 100%; max-width: 520px; background: #fff; border: 1px solid #ddd7cc; border-radius: 28px; padding: 40px 24px; text-align: center; }
+  .mark { width: 48px; height: 48px; }
+  .disc { margin: 24px auto 0; width: 56px; height: 56px; border-radius: 999px; background: #e9e4da; display: grid; place-items: center; }
+  h1 { margin: 20px 0 0; font-family: "Funnel Display", ui-sans-serif, system-ui, sans-serif; font-size: 30px; line-height: 1.1; letter-spacing: -0.04em; font-weight: 600; }
+  p { margin: 10px auto 0; max-width: 380px; font-size: 16px; line-height: 24px; color: #66635e; }
+  button { margin-top: 28px; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #161617; color: #f2efe9; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #161617; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#161617"/><path d="M9.5 11v6a5.5 5.5 0 0 0 11 0v-6" fill="none" stroke="#F2EFE9" stroke-width="3.4" stroke-linecap="round"/><circle cx="24.6" cy="8.2" r="2.7" fill="#FF5A1F"/></svg>
+  <div class="disc" aria-hidden="true">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#161617" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.5"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="m2 2 20 20"/></svg>
+  </div>
+  <h1 data-w="title">You're offline</h1>
+  <p data-w="body">Anything you already confirmed keeps going on Aevum. Nothing new is sent until you're back online.</p>
+  <button type="button" data-w="retry" onclick="location.reload()">Try again</button>
+</main>
+<script>
+  // the page's words in the language chosen in the app (the `uchi_lang` cookie); English when there's none
+  (() => {
+    var words = {}
+    var m = document.cookie.match(/(?:^|; )uchi_lang=([a-z]{2})/)
+    var w = m && words[m[1]]
+    if (!w) return
+    document.documentElement.lang = m[1]
+    document.querySelectorAll("[data-w]").forEach((el) => {
+      var k = el.getAttribute("data-w")
+      if (w[k]) el.textContent = w[k]
+    })
+    if (w.title) document.title = `Uchi · ${w.title}`
+  })()
+  addEventListener("online", () => { location.reload() })
+</script>
+</body>
+</html>

@@ -34,6 +34,8 @@ export const QUEUES = {
   auto: "auto",
   /** Every 5 s: notices not yet pushed go to the account's browsers (S06 D-S06-15). */
   push: "push",
+  /** An operator's money action, approved with a fresh passkey: a refund now or after delivery (S07 D-S07-7). */
+  ops: "ops",
 } as const
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES]
 

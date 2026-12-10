@@ -31,6 +31,7 @@ import {
   refreshCatalogue,
   refreshRate,
   relay,
+  runOpsMoney,
   sendDueEmails,
   sendDuePushes,
   sendDueReminders,
@@ -181,6 +182,13 @@ await boss.createQueue(QUEUES.push, {
   retryLimit: 0,
   expireInSeconds: 60,
   deleteAfterSeconds: 600,
+})
+// an operator's refund (S07): retried while its lane is busy, never twice once done (the row says so)
+await boss.createQueue(QUEUES.ops, {
+  ...stately,
+  retryLimit: 5,
+  retryDelay: 10,
+  expireInSeconds: 300,
 })
 await boss.schedule(QUEUES.auto, "* * * * *", null, { key: "auto" })
 await boss.schedule(QUEUES.push, "*/5 * * * * *", null, { precision: "second", key: "push" })
@@ -338,6 +346,12 @@ await boss.work(QUEUES.push, { pollingIntervalSeconds: 1 }, async () => {
   await moneyInNotices(db).catch((e) => console.error("money in notices", e))
   const pushed = await sendDuePushes(db)
   if (pushed) log("push", { pushed })
+})
+type OpsJob = { id: string }
+await boss.work<OpsJob>(QUEUES.ops, { pollingIntervalSeconds: 1 }, async ([job]) => {
+  if (!job) return
+  await runOpsMoney(db, job.data.id)
+  log("ops", { id: job.data.id })
 })
 await boss.work(QUEUES.tidy, async () => {
   await purgeOAuth(db)

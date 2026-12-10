@@ -57,7 +57,12 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
   if (!inKind(ask.kind, ask.serviceId)) return problem("biller-unavailable")
   const service = await serviceRow(db, ask.serviceId)
   if (!service) return problem("biller-unavailable")
-  if (!service.on) return problem("biller-off")
+  // switched off by an operator, who always says why (ops.ts): the payer sees the same reason as /status
+  if (!service.on)
+    return problem(service.offReason ? "biller-off" : "biller-unavailable", {
+      biller: service.name,
+      reason: service.offReason ?? "",
+    })
   const testNumber = ALL_TEST_NUMBERS.includes(ask.number)
   const noCheck = TEST_NUMBERS_WITHOUT_NAME_CHECK.includes(ask.number)
   const verify = (type?: string): Bill["check"] =>

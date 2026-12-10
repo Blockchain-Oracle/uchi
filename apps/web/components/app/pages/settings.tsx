@@ -1,7 +1,7 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { type DeviceView, NOTICE_TOPICS, type NoticeTopicId, type SettingsView } from "@uchi/api"
-import { AEVUM_EXPLORER_URL } from "@uchi/config"
+import { AEVUM_EXPLORER_URL, SITE_ORIGIN } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import {
   ArrowUpRight,
@@ -689,6 +689,22 @@ function DataTab({
         onDeleted={onDeleted}
         onHolding={onHolding}
       />
+      {/* what we keep and why, on the site: the same pages its footer links */}
+      <nav
+        aria-label={t("settings.data.legal")}
+        className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-body-sm"
+      >
+        {(["privacy", "terms", "status"] as const).map((k) => (
+          <a
+            key={k}
+            href={`${SITE_ORIGIN}/${k}`}
+            className="inline-flex items-center gap-0.5 font-medium text-mute underline-offset-4 hover:text-ink hover:underline"
+          >
+            {t(`nav.${k}`)}
+            <ArrowUpRight className="size-3.5" aria-hidden />
+          </a>
+        ))}
+      </nav>
     </div>
   )
 }

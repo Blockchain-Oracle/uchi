@@ -596,7 +596,9 @@ function BillerPicker({
                 <span className="text-[15px] leading-5 font-semibold">{billerName(id)}</span>
                 {down ? (
                   <span className="text-[12px] leading-4 text-mute">
-                    {t("pay.biller.down", { biller: billerName(id) })}
+                    {s && !s.on
+                      ? t("pay.biller.off", { reason: s.offReason ?? t("health.state.off") })
+                      : t("pay.biller.down", { biller: billerName(id) })}
                   </span>
                 ) : s?.minKobo ? (
                   <span className="text-[12px] leading-4 text-mute">

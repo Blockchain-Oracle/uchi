@@ -804,6 +804,8 @@ export async function setFrozen(db: Db, viewer: Viewer, cardId: string, frozen: 
     .from(card)
     .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
   if (!c?.issuerToken) return { kind: "missing" as const }
+  // a card Uchi froze opens only from the ops console
+  if (!frozen && c.opsFrozenReason) return { kind: "held-by-uchi" as const }
   if (frozen ? c.state !== "ready" : c.state !== "frozen")
     return { kind: "unchanged" as const, state: c.state }
   await updateCard(issuer(), c.issuerToken, { state: frozen ? "PAUSED" : "OPEN" })
@@ -1010,6 +1012,7 @@ export async function cardView(c: typeof card.$inferSelect): Promise<CardView> {
     createdAt: c.createdAt.toISOString(),
     stoppedAt: c.stoppedAt?.toISOString() ?? null,
     agentGrantId: c.agentGrantId,
+    frozenByUchi: c.state === "frozen" ? c.opsFrozenReason : null,
   }
 }
 

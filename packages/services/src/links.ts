@@ -44,6 +44,7 @@ import type { Device } from "./device.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { LaneBusy, Refused, send } from "./lanes.ts"
 import { notify, topics } from "./notify.ts"
+import { payingPaused } from "./ops.ts"
 import { prepare } from "./pay.ts"
 import { applyChain, movePayment, privatePayment, publicPayment } from "./payments.ts"
 import { makePreview, price, signQuote, storedOrder } from "./quotes.ts"
@@ -666,7 +667,8 @@ export async function fundFromWallet(db: Db, paymentId: string, now = Date.now()
   const order = storedOrder(row.q)
   if (!order || !row.q.quoteSig) return
   if (await settleIfFunded(db, row.p.id, row.p.orderId as Hex, row.address, row.p.usd, null)) return
-  if (order.payBy * 1000 - now < WALLET_SEND_MARGIN_MS) {
+  // too late to send, or paused by the operator since the wallet signed (S07): nothing is sent
+  if (order.payBy * 1000 - now < WALLET_SEND_MARGIN_MS || (await payingPaused(db)).paused) {
     await db.transaction((tx) =>
       movePayment(tx, paymentId, "not_funded", { endedAt: new Date(now) }),
     )

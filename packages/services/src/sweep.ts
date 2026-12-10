@@ -316,8 +316,17 @@ export async function upkeep(db: Db): Promise<void> {
     pool < STARTER_USD * 3n,
     `Treasury holds ${pool} base units: under three grants`,
   )
-  for (const name of Object.keys(LANES) as (keyof typeof LANES)[]) {
-    const gas = await client.getBalance({ address: laneAddress(name) }).catch(() => null)
+  // the worker's lanes and the gateway's four card relayers (the gateway holds those keys; their addresses are public)
+  const senders = [
+    ...(Object.keys(LANES) as (keyof typeof LANES)[]).map(
+      (name) => [name, laneAddress(name)] as const,
+    ),
+    ...(["cardRelayer1", "cardRelayer2", "cardRelayer3", "cardRelayer4"] as const).map(
+      (name) => [name, UCHI_ADDRESSES[name] as Address] as const,
+    ),
+  ]
+  for (const [name, address] of senders) {
+    const gas = await client.getBalance({ address }).catch(() => null)
     if (gas !== null)
       await check(`gas-low:${name}`, gas < ALARM_FLOORS.keyGasWei, `${name} has ${gas} wei of gas`)
   }

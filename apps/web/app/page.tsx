@@ -11,16 +11,18 @@ import {
   WALK_PROOF,
 } from "@uchi/config"
 import { type MessageKey, t } from "@uchi/i18n"
-import { ArrowRight, ArrowUpRight, Check, RotateCcw } from "lucide-react"
+import { type CardTiming, cardTiming } from "@uchi/services"
+import { ArrowRight, ArrowUpRight, Ban, Check, RotateCcw } from "lucide-react"
 import { headers } from "next/headers"
 import type { ReactNode } from "react"
 import { CardFace } from "@/components/app/card-teaser"
 import { LogoDisc, LogoStack } from "@/components/coin"
 import { Globe } from "@/components/globe"
 import { Nav, type Role, SiteFooter } from "@/components/site/chrome"
-import { LiveDot, SoonChip } from "@/components/ui/panel"
+import { LiveDot } from "@/components/ui/panel"
 import { cn } from "@/lib/app/cn"
 import { BILLER_LOGO } from "@/lib/biller-logos"
+import { db } from "@/lib/server/db"
 
 /** Each address shows its own headline; `www` reads as the site. */
 const LINES: Record<
@@ -85,6 +87,11 @@ export default async function HoldingPage() {
   const lines = LINES[role]
   // the app lives on its own host in production; on this origin elsewhere
   const app = hostname?.endsWith("uchipay.xyz") ? APP_ORIGIN : "/app"
+  // the card's approval time, live; the measured one if the database is slow or has none
+  const timing = await Promise.race([
+    cardTiming(db()).catch(() => null),
+    new Promise<null>((r) => setTimeout(() => r(null), 1_500)),
+  ])
 
   return (
     <>
@@ -211,8 +218,7 @@ export default async function HoldingPage() {
                 className="group relative flex h-full min-h-[230px] flex-col overflow-hidden rounded-xl bg-ink p-6 text-on-ink transition-transform duration-200 hover:-translate-y-0.5"
               >
                 <span className="glow" />
-                <span className="relative flex items-start justify-between gap-3">
-                  <SoonChip label={t("home.card.soon")} />
+                <span className="relative flex items-start justify-end gap-3">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-on-ink/10 transition-colors group-hover:bg-on-ink group-hover:text-ink">
                     <ArrowUpRight className="size-4" aria-hidden />
                   </span>
@@ -240,7 +246,8 @@ export default async function HoldingPage() {
       <section className="px-4 pb-16 sm:px-6 md:pb-24">
         <div className="mx-auto max-w-[1180px]">
           <SectionHead title={t("holding.proof.title")} line={t("holding.proof.line")} />
-          <div className="mt-10 grid gap-3 md:mt-12 lg:grid-cols-[1.25fr_1fr] lg:gap-4">
+          {/* three across from 1100 px; at 810 the invoice goes under the two; stacked on phones */}
+          <div className="mt-10 grid gap-3 md:mt-12 md:max-[1099px]:grid-cols-2 lg:gap-4 min-[1100px]:grid-cols-[1.2fr_1fr_1fr]">
             <Proof
               title={t("holding.proof.bill")}
               steps={[
@@ -258,8 +265,26 @@ export default async function HoldingPage() {
                 { text: t("holding.proof.card.late"), tx: WALK_PROOF.cardLateBack, back: true },
               ]}
             >
-              <HoldTiming />
+              <HoldTiming live={timing} />
             </Proof>
+            <Proof
+              title={t("holding.proof.invoice")}
+              chip={t("holding.proof.new")}
+              className="md:max-[1099px]:col-span-2"
+              steps={[
+                { text: t("holding.proof.invoice.paid"), tx: WALK_PROOF.invoicePaid },
+                {
+                  text: t("holding.proof.invoice.again"),
+                  tx: WALK_PROOF.invoicePaidAgain,
+                  refused: true,
+                },
+                {
+                  text: t("holding.proof.invoice.cancelled"),
+                  tx: WALK_PROOF.invoicePayCancelled,
+                  refused: true,
+                },
+              ]}
+            />
           </div>
         </div>
       </section>
@@ -284,9 +309,6 @@ function Showcase() {
         </div>
         <div className="absolute top-0 right-0 w-[74%] max-w-[340px] sm:right-[6%] lg:static lg:order-3 lg:mt-4 lg:w-full lg:max-w-[340px] lg:justify-self-start">
           <CardFace className="rotate-6 shadow-pop ring-1 ring-white/10 lg:rotate-[5deg]" />
-          <p className="mt-7 flex justify-center max-lg:hidden">
-            <SoonChip label={t("holding.card.caption")} />
-          </p>
         </div>
       </div>
     </figure>
@@ -348,11 +370,16 @@ function Proof({
   title,
   steps,
   ink = false,
+  chip,
+  className,
   children,
 }: {
   title: string
-  steps: { text: string; tx: string; back?: boolean }[]
+  /** back: money came back (blue); refused: Aevum refused it and nothing moved (a wash disc with a ban). */
+  steps: { text: string; tx: string; back?: boolean; refused?: boolean }[]
   ink?: boolean
+  chip?: string
+  className?: string
   children?: ReactNode
 }) {
   return (
@@ -360,10 +387,23 @@ function Proof({
       className={cn(
         "relative overflow-hidden flex flex-col rounded-xl p-6 sm:p-7",
         ink ? "bg-ink text-on-ink" : "border border-rule bg-card",
+        className,
       )}
     >
       {ink ? <span className="glow" /> : null}
-      <p className={cn("label relative", ink ? "text-on-ink/55" : "text-mute")}>{title}</p>
+      <p
+        className={cn(
+          "label relative flex items-center gap-2",
+          ink ? "text-on-ink/55" : "text-mute",
+        )}
+      >
+        {title}
+        {chip ? (
+          <span className="rounded-full bg-butter px-2 py-0.5 font-sans text-[11px] font-semibold tracking-normal text-ink normal-case">
+            {chip}
+          </span>
+        ) : null}
+      </p>
       <ol className="relative mt-6 flex flex-col">
         {steps.map((step, i) => (
           <li key={step.tx} className="relative flex gap-4 pb-6 last:pb-0">
@@ -382,12 +422,20 @@ function Proof({
                 "relative grid size-7 shrink-0 place-items-center rounded-full",
                 step.back
                   ? "bg-refund text-white"
-                  : ink
-                    ? "bg-on-ink text-ink"
-                    : "bg-ink text-on-ink",
+                  : step.refused
+                    ? "bg-wash text-ink"
+                    : ink
+                      ? "bg-on-ink text-ink"
+                      : "bg-ink text-on-ink",
               )}
             >
-              {step.back ? <RotateCcw className="size-3.5" /> : <Check className="size-3.5" />}
+              {step.back ? (
+                <RotateCcw className="size-3.5" />
+              ) : step.refused ? (
+                <Ban className="size-3.5" />
+              ) : (
+                <Check className="size-3.5" />
+              )}
             </span>
             <span className="min-w-0 pt-0.5">
               <span className="block font-medium text-pretty">{step.text}</span>
@@ -417,13 +465,21 @@ function Proof({
   )
 }
 
-/** How long a card hold took to be mined, against how long the card issuer waits: measured, 9 Dec. */
-function HoldTiming() {
-  const { runs, medianMs, worstMs, issuerWaitMs } = CARD_HOLD_TIMING
+/**
+ * How long the card takes to say yes, the hold mined first, against how long the card issuer waits: the last approved
+ * purchases when there are any (live), otherwise the 20 holds measured on 9 Dec, labelled as such.
+ */
+function HoldTiming({ live }: { live: CardTiming | null }) {
+  const measured = !live?.count || live.medianMs === null || live.worstMs === null
+  const { runs, issuerWaitMs } = CARD_HOLD_TIMING
+  const medianMs = measured ? CARD_HOLD_TIMING.medianMs : (live.medianMs as number)
+  const worstMs = measured ? CARD_HOLD_TIMING.worstMs : (live.worstMs as number)
   const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`
   return (
     <div className="relative mt-auto border-t border-on-ink/10 pt-6">
-      <p className="label text-on-ink/55">{t("holding.proof.card.timeLabel")}</p>
+      <p className="label text-on-ink/55">
+        {t(measured ? "holding.proof.card.timeLabel" : "holding.proof.card.liveLabel")}
+      </p>
       <p className="amount mt-2 font-display text-[44px] leading-none font-semibold tracking-[-0.04em]">
         {secs(medianMs)}
       </p>
@@ -431,7 +487,7 @@ function HoldTiming() {
       <div aria-hidden className="relative mt-5 h-2 overflow-hidden rounded-full bg-on-ink/10">
         <span
           className="absolute inset-y-0 left-0 rounded-full bg-on-ink/25"
-          style={{ width: `${(worstMs / issuerWaitMs) * 100}%` }}
+          style={{ width: `${Math.min(100, (worstMs / issuerWaitMs) * 100)}%` }}
         />
         <span
           className="absolute inset-y-0 left-0 rounded-full bg-live"
@@ -439,11 +495,17 @@ function HoldTiming() {
         />
       </div>
       <p className="mt-3 text-body-sm text-on-ink/65 text-pretty">
-        {t("holding.proof.card.time", {
-          runs: String(runs),
-          worst: secs(worstMs),
-          limit: secs(issuerWaitMs),
-        })}
+        {measured
+          ? t("holding.proof.card.time", {
+              runs: String(runs),
+              worst: secs(worstMs),
+              limit: secs(issuerWaitMs),
+            })
+          : t("holding.proof.card.live", {
+              count: String(live?.count ?? 0),
+              worst: secs(worstMs),
+              limit: secs(issuerWaitMs),
+            })}
       </p>
     </div>
   )

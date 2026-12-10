@@ -43,6 +43,8 @@ import type {
   Me,
   NameCheckAnswer,
   NoticeTopicId,
+  OpsActAnswer,
+  OpsAsk,
   Prepared,
   Preview,
   PrivatePayment,
@@ -81,6 +83,8 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 
 export type Condition = { kind: "condition"; id: string; values: Record<string, string> }
 export type CatalogueService = {
+  /** Why an operator switched it off (shown on its tile and on /status); null while it's on. */
+  offReason: string | null
   serviceId: string
   name: string
   minKobo: string | null
@@ -311,6 +315,12 @@ export const api = {
     }),
   cardShop: (cardId: string, shop: string, stopped: boolean) =>
     call<{ kind: string; stopped?: boolean }>("/api/cards/shops", { cardId, shop, stopped }),
+  opsPrepare: (ask: OpsAsk, reason: string) =>
+    call<{ kind: "ready"; id: string; options: unknown } | { kind: "refused"; reason: string }>(
+      "/api/ops/prepare",
+      { ask, reason },
+    ),
+  opsAct: (id: string, response: unknown) => call<OpsActAnswer>("/api/ops/act", { id, response }),
   cardFreeze: (cardId: string, frozen: boolean) =>
     call<{ kind: string; state?: string }>("/api/cards/freeze", { cardId, frozen }),
   cardDetailsChallenge: () => call<{ challengeId: string; options: unknown }>("/api/cards/details"),

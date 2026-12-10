@@ -12,10 +12,12 @@
     "deploy:aevum": "tsx scripts/deploy.ts --broadcast",
     "typecheck": "tsc --noEmit",
     "walk": "tsx scripts/walk/walk.ts",
-    "time:hold": "tsx scripts/walk/time-hold.ts"
+    "time:hold": "tsx scripts/walk/time-hold.ts",
+    "invoice:proof": "tsx scripts/walk/invoice-proof.ts"
   },
   "dependencies": {
-    "@openzeppelin/contracts": "5.7.0"
+    "@openzeppelin/contracts": "5.7.0",
+    "@uchi/chain": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

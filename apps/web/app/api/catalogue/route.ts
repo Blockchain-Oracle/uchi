@@ -26,6 +26,7 @@ export async function GET(req: Request): Promise<Response> {
       maxKobo: s.maxKobo?.toString() ?? null,
       up: s.up,
       on: s.on,
+      offReason: s.on ? null : s.offReason,
     })),
     plans: plans
       .filter((p) => ids.has(p.serviceId))

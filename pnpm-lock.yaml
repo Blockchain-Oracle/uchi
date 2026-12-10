@@ -314,6 +314,9 @@ importers:
       '@openzeppelin/contracts':
         specifier: 5.7.0
         version: 5.7.0(patch_hash=49e51f2fded9376bfc553528432744481a231d8777f9c8884e337b034653e411)
+      '@uchi/chain':
+        specifier: workspace:*
+        version: link:../chain
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

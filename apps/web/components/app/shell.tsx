@@ -35,6 +35,7 @@ import { shortAddress, usd } from "@/lib/app/format"
 import { Bell } from "./bell"
 import { CardFace } from "./card-teaser"
 import { Identicon } from "./identicon"
+import { PausedBanner } from "./paused-banner"
 import { useMe } from "./providers"
 
 /**
@@ -99,7 +100,14 @@ function isFocused(path: string) {
   )
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({
+  children,
+  paused = { paused: false, reason: null },
+}: {
+  children: ReactNode
+  /** Paying paused when the page was drawn; the banner reads it again every minute. */
+  paused?: { paused: boolean; reason: string | null }
+}) {
   const [collapsed, setCollapsed] = useState(false)
   const path = usePath()
   useEffect(() => {
@@ -115,6 +123,8 @@ export function Shell({ children }: { children: ReactNode }) {
       })
     }
     window.addEventListener("keydown", onKey)
+    // the service worker shows the offline page when a navigation can't reach us (and shows pushes)
+    navigator.serviceWorker?.register("/sw.js", { scope: "/" }).catch(() => undefined)
     return () => window.removeEventListener("keydown", onKey)
   }, [])
   const toggle = () =>
@@ -134,6 +144,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <Sidebar collapsed={collapsed} onToggle={toggle} />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col bg-paper lg:min-h-[calc(100dvh-1.25rem)] lg:rounded-frame">
+        <PausedBanner initial={paused} />
         <TopBar />
         {/* desktop: the bell at the top right of the page's frame (phones have it in the top bar) */}
         <div className="hidden items-center justify-end px-10 pt-4 lg:flex">

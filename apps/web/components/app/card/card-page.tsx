@@ -1,6 +1,6 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { AEVUM_EXPLORER_URL } from "@uchi/config"
+import { AEVUM_EXPLORER_URL, SUPPORT_EMAIL } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { ArrowLeft, ArrowUpRight, Pause, Play, Snowflake } from "lucide-react"
 import Link from "next/link"
@@ -185,7 +185,9 @@ export function CardPage({ id }: { id: string }) {
             {c.state === "frozen" ? (
               <p className="mt-4 flex items-start gap-2 rounded-lg bg-wash p-3 text-body-sm">
                 <Snowflake className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {t("card.frozen.banner")}
+                {c.frozenByUchi
+                  ? t("card.frozen.uchi", { reason: c.frozenByUchi, support: SUPPORT_EMAIL })
+                  : t("card.frozen.banner")}
               </p>
             ) : null}
             {c.state === "making" || c.state === "signing" ? (
@@ -227,19 +229,21 @@ export function CardPage({ id }: { id: string }) {
                 <CardDetails
                   cardId={c.id}
                   lead={
-                    <Button
-                      variant={c.state === "frozen" ? "primary" : "secondary"}
-                      onClick={() => void freeze()}
-                      busy={freezing}
-                      aria-busy={freezing}
-                    >
-                      {c.state === "frozen" ? (
-                        <Play className="size-4" aria-hidden />
-                      ) : (
-                        <Pause className="size-4" aria-hidden />
-                      )}
-                      {c.state === "frozen" ? t("card.unfreeze") : t("card.freeze")}
-                    </Button>
+                    c.frozenByUchi ? null : (
+                      <Button
+                        variant={c.state === "frozen" ? "primary" : "secondary"}
+                        onClick={() => void freeze()}
+                        busy={freezing}
+                        aria-busy={freezing}
+                      >
+                        {c.state === "frozen" ? (
+                          <Play className="size-4" aria-hidden />
+                        ) : (
+                          <Pause className="size-4" aria-hidden />
+                        )}
+                        {c.state === "frozen" ? t("card.unfreeze") : t("card.freeze")}
+                      </Button>
+                    )
                   }
                 />
               </div>

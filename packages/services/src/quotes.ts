@@ -21,10 +21,10 @@ import { privateKeyToAccount } from "viem/accounts"
 import { abroadRate } from "./abroad.ts"
 import { type Bill, type BillProblem, isProblem, resolveBill } from "./bills.ts"
 import { serviceRow } from "./catalogue.ts"
-import { intakePaused } from "./chain.ts"
 import { newId, random32 } from "./crypto.ts"
 import { env } from "./env.ts"
 import { checkNumber } from "./name-check.ts"
+import { payingPaused } from "./ops.ts"
 import { latestRate, rateIsStale, type StoredRate } from "./rates.ts"
 
 export type Priced = {
@@ -83,7 +83,7 @@ export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Pri
     facts: {
       billerUp: service?.up ?? false,
       billerOn: service?.on ?? false,
-      paused: await intakePaused(),
+      paused: (await payingPaused(db)).paused,
       rateStale: ask.kind === "airtime-abroad" ? !abroad || abroad.stale : rateIsStale(rate, now),
       kobo: bill.kobo,
       minKobo,

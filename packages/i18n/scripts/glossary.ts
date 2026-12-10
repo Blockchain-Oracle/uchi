@@ -46,6 +46,8 @@ const ALLOWED: Partial<Record<keyof typeof messages, readonly string[]>> = {
   "add.receive": ["tUSD8"],
   // Send names the token too: the address may be a wallet that only knows tUSD8
   "send.network": ["tUSD8"],
+  // the ops console is for operators: each key's gas is what they watch
+  "ops.balance.gas": ["gas"],
 }
 
 /**

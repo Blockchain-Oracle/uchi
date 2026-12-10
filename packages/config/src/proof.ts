@@ -9,6 +9,10 @@ export const WALK_PROOF = {
   billLateBack: "0x7ea2e27f3e3eb0e3d072f6ad5b8595c4e88a830aedd19cc33fc6d4e27fa16295",
   cardHeld: "0x500bad6a33bbb805913fb98fade8bad5d8203fbcc8b738980be67fa995bcdc41",
   cardLateBack: "0x2f84cda05e14d176e49aab58888dcd189a721852093e5dbfe85111bc741b6477",
+  /** An invoice of $0.01 (`scripts/walk/invoice-proof.ts`, 10 Dec): paid once, paid again, paid after a cancel. */
+  invoicePaid: "0xb22ef40567573f0d657a560981f8b25faf266b948f4733a497bd23d9cc6776c0",
+  invoicePaidAgain: "0x3d9ac9c748b158106ff73a47012b48de4dc119211b6c895559df4f1648ea6245",
+  invoicePayCancelled: "0x01a19b2c3067375a40582e9e863a7dbb09af30bd30d2b30a81fcf0bcaaaa9308",
 } as const
 
 /**

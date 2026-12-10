@@ -614,12 +614,17 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
         : undefined,
     title: subject,
     lines: [
-      t(
-        event === "details" && values.holder
-          ? "email.card.details.holder.body"
-          : `email.card.${event}.body`,
-        values,
-      ),
+      event === "frozen" && row.data?.by === "uchi"
+        ? t("email.card.frozen.uchi.body", {
+            reason: row.data.reason ?? "",
+            support: SUPPORT_EMAIL,
+          })
+        : t(
+            event === "details" && values.holder
+              ? "email.card.details.holder.body"
+              : `email.card.${event}.body`,
+            values,
+          ),
       // "not you? freeze it" where freezing helps: not once it is frozen, working again or stopped
       ...(event === "frozen" || event === "unfrozen" || event === "stopped"
         ? []

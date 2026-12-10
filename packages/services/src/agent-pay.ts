@@ -76,6 +76,7 @@ import { LaneBusy, Refused, send } from "./lanes.ts"
 import { cancelLink, makeLink, viewLink } from "./links.ts"
 import { addNotice } from "./notices.ts"
 import { notify, topics } from "./notify.ts"
+import { payingPaused } from "./ops.ts"
 import { applyChain, movePayment, type PaymentRow, type QuoteRow } from "./payments.ts"
 import { makePreview, signQuote, storedOrder } from "./quotes.ts"
 
@@ -617,6 +618,8 @@ export async function agentPayWork(db: Db, quoteId: string, now = Date.now()): P
   const order = storedOrder(row.q)
   if (!order || !row.q.quoteSig || order.payBy * 1000 - now < WALLET_SEND_MARGIN_MS)
     return endUnpaid(db, row, "failed", { error: "agent-quote-gone" })
+  // paused by the operator after the quote (S07): nothing is sent
+  if ((await payingPaused(db)).paused) return endUnpaid(db, row, "failed", { error: "paused" })
 
   const deadline = BigInt(order.payBy)
   // a bill outside the tree gets no proof: the chain refuses it with `RecipientNotAllowed`, mined

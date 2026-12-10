@@ -48,7 +48,14 @@ export function abiOf(name: string): Abi {
 }
 
 /** Every custom error Uchi's contracts can raise, to name a refusal. */
-const errorsAbi: Abi = ["Allowances", "BillEscrow", "CardHolds", "BillAccount", "BillPaymaster"]
+const errorsAbi: Abi = [
+  "Allowances",
+  "BillEscrow",
+  "CardHolds",
+  "BillAccount",
+  "BillPaymaster",
+  "Invoices",
+]
   .flatMap((n) => abiOf(n))
   .filter((x) => x.type === "error")
 

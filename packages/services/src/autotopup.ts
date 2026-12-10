@@ -89,6 +89,7 @@ import { LaneBusy, Refused, send } from "./lanes.ts"
 import { checkNumber } from "./name-check.ts"
 import { addNotice } from "./notices.ts"
 import { notify, topics } from "./notify.ts"
+import { payingPaused } from "./ops.ts"
 import { buildOperation, dropStaleOperations } from "./pay.ts"
 import { applyChain, movePayment } from "./payments.ts"
 import { makePreview, price, signQuote, storedOrder } from "./quotes.ts"
@@ -1237,6 +1238,8 @@ export async function autoRunWork(db: Db, runId: string, now = Date.now()): Prom
   const order = storedOrder(row.q)
   if (!order || !row.q.quoteSig || order.payBy * 1000 - now < 30_000)
     return runNotPaid(db, row, null, "quote-gone")
+  // paused by the operator after the run was quoted (S07): nothing is sent
+  if ((await payingPaused(db)).paused) return runNotPaid(db, row, null, "paused")
   const deadline = BigInt(order.payBy)
   const proof = billProofOf([row.a.recipientHash as Hex], order.recipientHash) ?? []
   const sig = await agentKeyAccount(row.a.keyIndex).signTypedData(

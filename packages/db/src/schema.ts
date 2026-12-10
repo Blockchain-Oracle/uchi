@@ -192,6 +192,8 @@ export const catalogueService = app.table("catalogue_service", {
   up: boolean().notNull().default(true),
   /** The operator's switch. */
   on: boolean().notNull().default(true),
+  /** Why the operator turned it off, shown beside it everywhere and on `/status` (S07). */
+  offReason: text(),
   updatedAt: at().notNull().defaultNow(),
 })
 
@@ -217,6 +219,8 @@ export const nameCheck = app.table(
     number: text().notNull(),
     variant: text().notNull().default(""),
     result: jsonb().notNull(),
+    /** How long the biller took to answer (S07: `/status`). */
+    ms: integer(),
     checkedAt: at().notNull().defaultNow(),
   },
   (t) => [index("name_check_recent").on(t.serviceId, t.number, t.variant, t.checkedAt)],
@@ -454,6 +458,8 @@ export const attempt = app.table(
     /** The raw answers, encrypted: they can carry the token. */
     answersEnc: text(),
     requeries: integer().notNull().default(0),
+    /** How long the biller took to answer the first `pay` (S07: `/status`; `answeredAt` moves with each requery). */
+    payAnswerMs: integer(),
     /** Africa's Talking's own id for this send (`ATQid_…`): what `find` and the status callback name. */
     providerRef: text(),
     /** The provider's status callback for this send, as it came (Africa's Talking: `Success` or `Failed`). */
@@ -679,6 +685,8 @@ export const card = app.table(
     expYear: text(),
     /** A mined refusal costs gas: a few a day per card, then declines come from the simulation alone. */
     refusalsToday: integer().notNull().default(0),
+    /** Frozen by the operator (S07), with the reason its owner sees; only the operator unfreezes it. */
+    opsFrozenReason: text(),
     refusalsDay: text(),
     approveTx: text(),
     revokeTx: text(),
@@ -1456,4 +1464,46 @@ export const cardShopBlock = app.table(
     createdAt: created(),
   },
   (t) => [primaryKey({ columns: [t.cardId, t.shopKey] })],
+)
+
+// ------------------------------------------------------------------ ops (S07)
+
+/**
+ * The operator's switches (acceptance/S07.md D-S07-3): `paying` and `card-purchases`. A row that is off stops new
+ * payments or new card purchases; nothing that gives money back reads it. A biller's switch is its catalogue row.
+ */
+export const opsSwitch = app.table("ops_switch", {
+  key: text().$type<"paying" | "card-purchases">().primaryKey(),
+  on: boolean().notNull().default(true),
+  /** Shown on `/status` and beside the refusal while off. */
+  reason: text(),
+  byAccountId: uuid().references(() => account.id),
+  at: created(),
+})
+
+/**
+ * Every operator change, prepared then run once after a fresh passkey over it (D-S07-2). The row is the audit log:
+ * it is never deleted, and `act` runs the stored action and params, never what the request carries.
+ */
+export const opsAction = app.table(
+  "ops_action",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    operatorId: uuid()
+      .notNull()
+      .references(() => account.id),
+    action: text().notNull(),
+    params: jsonb().notNull(),
+    reason: text().notNull(),
+    challengeId: uuid().notNull(),
+    state: text()
+      .$type<"prepared" | "running" | "done" | "failed" | "expired">()
+      .notNull()
+      .default("prepared"),
+    result: jsonb(),
+    tx: text(),
+    createdAt: created(),
+    doneAt: at(),
+  },
+  (t) => [index("ops_action_recent").on(t.createdAt)],
 )

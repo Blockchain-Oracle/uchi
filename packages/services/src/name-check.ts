@@ -69,15 +69,23 @@ export async function checkNumber(
     if (recent && (recent.result as { kind?: string }).kind !== "unavailable") {
       return { ...revive(recent.result as Record<string, unknown>), id: recent.id }
     }
+    const asked = Date.now()
     const answer = await vtpass().verify({
       serviceID: q.serviceId,
       billersCode: q.number,
       ...(q.variant ? { type: q.variant } : {}),
     })
+    const ms = Date.now() - asked
     const result = nameCheckOf(answer)
     const [row] = await db
       .insert(nameCheck)
-      .values({ serviceId: q.serviceId, number: q.number, variant, result: json(result) })
+      .values({
+        ms,
+        serviceId: q.serviceId,
+        number: q.number,
+        variant,
+        result: json(result),
+      })
       .returning({ id: nameCheck.id })
     return { ...result, id: row?.id ?? "" }
   })()
