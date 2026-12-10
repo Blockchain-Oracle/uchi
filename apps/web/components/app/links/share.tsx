@@ -1,8 +1,8 @@
 "use client"
 import { t } from "@uchi/i18n"
-import { Download, Link2, Share2 } from "lucide-react"
+import { Download, FileDown, Link2, Share2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonClass } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy"
 import { QR } from "@/components/ui/qr"
 import { TelegramLogo, WhatsAppLogo } from "@/components/ui/share-logos"
@@ -18,6 +18,7 @@ export function LinkShare({
   money,
   line,
   file = "uchi-pay-link.png",
+  pdf,
 }: {
   url: string
   /** The message sent with the link ("Can you pay my Ikeja Electric bill? ₦1,000 · ADEBAYO F."). */
@@ -28,6 +29,8 @@ export function LinkShare({
   line?: string
   /** The QR's file name when downloaded. */
   file?: string
+  /** A paper to download beside the QR (an invoice's PDF): both downloads sit together, never one under a menu. */
+  pdf?: { href: string; label: string }
 }) {
   const [canShare, setCanShare] = useState(false)
   const qrBox = useRef<HTMLDivElement>(null)
@@ -95,10 +98,22 @@ export function LinkShare({
         ) : null}
       </div>
 
-      <Button variant="quiet" onClick={() => void downloadQr(qrBox.current, file)}>
-        <Download className="size-4" aria-hidden />
-        {t("link.qr.download")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="quiet"
+          className="flex-1 basis-[160px]"
+          onClick={() => void downloadQr(qrBox.current, file)}
+        >
+          <Download className="size-4" aria-hidden />
+          {t("link.qr.download")}
+        </Button>
+        {pdf ? (
+          <a href={pdf.href} className={buttonClass("quiet", "md", "flex-1 basis-[160px]")}>
+            <FileDown className="size-4" aria-hidden />
+            {pdf.label}
+          </a>
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -679,6 +679,7 @@ function Loaded({
               due: paperDate(paper.due, { weekday: false, year: false }),
             })}
             file={`invoice-${number}.png`}
+            pdf={{ href: `/api/i/${v.id}/pdf`, label: t("invoice.page.pdf") }}
           />
         ) : null}
       </Sheet>

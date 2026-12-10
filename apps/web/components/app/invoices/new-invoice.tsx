@@ -4,16 +4,7 @@ import type { InvoiceSenderView } from "@uchi/api"
 import { INVOICE_DUE_CHIPS, INVOICE_LIMITS, INVOICE_TEST_PAST_DAYS } from "@uchi/config"
 import { formatNaira, invoiceNumber, lagosDate, nairaAbout } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
-import {
-  ArrowLeft,
-  Calendar,
-  FileDown,
-  Plus,
-  ScanFace,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from "lucide-react"
+import { ArrowLeft, Calendar, Plus, ScanFace, ShieldCheck, Sparkles, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
@@ -805,14 +796,8 @@ function Made({ made, onClose }: { made: InvoiceSenderView | null; onClose: () =
               due: paperDate(paper.due, { weekday: false, year: false }),
             })}
             file={`invoice-${paper.number}.png`}
+            pdf={{ href: `/api/i/${made.id}/pdf`, label: t("invoice.made.pdf") }}
           />
-          <a
-            href={`/api/i/${made.id}/pdf`}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-wash text-[15px] font-semibold hover:bg-rule"
-          >
-            <FileDown className="size-4" aria-hidden />
-            {t("invoice.made.pdf")}
-          </a>
           <p className="text-center text-[12px] text-mute">
             {made.clientEmail
               ? remind
