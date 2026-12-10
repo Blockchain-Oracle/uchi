@@ -736,10 +736,17 @@ function DeleteAccount({
     setBusy(false)
     setSigned(false)
     // once signed, a session that ended can only be the erase's doing: the account is deleted
+    // (the submit's own answer can be lost as the account it answers for goes: then ask who's signed in)
     const erased =
       out.kind === "done" ||
       out.kind === "slow" ||
-      (wasSigned && out.kind === "condition" && out.id === "session-expired")
+      (wasSigned && out.kind === "condition" && out.id === "session-expired") ||
+      (wasSigned &&
+        out.kind === "failed" &&
+        (await api
+          .me()
+          .then((m) => !m.signedIn)
+          .catch(() => false)))
     if (erased) {
       // this browser signs out now rather than at the next check, and the page says what happened
       await api.signOut().catch(() => undefined)

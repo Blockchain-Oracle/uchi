@@ -110,7 +110,9 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
       : inv.state === "refunded"
         ? t("i.heading.refunded", { name, usd: usd(BigInt(inv.amount)) })
         : inv.state === "cancelled"
-          ? t("i.heading.cancelled", { name })
+          ? name
+            ? t("i.heading.cancelled", { name })
+            : t("i.heading.cancelledAnon")
           : inv.state === "paid"
             ? t("i.heading.paid", { name })
             : t("i.heading.open", { name })
@@ -139,7 +141,8 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
             className="inline-flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-delivered"
           >
             <ShieldCheck className="size-4" aria-hidden />
-            {t("i.signed.ok", { first })}
+            {/* a sender whose account was deleted left no name: the words don't need one */}
+            {first ? t("i.signed.ok", { first }) : t("i.signed.okAnon")}
             {/* under 400 px the address drops so the line stays on one row (DESIGN.md) */}
             <span className="digits font-normal text-mute max-[400px]:hidden">
               {shortAddress(inv.sender.address)}
@@ -180,7 +183,7 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
             <section className="flex flex-col gap-2 rounded-xl bg-wash p-5 sm:p-6">
               <p className="flex items-center gap-2 font-semibold">
                 <Ban className="size-5" aria-hidden />
-                {t("i.cancelled.title", { first })}
+                {first ? t("i.cancelled.title", { first }) : t("i.cancelled.titleAnon")}
               </p>
               {inv.cancelled?.replacedBy ? (
                 <>
@@ -195,7 +198,9 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
                   </ButtonLink>
                 </>
               ) : (
-                <p className="text-body-sm text-body">{t("i.cancelled.body", { first })}</p>
+                <p className="text-body-sm text-body">
+                  {first ? t("i.cancelled.body", { first }) : t("i.cancelled.bodyAnon")}
+                </p>
               )}
             </section>
           ) : inv.state === "paid" || inv.state === "refunded" ? (
