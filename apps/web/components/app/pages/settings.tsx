@@ -759,14 +759,31 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose: () => void }
           <div className="flex flex-col gap-2">
             <Label>{t("settings.delete.goes")}</Label>
             <ul className="flex flex-col gap-1.5 text-body-md">
+              {/* a count of one reads as one ("1 card closed") */}
               {r.allowances > 0 ? (
-                <li>{t("settings.delete.allowances", { n: String(r.allowances) })}</li>
+                <li>
+                  {r.allowances === 1
+                    ? t("settings.delete.allowances.one")
+                    : t("settings.delete.allowances", { n: String(r.allowances) })}
+                </li>
               ) : null}
-              {r.cards > 0 ? <li>{t("settings.delete.cards", { n: String(r.cards) })}</li> : null}
+              {r.cards > 0 ? (
+                <li>
+                  {r.cards === 1
+                    ? t("settings.delete.cards.one")
+                    : t("settings.delete.cards", { n: String(r.cards) })}
+                </li>
+              ) : null}
               <li>
                 {t("settings.delete.records", {
-                  bills: String(r.savedBills),
-                  payments: String(r.payments),
+                  bills:
+                    r.savedBills === 1
+                      ? t("settings.delete.bills.one")
+                      : t("settings.delete.bills", { n: String(r.savedBills) }),
+                  payments:
+                    r.payments === 1
+                      ? t("settings.delete.payments.one")
+                      : t("settings.delete.payments", { n: String(r.payments) }),
                 })}
               </li>
               <li>{t("settings.delete.rest")}</li>

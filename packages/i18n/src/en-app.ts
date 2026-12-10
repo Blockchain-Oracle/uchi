@@ -1306,8 +1306,15 @@ export const enApp = {
   "settings.delete.sendOut": "Send out",
   "settings.delete.goes": "What goes",
   "settings.delete.allowances": "{n} allowances stopped on Aevum (AI apps, auto top-ups, cards)",
+  "settings.delete.allowances.one":
+    "1 allowance stopped on Aevum (an AI app, an auto top-up or a card)",
   "settings.delete.cards": "{n} cards closed",
-  "settings.delete.records": "{bills} saved bills and {payments} payment records",
+  "settings.delete.cards.one": "1 card closed",
+  "settings.delete.records": "{bills} and {payments}",
+  "settings.delete.bills": "{n} saved bills",
+  "settings.delete.bills.one": "1 saved bill",
+  "settings.delete.payments": "{n} payment records",
+  "settings.delete.payments.one": "1 payment record",
   "settings.delete.rest": "Pay links, stickers, emails, notifications and devices signed in",
   "settings.delete.return":
     "Signing in again with this passkey opens an empty account at the same address.",
