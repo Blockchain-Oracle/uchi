@@ -231,7 +231,11 @@ async function finishNonce(db: Db, name: LaneName, nonce: bigint): Promise<Sent>
     const latest = rows.at(-1)
     if (!latest) throw new Error(`lane ${name} has nothing at nonce ${nonce}`)
     const started = latest.sentAt?.getTime() ?? latest.createdAt.getTime()
-    while (Date.now() - started < CHAIN_SEND_STUCK_AFTER_MS) {
+    // the receipts are read at least once, even when this nonce is taken up again long after its window (a lane
+    // resumed after an outage: its send may have mined meanwhile, and stopping again without looking would be wrong)
+    let looked = false
+    while (!looked || Date.now() - started < CHAIN_SEND_STUCK_AFTER_MS) {
+      looked = true
       const r = await confirmedReceipt(rows.map((x) => x.hash as Hex))
       if (r) {
         const status = r.status === "success" ? "mined" : "failed"
