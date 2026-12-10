@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@/lib/app/cn"
 
-type Variant = "primary" | "secondary" | "quiet" | "plain" | "onInk"
+type Variant = "primary" | "secondary" | "quiet" | "plain" | "onInk" | "onInkGhost"
 type Size = "lg" | "md" | "sm"
 
 const VARIANT: Record<Variant, string> = {
@@ -19,6 +19,9 @@ const VARIANT: Record<Variant, string> = {
     "px-0! font-semibold text-ink underline-offset-4 hover:underline disabled:text-mute disabled:hover:no-underline",
   // inside an ink card: a paper pill
   onInk: "bg-on-ink text-ink hover:bg-white disabled:opacity-60 disabled:hover:bg-on-ink",
+  // inside an ink card, beside the paper pills: an outline with the same padding (plain's px-0 left it cramped)
+  onInkGhost:
+    "border border-on-ink/25 bg-transparent text-on-ink hover:bg-white/10 disabled:opacity-60 max-sm:text-[14px]",
 }
 const SIZE: Record<Size, string> = {
   lg: "h-12 px-6 text-[16px]",

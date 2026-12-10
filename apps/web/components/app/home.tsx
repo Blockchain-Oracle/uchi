@@ -210,8 +210,6 @@ function Balance({
     : null
   // what clients owe (S06b): the same list Invoices reads, so the two always agree
   const owed = useQuery({ queryKey: keys.invoices, queryFn: api.invoices, staleTime: 30_000 })
-  const ghost =
-    "border border-on-ink/25 bg-transparent px-2 text-on-ink hover:bg-white/10 max-sm:text-[14px]"
   return (
     <section
       aria-labelledby="balance"
@@ -324,15 +322,15 @@ function Balance({
           </ButtonLink>
         </div>
         <div className="grid grid-cols-3 gap-2">
-          <Button variant="plain" onClick={onAdd} className={ghost}>
+          <Button variant="onInkGhost" onClick={onAdd}>
             <Plus className="size-4 max-[379px]:hidden" aria-hidden />
             {t("home.action.add")}
           </Button>
-          <Button variant="plain" onClick={onSend} className={ghost}>
+          <Button variant="onInkGhost" onClick={onSend}>
             <ArrowUpRight className="size-4 max-[379px]:hidden" aria-hidden />
             {t("home.action.send")}
           </Button>
-          <ButtonLink href={href("/card")} variant="plain" className={ghost}>
+          <ButtonLink href={href("/card")} variant="onInkGhost">
             <CreditCard className="size-4 max-[379px]:hidden" aria-hidden />
             {t("home.action.card")}
           </ButtonLink>

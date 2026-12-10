@@ -239,7 +239,8 @@ function Total({
   return (
     <div
       className={cn(
-        "flex justify-end gap-8 py-1.5 text-body-sm",
+        // on a narrow paper the value drops under its label whole, instead of both wrapping word by word
+        "flex flex-wrap justify-end gap-x-8 gap-y-0.5 py-1.5 text-body-sm [&>span]:whitespace-nowrap",
         tone === "paid" ? "text-delivered" : strong ? "font-semibold text-ink" : "text-mute",
       )}
     >

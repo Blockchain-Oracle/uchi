@@ -321,8 +321,7 @@ function Loaded({
                 </Button>
                 {canRemind ? (
                   <Button
-                    variant="plain"
-                    className={ghost}
+                    variant="onInkGhost"
                     busy={busy === "remind"}
                     disabled={busy !== null || v.remindToday}
                     onClick={() => void remind()}
@@ -421,8 +420,7 @@ function Loaded({
                   {t("invoice.page.card")}
                 </ButtonLink>
                 <Button
-                  variant="plain"
-                  className={ghost}
+                  variant="onInkGhost"
                   onClick={() => {
                     setNote(null)
                     setSheet("back")
@@ -700,9 +698,6 @@ function Loaded({
     </div>
   )
 }
-
-const ghost =
-  "border border-on-ink/25 bg-transparent text-on-ink hover:bg-white/10 disabled:opacity-60"
 
 /** "2026-12-21" for a reminder's time, in Lagos. */
 const lagosDay = (iso: string) => new Date(Date.parse(iso) + 3_600_000).toISOString().slice(0, 10)
