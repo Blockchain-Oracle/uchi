@@ -10,7 +10,7 @@ import { UchiMark, Wordmark } from "@/components/uchi-mark"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button } from "@/components/ui/button"
 import { QR } from "@/components/ui/qr"
-import { linkUrl } from "@/lib/app/link-url"
+import { useLinkUrl } from "@/lib/app/link-url"
 
 /**
  * The sticker as a printed card (A6, 105 × 148 mm): the QR of the same `/t` address, what it pays and the words to
@@ -18,7 +18,7 @@ import { linkUrl } from "@/lib/app/link-url"
  * otherwise contain a fixed layer).
  */
 export function PrintSticker({ id, bill }: { id: string; bill: NonNullable<TapView["bill"]> }) {
-  const url = linkUrl(id, "t")
+  const url = useLinkUrl(id, "t")
   const numberKind = t(
     `pay.number.title.${specFor(bill.kind as BillKind, bill.serviceId).numberKind}`,
   ).toLowerCase()

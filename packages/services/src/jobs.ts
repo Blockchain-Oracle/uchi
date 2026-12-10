@@ -25,6 +25,8 @@ export const QUEUES = {
   cardSweep: "card-sweep",
   /** The relayer lane's sends: a wallet's pay-link funding, a public take-it-back (S04, Codex #6). */
   relay: "relay",
+  /** Every 5 s: send the emails that are due (S04 D-S04-11). */
+  emails: "emails",
 } as const
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES]
 

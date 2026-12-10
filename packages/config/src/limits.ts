@@ -74,3 +74,12 @@ export const LINK_LIMITS = {
   /** Links one device or account may make in a day. */
   perDay: 50,
 } as const
+
+/** Emails (acceptance/S04.md D-S04-11): confirmation links to one address an hour, sends tried, the card's warning. */
+export const EMAIL_LIMITS = {
+  confirmsPerAddressPerHour: 3,
+  addressMax: 254,
+  attempts: 6,
+  /** "Ends soon": this many days before a card's last day. */
+  cardEndingDays: 3,
+} as const

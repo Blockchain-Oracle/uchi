@@ -51,7 +51,7 @@ const ITEMS: Item[] = [
   { path: "/activity", label: "app.nav.activity", Icon: History },
   { path: "/autopay", label: "app.nav.autopay", Icon: Repeat, soon: true },
 ]
-const SETTINGS: Item = { path: "/settings", label: "app.nav.settings", Icon: Settings, soon: true }
+const SETTINGS: Item = { path: "/settings", label: "app.nav.settings", Icon: Settings }
 /** The phone dock: the five places people come back to. */
 const DOCK = ["/", "/bills", "/pay", "/card", "/activity"]
 
@@ -76,6 +76,7 @@ function isFocused(path: string) {
     path.startsWith("/payments/") ||
     path.startsWith("/p/") ||
     path.startsWith("/t/") ||
+    path.startsWith("/email/") ||
     /^\/pay\/[^/]+/.test(path)
   )
 }

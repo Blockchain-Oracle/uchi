@@ -14,6 +14,7 @@ import {
 import { type Db, payment, quote } from "@uchi/db"
 import { eq } from "drizzle-orm"
 import { openJson } from "./crypto.ts"
+import { queuePaymentEmails } from "./email-queue.ts"
 import { notify, topics } from "./notify.ts"
 
 export type PaymentRow = typeof payment.$inferSelect
@@ -49,6 +50,8 @@ export async function movePayment(
   await notify(tx, topics.account(updated.accountId), updated.version)
   // a pay link's page follows its payment (acceptance/S04.md)
   if (updated.linkId) await notify(tx, topics.link(updated.linkId), updated.version)
+  // delivered or money back: the emails go with the change, in its transaction (D-S04-11)
+  await queuePaymentEmails(tx, updated)
   return updated
 }
 
@@ -73,6 +76,7 @@ export async function applyChain(
   await notify(tx, topics.account(updated.accountId), updated.version)
   // a pay link's page follows its payment (acceptance/S04.md)
   if (updated.linkId) await notify(tx, topics.link(updated.linkId), updated.version)
+  if (status !== row.status) await queuePaymentEmails(tx, updated)
   return updated
 }
 

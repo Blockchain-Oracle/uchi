@@ -505,3 +505,13 @@ export const WalletSubmitRequest = z.object({
   paymentId: z.string().min(4).max(64),
   signature: hex.max(2 + 2 * 4096),
 })
+
+/** Whose address: the signed-in account's, a pay link's asker's, a wallet payment's payer's (D-S04-11). */
+export type EmailOwnerKind = "account" | "link" | "payment"
+/** An address someone gave, and whether its confirmation link was opened. */
+export type EmailView = { address: string; confirmed: boolean } | null
+export type AddEmailResult =
+  | { kind: "sent"; address: string }
+  | { kind: "invalid" }
+  | { kind: "too-many" }
+  | { kind: "not-yours" }

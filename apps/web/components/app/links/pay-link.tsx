@@ -5,6 +5,7 @@ import { type BillKind, SUPPORT_EMAIL } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { BadgeCheck, Fingerprint, KeyRound, ScanFace, ShieldCheck, Wallet } from "lucide-react"
 import { useState } from "react"
+import { EmailField } from "@/components/app/email-field"
 import { Review } from "@/components/app/pay/review"
 import { specFor } from "@/components/app/pay/spec"
 import { Delivered } from "@/components/app/payment/secrets"
@@ -20,7 +21,7 @@ import { useHref } from "@/lib/app/base"
 import { api } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { naira, usd } from "@/lib/app/format"
-import { linkUrl } from "@/lib/app/link-url"
+import { useLinkUrl } from "@/lib/app/link-url"
 import { useLive } from "@/lib/app/live"
 import { useMethodKind, useMethodName } from "@/lib/app/passkey"
 import { BillCard, left, TimeChip } from "./bill-card"
@@ -312,6 +313,14 @@ function Paid({ link }: { link: LinkView }) {
       </Panel>
       {priv && p.status === "delivered" ? <Delivered p={priv} /> : null}
       <Timeline p={p} />
+      {link.viewer.payer && !link.viewer.owner ? (
+        <EmailField
+          owner={link.viewer.signedIn ? "account" : "payment"}
+          id={link.viewer.signedIn ? undefined : p.id}
+          title={t("email.payment.title")}
+          body={t("email.payment.body")}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {link.viewer.payer && link.viewer.signedIn ? (
           <ButtonLink href={href(`/payments/${p.id}`)} variant="secondary">
@@ -331,7 +340,7 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<Stop | null>(null)
-  const url = linkUrl(link.id)
+  const url = useLinkUrl(link.id)
   const biller = billerName(link.bill.serviceId)
   const money = naira(link.bill.kobo)
   const shareable = ["open", "refunded", "being_paid"].includes(link.state)
@@ -374,6 +383,14 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
           })}
           money={money}
           line={`${biller} · •••• ${link.bill.numberLast4}`}
+        />
+      ) : null}
+      {!["cancelled", "replaced", "expired"].includes(link.state) ? (
+        <EmailField
+          owner={link.viewer.signedIn ? "account" : "link"}
+          id={link.viewer.signedIn ? undefined : link.id}
+          title={t("email.link.title")}
+          body={t("email.link.body")}
         />
       ) : null}
       {note ? <ConditionLine id={note.id} values={note.values} /> : null}

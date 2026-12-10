@@ -735,3 +735,60 @@ export const cardNotice = app.table(
   },
   (t) => [index("card_notice_open").on(t.receivedAt).where(sql`${t.doneAt} is null`)],
 )
+
+/**
+ * An email address someone gave us (acceptance/S04.md D-S04-11): optional, and used only once confirmed through the
+ * link we send it. It belongs to one thing: an account (its payments, its links, its stickers and its cards), a pay
+ * link a signed-out person asked with, or a payment a wallet made. Removing it stops every email to it.
+ */
+export const emailAddress = app.table(
+  "email_address",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** Lowercase, as typed. */
+    address: text().notNull(),
+    accountId: uuid().references(() => account.id),
+    linkId: text(),
+    paymentId: text(),
+    /** sha256 of the confirmation link's secret; the secret itself is only in the email. */
+    confirmHash: text().notNull().unique(),
+    confirmedAt: at(),
+    removedAt: at(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("email_address_account").on(t.accountId),
+    index("email_address_link").on(t.linkId),
+    index("email_address_payment").on(t.paymentId),
+  ],
+)
+
+/**
+ * Emails to send: written in the same transaction as what they tell (a payment delivered or refunded, a card
+ * changed), then sent by the worker. `dedupe` makes each one once; the content is rendered when it is sent, so a
+ * token is never stored outside its encrypted payment.
+ */
+export const email = app.table(
+  "email",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    addressId: uuid()
+      .notNull()
+      .references(() => emailAddress.id),
+    kind: text()
+      .$type<"confirm" | "delivered" | "refunded" | "card-owed" | "card-notice" | "card-ending">()
+      .notNull(),
+    /** What it is about: a payment, a card or a purchase id. */
+    ref: text().notNull(),
+    data: jsonb().$type<Record<string, string>>(),
+    dedupe: text().notNull().unique(),
+    status: text().$type<"pending" | "sent" | "skipped" | "failed">().notNull().default("pending"),
+    attempts: integer().notNull().default(0),
+    nextAt: at().notNull().defaultNow(),
+    providerId: text(),
+    error: text(),
+    createdAt: created(),
+    sentAt: at(),
+  },
+  (t) => [index("email_due").on(t.nextAt).where(sql`${t.status} = 'pending'`)],
+)

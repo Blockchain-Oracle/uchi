@@ -10,7 +10,7 @@ import { Sheet } from "@/components/ui/sheet"
 import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody } from "@/lib/app/client"
 import { naira, usd } from "@/lib/app/format"
-import { linkUrl } from "@/lib/app/link-url"
+import { useLinkUrl } from "@/lib/app/link-url"
 import { BillCard, left, TimeChip } from "./bill-card"
 import { LinkShare } from "./share"
 
@@ -165,7 +165,7 @@ function Made({
   usdNow: string | null
 }) {
   const href = useHref()
-  const url = linkUrl(link.id)
+  const url = useLinkUrl(link.id)
   const biller = billerName(link.bill.serviceId)
   const money = naira(link.bill.kobo)
   const name = link.bill.nameMasked ? ` · ${link.bill.nameMasked}` : ""

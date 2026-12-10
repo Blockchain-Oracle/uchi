@@ -82,3 +82,13 @@ export function maskName(name: string | null): string | null {
     })
     .join(" ")
 }
+
+export type NumberKind = "meter" | "smartcard" | "phone" | "jamb"
+
+/** What a bill's number is called (the pay flow's spec says the same): a meter, a smartcard, a phone, a profile code. */
+export function numberKindOf(kind: string, serviceId: string): NumberKind {
+  if (kind === "electricity") return "meter"
+  if (kind === "tv") return serviceId === "showmax" ? "phone" : "smartcard"
+  if (kind === "exam" && serviceId === "jamb") return "jamb"
+  return "phone"
+}

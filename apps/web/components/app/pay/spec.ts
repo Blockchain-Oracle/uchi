@@ -3,9 +3,10 @@
  * numbers its field offers (D-S02-28: each line says what the number did on the test system on 9 Dec).
  */
 import { type BillKind, NIGERIA_BILLERS, TEST_NUMBERS } from "@uchi/config"
+import type { NumberKind } from "@uchi/core"
 import type { MessageKey } from "@uchi/i18n"
 
-export type NumberKind = "meter" | "smartcard" | "phone" | "jamb"
+export type { NumberKind }
 export type AmountKind = "naira" | "plan" | "tv-plan" | "count" | "jamb-plan"
 
 export type Spec = {

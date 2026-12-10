@@ -9,17 +9,16 @@ import { billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
 import { CopyButton } from "@/components/ui/copy"
+import { field } from "@/components/ui/field"
 import { QR } from "@/components/ui/qr"
 import { Sheet } from "@/components/ui/sheet"
 import { api } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { naira } from "@/lib/app/format"
-import { linkUrl } from "@/lib/app/link-url"
+import { useLinkUrl } from "@/lib/app/link-url"
 import { canWriteNfc, lockTag, type NfcProblem, nfcProblem, type RunNfc, writeUrl } from "./nfc"
 
 const NAME_KEY = "uchi.askedBy"
-const field =
-  "h-14 rounded-2xl border border-input bg-card px-4 text-[16px] outline-none placeholder:text-mute/70 focus:border-ink focus:ring-3 focus:ring-ink/15"
 
 /**
  * Make a tap sticker (flows/tap-sticker.md): name it, then write and lock it from Chrome on Android, or copy the
@@ -199,7 +198,7 @@ function Write({
   onChange: () => void
   onDone: () => void
 }) {
-  const url = linkUrl(sticker.id, "t")
+  const url = useLinkUrl(sticker.id, "t")
   const [nfc, setNfc] = useState(false)
   const [phase, setPhase] = useState<Phase>(
     sticker.lockedAt ? "locked" : sticker.writtenAt ? "written" : "idle",

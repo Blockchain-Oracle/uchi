@@ -3,12 +3,15 @@
  * answer is typed by `@uchi/api`.
  */
 import type {
+  AddEmailResult,
   CardAnswer,
   CardDetailsAnswer,
   CardLimitRequest,
   CardPreparedAnswer,
   CardsAnswer,
   CardTermsRequest,
+  EmailOwnerKind,
+  EmailView,
   LinkView,
   Me,
   NameCheckAnswer,
@@ -139,6 +142,16 @@ export const api = {
     call<{ kind: "link"; link: LinkView } | Condition>(`/api/t/${encodeURIComponent(id)}/link`, b),
   reportSticker: (id: string) =>
     call<{ reported: boolean }>(`/api/t/${encodeURIComponent(id)}/report`, {}),
+  email: (owner: EmailOwnerKind, id?: string) =>
+    call<{ email: EmailView }>(
+      `/api/email?owner=${owner}${id ? `&id=${encodeURIComponent(id)}` : ""}`,
+    ),
+  addEmail: (owner: EmailOwnerKind, id: string | undefined, address: string) =>
+    call<AddEmailResult>("/api/email", { owner, id, address }),
+  removeEmail: (owner: EmailOwnerKind, id?: string) =>
+    call<{ removed: boolean }>("/api/email/remove", { owner, id }),
+  confirmEmail: (t: string) => call<{ address: string }>("/api/email/confirm", { t }),
+  stopEmail: (a: string, s: string) => call<{ address: string }>("/api/email/stop", { a, s }),
   deleteBill: (id: string) =>
     call<{ deleted: boolean }>(`/api/saved-bills/${encodeURIComponent(id)}/delete`, {}),
   registerOptions: () =>
@@ -230,6 +243,7 @@ export const keys = {
   payment: (id: string) => ["payment", id] as const,
   savedBills: ["saved-bills"] as const,
   savedBill: (id: string) => ["saved-bill", id] as const,
+  email: (owner: string, id?: string) => ["email", owner, id ?? ""] as const,
   catalogue: (kind: string) => ["catalogue", kind] as const,
   rate: ["rate"] as const,
   cards: ["cards"] as const,

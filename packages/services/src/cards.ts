@@ -45,6 +45,7 @@ import { passkeysOf, type Viewer } from "./auth.ts"
 import { cardKeyAddress } from "./card-keys.ts"
 import { BundlerError, bundler, getUserOpReceipt, headBlock, publicClient } from "./chain.ts"
 import { newId, random32 } from "./crypto.ts"
+import { queueCardNotice } from "./email-queue.ts"
 import { env, need } from "./env.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { notify, topics } from "./notify.ts"
@@ -459,6 +460,11 @@ async function applyCardOperation(
             updatedAt: new Date(),
           })
           .where(eq(card.id, c.id))
+        await queueCardNotice(tx, c.accountId, c.id, "limit", next.allowanceId, {
+          cap: next.capPerPeriod.toString(),
+          most: next.maxPerSpend.toString(),
+          period: String(next.period),
+        })
       })
       return
     }
@@ -500,6 +506,7 @@ async function applyCardOperation(
     case "card-stop": {
       if (!outcome.success) return moveCard(db, c.id, "ready")
       await moveCard(db, c.id, "stopping", { revokeTx: outcome.txHash })
+      await queueCardNotice(db, c.accountId, c.id, "stopped", outcome.txHash)
       await closeAtIssuer(db, c.id)
       return
     }
@@ -775,6 +782,7 @@ export async function setFrozen(db: Db, viewer: Viewer, cardId: string, frozen: 
     return { kind: "unchanged" as const, state: c.state }
   await updateCard(issuer(), c.issuerToken, { state: frozen ? "PAUSED" : "OPEN" })
   await moveCard(db, c.id, frozen ? "frozen" : "ready")
+  await queueCardNotice(db, c.accountId, c.id, frozen ? "frozen" : "unfrozen", String(Date.now()))
   return { kind: "done" as const, state: frozen ? "frozen" : "ready" }
 }
 
@@ -786,6 +794,7 @@ export async function cardDetails(db: Db, viewer: Viewer, cardId: string) {
     .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
   if (!c?.issuerToken || !["ready", "frozen"].includes(c.state)) return null
   const s = await detailsSession(issuer(), c.issuerToken, env.appOrigin())
+  await queueCardNotice(db, c.accountId, c.id, "details", String(Date.now()))
   return {
     ...s,
     // the issuer's own frames load from its host for this environment (its browser kit knows the address)

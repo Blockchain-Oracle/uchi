@@ -16,6 +16,7 @@ import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm"
 import { type Address, erc20Abi, type Hex, keccak256, stringToHex } from "viem"
 import { issuer } from "./cards.ts"
 import { balanceOf, publicClient } from "./chain.ts"
+import { queueCardOwed } from "./email-queue.ts"
 import { Refused, send } from "./lanes.ts"
 import { notify, topics } from "./notify.ts"
 
@@ -179,6 +180,12 @@ export async function followPurchase(db: Db, purchaseId: string): Promise<Follow
             functionName: "recordOwed",
             args: [ref, c.allowanceId as Hex, over],
           }))
+          // "you owe", once the debt is on chain (once per purchase: the email's dedupe)
+          const [owedStep] = await db
+            .select({ doneAt: purchaseStep.doneAt })
+            .from(purchaseStep)
+            .where(eq(purchaseStep.ref, `${e.token}:owed`))
+          if (owedStep?.doneAt) await queueCardOwed(db, c.accountId, c.id, p.id, over)
         }
       }
       if (e.type === "AUTHORIZATION_REVERSAL" || e.type === "AUTHORIZATION_EXPIRY") {

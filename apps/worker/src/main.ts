@@ -20,10 +20,12 @@ import {
   openAtIssuer,
   openPurchases,
   QUEUES,
+  queueCardEnding,
   type RelayJob,
   refreshCatalogue,
   refreshRate,
   relay,
+  sendDueEmails,
   sendStarter,
   setLaneOwner,
   staleCards,
@@ -132,6 +134,12 @@ await boss.createQueue(QUEUES.cardSweep, {
   expireInSeconds: 120,
   deleteAfterSeconds: 3600,
 })
+await boss.createQueue(QUEUES.emails, {
+  ...stately,
+  retryLimit: 0,
+  expireInSeconds: 120,
+  deleteAfterSeconds: 3600,
+})
 await boss.createQueue(QUEUES.catalogue, {
   ...stately,
   retryLimit: 2,
@@ -146,6 +154,7 @@ await boss.schedule(QUEUES.cardSweep, "*/15 * * * * *", null, {
   key: "card-sweep",
 })
 await boss.schedule(QUEUES.upkeep, "* * * * *", null, { key: "upkeep" })
+await boss.schedule(QUEUES.emails, "*/5 * * * * *", null, { precision: "second", key: "emails" })
 await boss.schedule(QUEUES.catalogue, "7 * * * *", null, { key: "catalogue" })
 
 // lanes: owned through advisory locks; a deploy's old container may hold them for a few seconds
@@ -262,6 +271,11 @@ await boss.work(QUEUES.rates, async () => {
 })
 await boss.work(QUEUES.upkeep, async () => {
   await upkeep(db)
+  await queueCardEnding(db)
+})
+await boss.work(QUEUES.emails, { pollingIntervalSeconds: 1 }, async () => {
+  const sent = await sendDueEmails(db)
+  if (sent) log("emails", { sent })
 })
 await boss.work(QUEUES.catalogue, async () => {
   log("catalogue", await refreshCatalogue(db))
