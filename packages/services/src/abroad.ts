@@ -113,7 +113,16 @@ export async function refreshAbroad(db: Db): Promise<{ services: number; rates: 
       services++
       continue
     }
-    const topup = await readForeignTopup(a.vtpassOperator)
+    const read = await readForeignTopup(a.vtpassOperator, country)
+    // no answer: keep what the last answer said (its rate goes stale on its own after a day); never mark it down
+    if (read === null) {
+      const known = await db
+        .select({ id: catalogueService.serviceId })
+        .from(catalogueService)
+        .where(eq(catalogueService.serviceId, a.serviceId))
+      if (known.length > 0) continue
+    }
+    const topup = read === "none" ? null : read
     const ok = topup !== null && topup.currency === a.currency
     await upsertService(db, {
       serviceId: a.serviceId,

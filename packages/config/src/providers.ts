@@ -56,3 +56,6 @@ export const EXCHANGE_RATE_HOME = "https://www.exchangerate-api.com"
 export const EXCHANGE_RATE_TIMEOUT_MS = 8_000
 /** VTpass's public international airtime catalogue, read for its naira rates (the sandbox lists none). */
 export const VTPASS_PUBLIC_CATALOGUE_URL = "https://vtpass.com/api"
+/** Its answer is sometimes empty for a moment: ask up to this many times, this far apart. */
+export const VTPASS_CATALOGUE_TRIES = 4
+export const VTPASS_CATALOGUE_RETRY_MS = 2_000

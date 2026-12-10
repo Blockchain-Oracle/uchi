@@ -7,6 +7,8 @@
 import {
   EXCHANGE_RATE_TIMEOUT_MS,
   EXCHANGE_RATE_URL,
+  VTPASS_CATALOGUE_RETRY_MS,
+  VTPASS_CATALOGUE_TRIES,
   VTPASS_FOREIGN_AIRTIME,
   VTPASS_FOREIGN_TOPUP_TYPE,
   VTPASS_PUBLIC_CATALOGUE_URL,
@@ -35,12 +37,32 @@ export type ForeignTopup = {
   ngnPerUnit: Rate
 }
 
-/** The operator's flexible top-up from VTpass's live catalogue; null when it sells none (or didn't answer). */
-export async function readForeignTopup(operatorId: string): Promise<ForeignTopup | null> {
+/**
+ * The operator's flexible top-up from VTpass's live catalogue: "none" when it answers for the country and sells no
+ * flexible amount, null when it didn't answer. Its answer is unsteady: the same request sometimes comes back with no
+ * currency and no rows and a moment later in full (seen 10 Dec), so an empty answer is asked again, a few times.
+ */
+export async function readForeignTopup(
+  operatorId: string,
+  countryCode: string,
+): Promise<ForeignTopup | "none" | null> {
+  for (let i = 0; i < VTPASS_CATALOGUE_TRIES; i++) {
+    const r = await readForeignTopupOnce(operatorId, countryCode)
+    if (r !== null) return r
+    await new Promise((done) => setTimeout(done, VTPASS_CATALOGUE_RETRY_MS))
+  }
+  return null
+}
+
+async function readForeignTopupOnce(
+  operatorId: string,
+  countryCode: string,
+): Promise<ForeignTopup | "none" | null> {
   const q = new URLSearchParams({
     serviceID: VTPASS_FOREIGN_AIRTIME,
     operator_id: operatorId,
     product_type_id: VTPASS_FOREIGN_TOPUP_TYPE,
+    country_code: countryCode,
   })
   try {
     const res = await fetch(`${VTPASS_PUBLIC_CATALOGUE_URL}/service-variations?${q}`, {
@@ -60,12 +82,14 @@ export async function readForeignTopup(operatorId: string): Promise<ForeignTopup
       }
     }
     const currency = body.content?.currency
-    const flex = body.content?.variations?.find((v) => v.fixedPrice === "No")
+    // no currency and no rows is the unsteady empty answer, not a country without products
+    if (typeof currency !== "string" || !body.content?.variations?.length) return null
+    const flex = body.content.variations.find((v) => v.fixedPrice === "No")
     const ngnPerUnit = rateOf(flex?.variation_rate)
     const min = Number(flex?.variation_amount_min)
     const max = Number(flex?.variation_amount_max)
-    if (typeof currency !== "string" || !flex || !ngnPerUnit) return null
-    if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) return null
+    if (!flex || !ngnPerUnit) return "none"
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) return "none"
     return {
       code: String(flex.variation_code),
       currency,

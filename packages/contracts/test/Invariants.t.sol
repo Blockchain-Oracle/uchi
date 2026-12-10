@@ -141,9 +141,10 @@ contract Handler is Test {
         if (asked == 0) asked = a;
         bytes memory sig =
             _sign(cardKeyPk, allowances.hashHold(cardAllowance[i], holdId, asked, a, 5, expiresAt, deadline));
-        allowances.holdWithSig(cardAllowance[i], holdId, asked, a, 5, expiresAt, deadline, sig);
+        // the margin is held only while the allowance has room for it, so what was held can be less than `a`
+        uint128 held = allowances.holdWithSig(cardAllowance[i], holdId, asked, a, 5, expiresAt, deadline, sig);
         holdIds.push(holdId);
-        holdAmount[holdId] = a;
+        holdAmount[holdId] = held;
     }
 
     // ------------------------------------------------------------------ bills out
