@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LinkView, Preview, PrivatePayment } from "@uchi/api"
 import { type BillKind, SUPPORT_EMAIL } from "@uchi/config"
+import { isFinal } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import {
   BadgeCheck,
@@ -351,7 +352,8 @@ function Paid({ link }: { link: LinkView }) {
       </Panel>
       {priv && p.status === "delivered" ? <Delivered p={priv} /> : null}
       <Timeline p={p} />
-      {link.viewer.payer && !link.viewer.owner ? (
+      {/* its promise is about what's still to come: once it was delivered or the money came back, it has nothing to keep */}
+      {link.viewer.payer && !link.viewer.owner && p.status !== "delivered" && !isFinal(p.status) ? (
         <EmailField
           owner={link.viewer.signedIn ? "account" : "payment"}
           id={link.viewer.signedIn ? undefined : p.id}
