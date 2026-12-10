@@ -114,7 +114,10 @@ export const enApp = {
   // ── Home
   "home.balance.label": "Balance on Aevum",
   "home.balance.ready": "Ready to spend",
-  "home.balance.held": "Held for bills",
+  "home.balance.held": "Held",
+  "home.balance.heldBills": "for bills",
+  "home.balance.heldCard": "for the card",
+  "home.balance.heldBoth": "{bills} bills · {card} card",
   "home.balance.none": "Nothing",
   "home.balance.naira": "≈ {naira} at today's rate",
   "home.balance.visitor": "Create your account with your first payment",

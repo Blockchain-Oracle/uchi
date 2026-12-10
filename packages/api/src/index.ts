@@ -138,7 +138,10 @@ export type Me =
       balance: string | null
       balanceAt: string | null
       lastBalance: string | null
+      /** Everything held on Aevum: for bills and for card purchases. */
       heldUsd: string
+      heldBillsUsd: string
+      heldCardUsd: string
       starter: "none" | "pending" | "confirmed" | "empty"
     }
 

@@ -138,6 +138,15 @@ export function Home() {
   )
 }
 
+/** Where the held money waits: for bills, for the card, or both with each amount. */
+function heldWhere(me: { heldBillsUsd: string; heldCardUsd: string }): string {
+  const bills = me.heldBillsUsd !== "0"
+  const card = me.heldCardUsd !== "0"
+  if (bills && card)
+    return t("home.balance.heldBoth", { bills: usd(me.heldBillsUsd), card: usd(me.heldCardUsd) })
+  return card ? t("home.balance.heldCard") : t("home.balance.heldBills")
+}
+
 /** The balance: an ink card, money large, what's ready and what's held, then the actions as paper pills. */
 function Balance({
   me,
@@ -237,6 +246,9 @@ function Balance({
           <dd className="amount mt-1 text-lg font-semibold">
             {me.heldUsd !== "0" ? usd(me.heldUsd) : t("home.balance.none")}
           </dd>
+          {me.heldUsd !== "0" ? (
+            <dd className="mt-0.5 text-xs text-on-ink/60">{heldWhere(me)}</dd>
+          ) : null}
         </div>
       </dl>
 

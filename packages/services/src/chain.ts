@@ -1,5 +1,5 @@
 /** Aevum from the server: one public client, the bundler's JSON-RPC, and reads Uchi needs often. */
-import { addresses, aevum, billEscrowAbi, ESCROW_STATUS } from "@uchi/chain"
+import { addresses, aevum, billEscrowAbi, cardHoldsAbi, ESCROW_STATUS } from "@uchi/chain"
 import { AEVUM_BUNDLER_URL, AEVUM_RPC_URL, BUNDLER_TIMEOUT_MS } from "@uchi/config"
 import type { ChainStatus } from "@uchi/core"
 import { type Address, createPublicClient, erc20Abi, type Hex, http, type PublicClient } from "viem"
@@ -124,6 +124,16 @@ export async function heldOf(account: Address): Promise<bigint> {
   return publicClient().readContract({
     address: addresses.billEscrow,
     abi: billEscrowAbi,
+    functionName: "heldOf",
+    args: [account],
+  })
+}
+
+/** What the account's card purchases hold on Aevum right now (the card's own escrow). */
+export async function cardHeldOf(account: Address): Promise<bigint> {
+  return publicClient().readContract({
+    address: addresses.cardHolds,
+    abi: cardHoldsAbi,
     functionName: "heldOf",
     args: [account],
   })
