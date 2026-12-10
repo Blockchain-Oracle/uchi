@@ -23,6 +23,12 @@ const METERS = new Set<string>(NIGERIA_BILLERS.electricity)
 export const nameCheckProvider = (serviceId: string): string =>
   METERS.has(serviceId) && ngBillVia("electricity") === "paybeta" ? "Paybeta" : "VTpass"
 
+/** Does this biller's name check come from Paybeta's sandbox, whose holders are invented per call? */
+const sandboxNames = (serviceId: string) =>
+  METERS.has(serviceId) &&
+  ngBillVia("electricity") === "paybeta" &&
+  paybeta().config.env === "sandbox"
+
 /**
  * One name check, from whoever checks this biller now. Paybeta's sandbox gives its test meters a random
  * `minimumAmount` (₦4,318.90 on one that bought ₦1,100), so there the minimum is Paybeta's own floor alone.
@@ -83,7 +89,12 @@ export async function checkNumber(
   const pending = inFlight.get(key)
   if (pending) return pending
   const work = (async () => {
-    const since = new Date(Date.now() - NAME_CHECK_DEDUPE_MS)
+    // Paybeta's sandbox names a meter's holder anew on every check (11 Dec: three checks of its test meter, three
+    // different people). There its last answer for a number is reused, so the holder a payer confirmed is the one
+    // the worker, saved bills, stickers and links find again; a live biller's record is asked every 30 s as before
+    const since = sandboxNames(q.serviceId)
+      ? new Date(0)
+      : new Date(Date.now() - NAME_CHECK_DEDUPE_MS)
     const [recent] = await db
       .select()
       .from(nameCheck)
