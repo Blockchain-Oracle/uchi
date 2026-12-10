@@ -1,7 +1,7 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { InvoiceSenderView } from "@uchi/api"
-import { INVOICE_DUE_CHIPS, INVOICE_LIMITS } from "@uchi/config"
+import { INVOICE_DUE_CHIPS, INVOICE_LIMITS, INVOICE_TEST_PAST_DAYS } from "@uchi/config"
 import { formatNaira, invoiceNumber, lagosDate, nairaAbout } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
 import { ArrowLeft, Calendar, FileDown, Plus, ScanFace, ShieldCheck, X } from "lucide-react"
@@ -514,7 +514,7 @@ function Form({
                 type="date"
                 aria-label={t("invoice.new.dueDate")}
                 value={form.due.date}
-                min={lagosDate(Date.now())}
+                min={lagosDate(Date.now() - INVOICE_TEST_PAST_DAYS * 86_400_000)}
                 aria-invalid={Boolean(err("due"))}
                 onChange={(e) =>
                   set((f) => ({ ...f, due: { kind: "date", date: e.target.value } }))
@@ -523,6 +523,9 @@ function Form({
               />
             ) : null}
             {err("due") ? <ConditionLine id="invoice-due-date" field /> : null}
+            {INVOICE_TEST_PAST_DAYS > 0 && form.due.kind === "date" ? (
+              <p className="text-body-sm text-mute">{t("invoice.new.testPast")}</p>
+            ) : null}
             <p className="text-body-sm">
               {form.due.kind === "receipt"
                 ? t("invoice.new.dueReceipt")

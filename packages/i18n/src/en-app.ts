@@ -2037,6 +2037,8 @@ export const enApp = {
   "invoice.new.title": "New invoice",
   "invoice.new.titleCorrect": "Corrected copy",
   "invoice.new.numbered": "Numbered when you sign",
+  "invoice.new.testPast":
+    "Test network: a date in the past signs it already overdue, to try reminders and Overdue.",
   "invoice.new.numberedNext": "Invoice {number} · numbered when you sign",
   "invoice.new.replaces": "Replaces invoice {number} · it's cancelled when you sign this",
   "invoice.new.back": "Back to Invoices",

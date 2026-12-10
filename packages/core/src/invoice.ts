@@ -11,6 +11,7 @@ import {
   INVOICE_REMINDER_GAP_MS,
   INVOICE_REMINDER_HOUR_LAGOS,
   INVOICE_REMINDERS_MAX,
+  INVOICE_TEST_PAST_DAYS,
   type InvoiceDueKind,
 } from "@uchi/config"
 import { lagosDate } from "./schedule.ts"
@@ -97,7 +98,12 @@ export function dueDateOf(
   if (due.kind === "date") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(due.date)) return null
     const d = Date.parse(`${due.date}T00:00:00Z`)
-    if (Number.isNaN(d) || d < base || d > base + INVOICE_DUE_MAX_DAYS * DAY_MS) return null
+    if (
+      Number.isNaN(d) ||
+      d < base - INVOICE_TEST_PAST_DAYS * DAY_MS ||
+      d > base + INVOICE_DUE_MAX_DAYS * DAY_MS
+    )
+      return null
     return due.date
   }
   return new Date(base + Number(due.kind) * DAY_MS).toISOString().slice(0, 10)

@@ -24,6 +24,11 @@ export const INVOICE_DUE_CHIPS = ["receipt", "7", "14", "30", "date"] as const
 export type InvoiceDueKind = (typeof INVOICE_DUE_CHIPS)[number]
 /** A picked due date can be at most this far ahead. */
 export const INVOICE_DUE_MAX_DAYS = 365
+/**
+ * The test network's overdue control (acceptance/S06b.md C11): a picked due date may be this many days in the past,
+ * so an invoice can be signed already Overdue and walked without waiting. 0 turns it off (a main network).
+ */
+export const INVOICE_TEST_PAST_DAYS = 30
 
 /**
  * Reminders: days relative to the due date (negative is before); for "On receipt", days after sending. At most four,

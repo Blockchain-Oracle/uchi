@@ -61,7 +61,10 @@ test("the range is $0.01 to $10,000; reminders need an email", () => {
 test("due dates count from today in Lagos; dueAt is 23:59:59 Lagos", () => {
   assert.equal(dueDateOf({ kind: "14", date: "" }, "2026-12-10"), "2026-12-24")
   assert.equal(dueDateOf({ kind: "receipt", date: "" }, "2026-12-10"), "2026-12-10")
-  assert.equal(dueDateOf({ kind: "date", date: "2026-12-09" }, "2026-12-10"), null)
+  // the test network's overdue control: up to INVOICE_TEST_PAST_DAYS back, never further
+  assert.equal(dueDateOf({ kind: "date", date: "2026-12-09" }, "2026-12-10"), "2026-12-09")
+  assert.equal(dueDateOf({ kind: "date", date: "2026-11-10" }, "2026-12-10"), "2026-11-10")
+  assert.equal(dueDateOf({ kind: "date", date: "2026-11-09" }, "2026-12-10"), null)
   assert.equal(new Date(dueAtOf("2026-12-24") * 1000).toISOString(), "2026-12-24T22:59:59.000Z")
 })
 
