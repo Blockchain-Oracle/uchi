@@ -173,10 +173,15 @@ function Dot({ state }: { state: Step["state"] }) {
 }
 
 /** The big line and the one under it (the in-flight reference's status line), from the state. */
-export function headline(p: PublicPayment, method: string): { line: string; sub: string | null } {
+export function headline(
+  p: PublicPayment,
+  method: string,
+  hydrated = true,
+): { line: string; sub: string | null } {
   const biller = billerName(p.serviceId)
   const usdText = usd(p.usd)
-  const time = p.deliverBy ? clock(p.deliverBy) : "—"
+  // the viewer's clock, which a page rendered on the server can't know yet (`useHydrated`)
+  const time = p.deliverBy && hydrated ? clock(p.deliverBy) : "—"
   switch (p.status) {
     case "signing":
       return { line: t("payment.line.signing", { method }), sub: null }

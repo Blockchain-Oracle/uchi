@@ -58,6 +58,15 @@ const DOCK = ["/", "/bills", "/pay", "/card", "/activity"]
 const COLLAPSED_KEY = "uchi.sidebar.collapsed"
 const GET_STARTED_KEY = "uchi.get-started.hidden"
 
+/** Sign in, then back to the page you were on (Home and Sign in itself need no way back). */
+function useSignInHref() {
+  const href = useHref()
+  const path = usePath()
+  return path === "/" || path === "/sign-in"
+    ? href("/sign-in")
+    : `${href("/sign-in")}?next=${encodeURIComponent(path)}`
+}
+
 function usePath() {
   const base = useBase()
   const pathname = usePathname() ?? "/"
@@ -240,12 +249,12 @@ function RailLink({
 
 /** The top of the sidebar: who you are, what you hold, and the account menu (visitors: Sign in). */
 function AccountCard({ collapsed }: { collapsed: boolean }) {
-  const href = useHref()
   const me = useMe().data
+  const signIn = useSignInHref()
   if (!me?.signedIn) {
     return (
       <Link
-        href={href("/sign-in")}
+        href={signIn}
         title={collapsed ? t("app.account.signIn") : undefined}
         className={cn(
           "flex items-center gap-3 rounded-2xl bg-white/[0.06] transition-colors hover:bg-white/10",
@@ -442,6 +451,7 @@ function TopBar() {
   const href = useHref()
   const path = usePath()
   const me = useMe().data
+  const signIn = useSignInHref()
   const held = me?.signedIn && me.heldUsd !== "0" ? me.heldUsd : null
   return (
     <header className="sticky top-0 z-30 flex items-center gap-2 bg-paper/85 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2 backdrop-blur-md sm:px-6 lg:hidden">
@@ -470,7 +480,7 @@ function TopBar() {
           </AccountMenu>
         ) : path === "/sign-in" ? null : (
           <Link
-            href={href("/sign-in")}
+            href={signIn}
             className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-on-ink"
           >
             {t("app.account.signIn")}

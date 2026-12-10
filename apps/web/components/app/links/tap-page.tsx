@@ -68,7 +68,7 @@ export function TapPage({ initial }: { initial: TapView }) {
           kind={bill.kind}
           name={null}
           last4={bill.numberLast4}
-          money={naira(tap.presetKobo ?? "0")}
+          money={tap.presetKobo ? naira(tap.presetKobo) : "—"}
           className="opacity-60"
         />
       ) : null}
@@ -157,7 +157,7 @@ function Amount({
         kind={bill.kind}
         name={bill.nameMasked}
         last4={bill.numberLast4}
-        money={dollars ? `≈ ${usd(dollars)}` : kobo ? naira(kobo) : naira(0n)}
+        money={dollars ? `≈ ${usd(dollars)}` : kobo ? naira(kobo) : "—"}
         under={
           <>
             {dollars && kobo ? `${naira(kobo)} · ` : ""}

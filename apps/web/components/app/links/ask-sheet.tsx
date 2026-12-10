@@ -154,7 +154,12 @@ function Made({
         {t("link.openIt")}
       </ButtonLink>
       {signedIn ? null : (
-        <ButtonLink href={href("/sign-in")} variant="plain" size="sm" className="self-center">
+        <ButtonLink
+          href={`${href("/sign-in")}?next=${encodeURIComponent(`/p/${link.id}`)}`}
+          variant="plain"
+          size="sm"
+          className="self-center"
+        >
           {t("link.keep")}
         </ButtonLink>
       )}

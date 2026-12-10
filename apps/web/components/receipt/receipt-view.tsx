@@ -56,7 +56,7 @@ export function ReceiptView({ initial, appBase }: { initial: PublicPayment; appB
     },
   )
 
-  const { line, sub } = headline(p, "Face ID")
+  const { line, sub } = headline(p, "Face ID", hydrated)
   const deliverBy = p.deliverBy ? new Date(p.deliverBy).getTime() : null
   const waiting = WAITING.has(p.status)
   const late = waiting && deliverBy !== null && now > deliverBy + TAKE_IT_BACK_AFTER_MS

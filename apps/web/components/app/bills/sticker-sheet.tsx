@@ -47,6 +47,8 @@ export function StickerSheet({
         <Write sticker={made} bill={bill} onChange={onChange} onDone={onClose} />
       ) : (
         <Form
+          // a fresh form each time the sheet opens, with the bill's name as it is now (it may have been renamed)
+          key={`${open}:${bill.label}`}
           bill={bill}
           onMade={(s) => {
             setMade(s)
@@ -120,7 +122,7 @@ function Form({ bill, onMade }: { bill: SavedBillView; onMade: (s: StickerView) 
         />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="flex items-baseline justify-between gap-3 text-[14px] font-semibold">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[14px] font-semibold">
           {t("sticker.madeBy")}
           <span className="font-normal text-mute">{t("sticker.madeBy.help")}</span>
         </span>
@@ -135,7 +137,7 @@ function Form({ bill, onMade }: { bill: SavedBillView; onMade: (s: StickerView) 
       </label>
       {takesAmount ? (
         <label className="flex flex-col gap-1.5">
-          <span className="flex items-baseline justify-between gap-3 text-[14px] font-semibold">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[14px] font-semibold">
             {t("sticker.preset")}
             <span className="font-normal text-mute">{t("sticker.preset.help")}</span>
           </span>
@@ -151,7 +153,7 @@ function Form({ bill, onMade }: { bill: SavedBillView; onMade: (s: StickerView) 
       ) : null}
       {needsPhone ? (
         <label className="flex flex-col gap-1.5">
-          <span className="flex items-baseline justify-between gap-3 text-[14px] font-semibold">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[14px] font-semibold">
             {t("sticker.phone")}
             <span className="font-normal text-mute">
               {t("sticker.phone.help", { biller: billerName(bill.serviceId) })}

@@ -30,6 +30,7 @@ import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { naira, usd } from "@/lib/app/format"
+import { useHydrated } from "@/lib/app/hydrated"
 import { useLinkUrl } from "@/lib/app/link-url"
 import { useLive } from "@/lib/app/live"
 import { useMethodKind, useMethodName } from "@/lib/app/passkey"
@@ -303,10 +304,11 @@ export function Payable({
 function Paid({ link }: { link: LinkView }) {
   const href = useHref()
   const method = useMethodName()
+  const hydrated = useHydrated()
   const p = link.payment
   if (!p) return null
   const mine = link.viewer.owner || link.viewer.payer
-  const { line, sub } = headline(p, method)
+  const { line, sub } = headline(p, method, hydrated)
   const priv = mine && "secrets" in p ? (p as PrivatePayment) : null
   return (
     <section className="flex flex-col gap-4">
@@ -384,6 +386,12 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[22px] bg-wash px-4 py-3.5">
         <p className="text-[15px] font-semibold">{t("p.manage")}</p>
         <p className="text-[14px] text-mute">{state}</p>
+        {/* the asker's own way to the link that replaced this one (payers get it in the banner) */}
+        {link.state === "replaced" && link.replacedBy ? (
+          <ButtonLink href={href(`/p/${link.replacedBy}`)} size="sm" variant="secondary">
+            {t("condition.link-replaced.fix")}
+          </ButtonLink>
+        ) : null}
       </div>
       {link.state === "paid" ? <Paid link={link} /> : null}
       {shareable ? (

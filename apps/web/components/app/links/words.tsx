@@ -17,7 +17,7 @@ export function LinkWords({
   return (
     <>
       <label className="flex flex-col gap-1.5">
-        <span className="flex items-baseline justify-between gap-3 text-[14px] font-semibold">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[14px] font-semibold">
           {t("link.askedBy")}
           <span className="font-normal text-mute">{t("link.askedBy.help")}</span>
         </span>
@@ -31,7 +31,7 @@ export function LinkWords({
         />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="flex items-baseline justify-between gap-3 text-[14px] font-semibold">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[14px] font-semibold">
           <span>
             {t("link.note")}{" "}
             <span className="font-normal text-mute">({t("link.note.optional")})</span>

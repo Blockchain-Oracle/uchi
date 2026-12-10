@@ -851,7 +851,13 @@ export function AmountInput({
             className="min-w-[2ch] bg-transparent text-center outline-none placeholder:text-second"
           />
         </span>
-        <span className="amount inline-flex rounded-full border border-rule bg-card px-3 py-1 text-[14px] font-semibold text-ink">
+        {/* kept in the layout before there's an amount, so the keypad doesn't jump, but not drawn as an empty pill */}
+        <span
+          className={cn(
+            "amount inline-flex rounded-full border border-rule bg-card px-3 py-1 text-[14px] font-semibold text-ink",
+            !dollars && "invisible",
+          )}
+        >
           {dollars ? t(they ? "pay.amount.theyUsd" : "pay.amount.usd", { usd: usd(dollars) }) : " "}
         </span>
       </label>
