@@ -8,6 +8,7 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useMe } from "@/components/app/providers"
 import { PushOffer } from "@/components/app/push-offer"
+import { Last4 } from "@/components/ui/bill-line"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { Panel, Skeleton } from "@/components/ui/panel"
 import { ClockChip, Field, Tear } from "@/components/ui/stub"
@@ -339,9 +340,7 @@ export function PurchasePage({ id }: { id: string }) {
           <Field label={t("purchase.card")}>
             <Link href={href(`/card/${p.cardId}`)} className="underline-offset-4 hover:underline">
               {p.cardName}
-              {p.last4 ? (
-                <span className="digits whitespace-nowrap text-mute"> •••• {p.last4}</span>
-              ) : null}
+              {p.last4 ? <Last4 n={p.last4} className="ml-1 text-mute" /> : null}
             </Link>
           </Field>
           <Field label={t("purchase.when")} align="right">
@@ -364,9 +363,7 @@ export function PurchasePage({ id }: { id: string }) {
       <ButtonLink href={href(`/card/${p.cardId}`)} variant="secondary" className="w-fit">
         <ArrowLeft className="size-4" aria-hidden />
         {t("purchase.toCard", { name: p.cardName })}
-        {p.last4 ? (
-          <span className="digits whitespace-nowrap text-mute">•••• {p.last4}</span>
-        ) : null}
+        {p.last4 ? <Last4 n={p.last4} className="text-mute" /> : null}
       </ButtonLink>
     </div>
   )

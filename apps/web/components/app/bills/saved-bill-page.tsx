@@ -580,7 +580,7 @@ function Stickers({
           ))}
         </ul>
       ) : (
-        <p className="text-[15px] text-mute">{t("sticker.line")}</p>
+        <p className="text-[15px] text-mute">{t(`sticker.line.${b.kind as "electricity"}`)}</p>
       )}
       <Sheet
         open={off !== null}

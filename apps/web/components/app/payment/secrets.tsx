@@ -3,6 +3,7 @@ import type { PrivatePayment } from "@uchi/api"
 import { t } from "@uchi/i18n"
 import { Check, Lock, Share2 } from "lucide-react"
 import { planName } from "@/components/app/pay/spec"
+import { Last4 } from "@/components/ui/bill-line"
 import { billerName } from "@/components/ui/biller"
 import { CopyButton } from "@/components/ui/copy"
 import { billAmount, fours } from "@/lib/app/format"
@@ -40,7 +41,7 @@ export function Delivered({ p }: { p: PrivatePayment }) {
             {line}
           </p>
           <p className="mt-1.5 text-body-sm text-mute">
-            {biller} · <span className="digits">•••• {p.numberLast4}</span> ·{" "}
+            {biller} · <Last4 n={p.numberLast4} /> ·{" "}
             <span className="amount">{billAmount(p.kobo, p.serviceId)}</span>
           </p>
         </div>

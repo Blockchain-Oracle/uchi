@@ -117,7 +117,7 @@ function Form({ bill, onMade }: { bill: SavedBillView; onMade: (s: StickerView) 
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[15px] text-body">{t("sticker.line")}</p>
+      <p className="text-[15px] text-body">{t(`sticker.line.${bill.kind as "electricity"}`)}</p>
       <label className="flex flex-col gap-1.5">
         <span className="text-[14px] font-semibold">{t("sticker.label")}</span>
         <input

@@ -6,7 +6,7 @@ import Link from "next/link"
 import { billerName } from "@/components/ui/biller"
 import { refusalWords } from "@/lib/app/allowance"
 import { useHref } from "@/lib/app/base"
-import { clock } from "@/lib/app/format"
+import { when } from "@/lib/app/format"
 
 /**
  * What Aevum refused an AI app, in a list beside payments: the app, the reason with its numbers, and a way to its
@@ -43,7 +43,8 @@ export function RefusalRow({ r }: { r: AccountRefusalView }) {
           </span>
           <span className="line-clamp-2 text-body-sm text-pretty text-mute">
             {refusalWords(r, r.appName)}
-            {what ? ` · ${what}` : ""} · {clock(r.createdAt)}
+            {what ? ` · ${what}` : ""} ·{" "}
+            <span className="whitespace-nowrap">{when(r.createdAt)}</span>
           </span>
           {pill("mt-1.5 sm:hidden")}
         </span>

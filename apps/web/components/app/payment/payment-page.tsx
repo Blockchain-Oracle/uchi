@@ -15,6 +15,7 @@ import { AutoSetup } from "@/components/app/autopay/auto-setup"
 import { planName } from "@/components/app/pay/spec"
 import { useMe } from "@/components/app/providers"
 import { PushOffer } from "@/components/app/push-offer"
+import { Last4 } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -165,7 +166,7 @@ export function PaymentPage({ id }: { id: string }) {
         <Tear />
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 px-5 pb-5 sm:px-6 sm:pb-6">
           <Field label={t("payment.field.number")}>
-            <span className="digits block truncate">•••• {p.numberLast4}</span>
+            <Last4 n={p.numberLast4} className="block" />
           </Field>
           <Field
             label={t(p.status === "not_funded" ? "payment.field.price" : "payment.field.paid")}

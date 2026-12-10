@@ -303,10 +303,18 @@ export function PayFlow({ kind }: { kind: BillKind }) {
                 <BillerLogo serviceId={d.biller} size="size-6" />
               ) : null}
               <span className="min-w-0">
-                <span className="digits block truncate text-body-md">
+                {/* a number abroad wraps between its groups on a narrow phone rather than lose its end */}
+                <span
+                  className={cn(
+                    "digits block text-body-md",
+                    spec.prefix ? "text-pretty" : "truncate",
+                  )}
+                >
                   {spec.prefix && d.number.startsWith(spec.prefix)
                     ? abroadNumber(d.number, spec.prefix)
-                    : d.number}
+                    : spec.prefix
+                      ? d.number.replace(/(\d{3})(?=\d)/g, "$1 ") // a test number: grouped, without a country
+                      : d.number}
                 </span>
                 {/* what the number is: the meter's type, JAMB's plan, or else the kind of number */}
                 <span className="block truncate text-body-sm text-mute">

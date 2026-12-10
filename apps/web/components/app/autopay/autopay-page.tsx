@@ -3,18 +3,34 @@ import { useQuery } from "@tanstack/react-query"
 import type { AgentGrantView, AutoTopupView } from "@uchi/api"
 import { MCP_ENDPOINT, MCP_ORIGIN, NO_SCHEDULE_KINDS } from "@uchi/config"
 import { t, tMaybe } from "@uchi/i18n"
-import { ArrowUpRight, CalendarClock, ChevronRight } from "lucide-react"
+import {
+  ArrowUpRight,
+  CalendarCheck,
+  CalendarClock,
+  ChevronRight,
+  CircleStop,
+  Eye,
+  Unplug,
+} from "lucide-react"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { AppMark } from "@/components/app/connect/connect-page"
 import { useMe } from "@/components/app/providers"
+import { Last4 } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy"
 import { Label, Panel, Skeleton } from "@/components/ui/panel"
 import { Sheet } from "@/components/ui/sheet"
 import { allowanceSentence, termsOf } from "@/lib/app/allowance"
-import { autoLive, autoStatus, runAmount, runDate, scheduleWords } from "@/lib/app/auto"
+import {
+  autoLive,
+  autoStatus,
+  runAmount,
+  runDate,
+  runningWord,
+  scheduleWords,
+} from "@/lib/app/auto"
 import { useHref } from "@/lib/app/base"
 import { shortDate } from "@/lib/app/card"
 import { api, keys, type SavedBill } from "@/lib/app/client"
@@ -73,8 +89,9 @@ export function AutopayPage({
       <div role="tablist" aria-label={t("autopay.title")} className="flex gap-2">
         {(
           [
-            ["ai", t("autopay.tab.ai"), connectedCount(q.data?.grants)],
-            ["auto", t("autopay.tab.topups"), liveAutos(autos.data?.autoTopups)],
+            // each tab counts the rows it lists, as Activity's do (the live ones lead each list)
+            ["ai", t("autopay.tab.ai"), q.data?.grants.length ?? 0],
+            ["auto", t("autopay.tab.topups"), autos.data?.autoTopups.length ?? 0],
           ] as const
         ).map(([id, label, n]) => (
           <button
@@ -138,10 +155,6 @@ export function AutopayPage({
     </div>
   )
 }
-
-const connectedCount = (g: AgentGrantView[] | undefined) =>
-  (g ?? []).filter((x) => !x.revokedAt).length
-const liveAutos = (a: AutoTopupView[] | undefined) => (a ?? []).filter(autoLive).length
 
 /** Auto top-ups: live ones first, then those that stopped or ended; Turn on picks a saved bill. */
 function AutoList({
@@ -247,8 +260,7 @@ function AutoList({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{b.label}</span>
                     <span className="block truncate text-body-sm text-mute">
-                      {billerName(b.serviceId)} ·{" "}
-                      <span className="digits">•••• {b.number.slice(-4)}</span>
+                      {billerName(b.serviceId)} · <Last4 n={b.number.slice(-4)} />
                     </span>
                   </span>
                   <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden />
@@ -291,7 +303,7 @@ function AutoRow({ a }: { a: AutoTopupView }) {
         tMaybe(`condition.${a.needs.id}`, a.needs.values) ??
         "")
       : a.runningPaymentId
-        ? t("auto.running")
+        ? t("auto.running", { state: runningWord(a) })
         : a.skippedRunAt
           ? t("auto.skipped", { date: runDate(a.skippedRunAt) })
           : a.nextRunAt && a.state === "active"
@@ -344,15 +356,16 @@ function GrantRow({ g }: { g: AgentGrantView }) {
   const href = useHref()
   const a = g.allowance
   const live = a?.state === "active"
-  const status: { word: string; on?: boolean; dot?: boolean } = g.revokedAt
-    ? { word: t("autopay.ai.disconnected", { date: shortDate(g.revokedAt) }) }
+  // a word and an icon, as every status (green stays for delivered and money in)
+  const status: { word: string; on?: boolean; Icon?: typeof Eye } = g.revokedAt
+    ? { word: t("autopay.ai.disconnected", { date: shortDate(g.revokedAt) }), Icon: Unplug }
     : a?.state === "active"
-      ? { word: t("allowance.state.active"), on: true }
+      ? { word: t("allowance.state.active"), on: true, Icon: CalendarCheck }
       : a?.state === "stopping"
-        ? { word: t("allowance.state.stopping"), dot: true }
+        ? { word: t("allowance.state.stopping") }
         : a?.state === "stopped"
-          ? { word: t("allowance.state.stopped") }
-          : { word: t("autopay.ai.pill.readOnly") }
+          ? { word: t("allowance.state.stopped"), Icon: CircleStop }
+          : { word: t("autopay.ai.pill.readOnly"), Icon: Eye }
   // one line saying what this connection may do now, in the allowance page's own words
   const line = g.revokedAt
     ? null
@@ -388,10 +401,14 @@ function GrantRow({ g }: { g: AgentGrantView }) {
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap",
-                status.on ? "bg-delivered-surface text-delivered" : "bg-wash text-mute",
+                status.on ? "bg-wash text-ink" : "bg-wash text-mute",
               )}
             >
-              {status.dot ? <span aria-hidden className="size-1.5 rounded-full bg-live" /> : null}
+              {status.Icon ? (
+                <status.Icon className="size-3.5" aria-hidden />
+              ) : (
+                <span aria-hidden className="size-1.5 rounded-full bg-live" />
+              )}
               {status.word}
             </span>
           </span>

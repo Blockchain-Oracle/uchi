@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation"
 import { useId, useState } from "react"
 import { Money, Pick, suggested, Toggle } from "@/components/app/card/new-card"
 import { useMe } from "@/components/app/providers"
+import { Last4 } from "@/components/ui/bill-line"
 import { BillerLogo } from "@/components/ui/biller"
 import { Button } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -452,7 +453,7 @@ function Chooser({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold">{b.label}</span>
                         <span className="block truncate text-body-sm text-mute">
-                          <span className="font-mono">•••• {b.numberLast4}</span>
+                          <Last4 n={b.numberLast4} />
                           {b.verifiedName ? ` · ${b.verifiedName}` : ""}
                         </span>
                       </span>

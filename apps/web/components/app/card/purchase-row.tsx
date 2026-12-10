@@ -17,7 +17,7 @@ import {
 import Link from "next/link"
 import { useHref } from "@/lib/app/base"
 import { cn } from "@/lib/app/cn"
-import { clock, usd } from "@/lib/app/format"
+import { usd, when } from "@/lib/app/format"
 
 type Tone = "held" | "wait" | "back" | "fail" | "done"
 const TONE: Record<Tone, string> = {
@@ -113,12 +113,12 @@ export function PurchaseRow({
     <>
       <ShopGlyph kind={p.shopKind} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">
+        <span className="block font-semibold text-pretty max-sm:line-clamp-2 @lg:truncate">
           {p.by ? t("purchase.by", { name: p.by, shop: p.shop }) : p.shop}
         </span>
-        <span className="block truncate text-body-sm text-mute">
+        <span className="block text-body-sm text-pretty text-mute @lg:truncate">
           {card ? `${t("home.recent.card", { name: p.cardName })} · ` : ""}
-          {clock(p.createdAt)}
+          <span className="whitespace-nowrap">{when(p.createdAt)}</span>
         </span>
         <PurchasePill status={p.status} className="mt-1.5 @lg:hidden" />
       </span>

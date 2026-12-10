@@ -15,14 +15,17 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
+  CalendarClock,
   ChevronRight,
   CreditCard,
   FlaskConical,
   Link2,
+  Nfc,
   OctagonX,
   Plus,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Zap,
 } from "lucide-react"
 import Image from "next/image"
@@ -30,7 +33,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { LogoDisc } from "@/components/coin"
-import { BillLine } from "@/components/ui/bill-line"
+import { BillLine, Last4 } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -794,24 +797,26 @@ export function Saved({
 
 /** What a saved bill is part of (acceptance/S06.md D-S06-9): its auto top-up, AI apps that may pay it, a sticker. */
 function Badges({ badges }: { badges: BillBadges }) {
+  // a word and an icon each, as every status
   const on = [
-    badges.autoTopupId ? t("bills.badge.auto") : null,
+    badges.autoTopupId ? { w: t("bills.badge.auto"), Icon: CalendarClock } : null,
     badges.aiApps.length === 1
-      ? t("bills.badge.ai", { app: badges.aiApps[0]?.appName ?? "" })
+      ? { w: t("bills.badge.ai", { app: badges.aiApps[0]?.appName ?? "" }), Icon: Sparkles }
       : badges.aiApps.length > 1
-        ? t("bills.badge.ais", { n: String(badges.aiApps.length) })
+        ? { w: t("bills.badge.ais", { n: String(badges.aiApps.length) }), Icon: Sparkles }
         : null,
-    badges.sticker ? t("bills.badge.sticker") : null,
-  ].filter((x): x is string => !!x)
+    badges.sticker ? { w: t("bills.badge.sticker"), Icon: Nfc } : null,
+  ].filter((x) => x !== null)
   if (!on.length) return null
   return (
     <p className="mt-3 flex flex-wrap gap-1.5">
-      {on.map((w) => (
+      {on.map(({ w, Icon }) => (
         <span
           key={w}
-          className="inline-flex max-w-full truncate rounded-full bg-wash px-2.5 py-1 text-[12px] font-semibold text-ink"
+          className="inline-flex max-w-full items-center gap-1 rounded-full bg-wash px-2.5 py-1 text-[12px] font-semibold text-ink"
         >
-          {w}
+          <Icon className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{w}</span>
         </span>
       ))}
     </p>
@@ -838,7 +843,7 @@ function YourLinks({ links }: { links: LinkView[] }) {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{billerName(l.bill.serviceId)}</span>
                 <span className="block text-body-sm text-mute">
-                  <span className="digits">•••• {l.bill.numberLast4}</span> ·{" "}
+                  <Last4 n={l.bill.numberLast4} /> ·{" "}
                   {l.state === "open"
                     ? t("link.owner.open", { left: left(Date.parse(l.expiresAt), Date.now()) })
                     : t(`link.owner.${l.state}`)}

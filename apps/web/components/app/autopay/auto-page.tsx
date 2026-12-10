@@ -6,8 +6,13 @@ import { t, tMaybe } from "@uchi/i18n"
 import {
   ArrowLeft,
   ArrowUpRight,
+  CalendarCheck,
   CalendarClock,
+  CalendarX,
   CircleAlert,
+  CircleStop,
+  CircleX,
+  Clock,
   KeyRound,
   Pause,
   Play,
@@ -18,13 +23,21 @@ import Link from "next/link"
 import { useState } from "react"
 import { AddMoney } from "@/components/app/add-money"
 import { useMe } from "@/components/app/providers"
+import { Last4 } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
 import { Label, Panel, SectionTitle, Skeleton } from "@/components/ui/panel"
 import { Sheet } from "@/components/ui/sheet"
 import { StatusPill } from "@/components/ui/status-pill"
-import { autoLive, autoStatus, runAmount, runDate, scheduleWords } from "@/lib/app/auto"
+import {
+  autoLive,
+  autoStatus,
+  runAmount,
+  runDate,
+  runningWord,
+  scheduleWords,
+} from "@/lib/app/auto"
 import { useHref } from "@/lib/app/base"
 import { shortDate } from "@/lib/app/card"
 import { api, type Condition, keys } from "@/lib/app/client"
@@ -135,8 +148,7 @@ export function AutoPage({ id }: { id: string }) {
             <p className="label text-mute">{t("auto.kicker")}</p>
             <h1 className="font-display text-page-title text-balance">{a.bill.label}</h1>
             <p className="mt-1 text-body-sm text-mute">
-              {billerName(a.bill.serviceId)} ·{" "}
-              <span className="digits">•••• {a.bill.numberLast4}</span>
+              {billerName(a.bill.serviceId)} · <Last4 n={a.bill.numberLast4} />
               {a.bill.verifiedName ? ` · ${a.bill.verifiedName}` : ""}
             </p>
             <p className="mt-2 flex flex-wrap items-center gap-2">
@@ -150,7 +162,8 @@ export function AutoPage({ id }: { id: string }) {
       </header>
 
       {/* what it needs from you: nothing moved, and how to fix it */}
-      {a.needs ? (
+      {/* paused by you: nothing runs, so what the next run would need waits too (a changed name keeps its card: it's the fix) */}
+      {a.needs && !(a.state === "paused" && a.pausedBy === "person") ? (
         <Panel className="flex flex-col gap-3 border-warning/40 bg-butter/40">
           <p className="flex items-start gap-2 text-[16px] font-semibold text-pretty">
             <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -192,7 +205,7 @@ export function AutoPage({ id }: { id: string }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-[16px] font-semibold">
                 <Zap className="size-5" aria-hidden />
-                {t("auto.running")}
+                {t("auto.running", { state: runningWord(a) })}
               </p>
               <ButtonLink variant="secondary" href={href(`/payments/${a.runningPaymentId}`)}>
                 {t("auto.openPayment")}
@@ -260,6 +273,8 @@ export function AutoPage({ id }: { id: string }) {
               <p className="text-body-sm text-pretty text-mute">{t("auto.runNow.line")}</p>
               <Button
                 className="w-fit"
+                // one ink action per view: while something needs you, its fix is the ink one
+                variant={a.needs ? "secondary" : "primary"}
                 busy={busy === "run-now"}
                 onClick={() => void act("run-now")}
               >
@@ -293,7 +308,11 @@ export function AutoPage({ id }: { id: string }) {
 
       {/* the terms: the schedule is ours, the cap is Aevum's */}
       <section className="flex flex-col gap-3">
-        <SectionTitle>{t("auto.terms")}</SectionTitle>
+        <SectionTitle>
+          {live
+            ? t("auto.terms")
+            : (tMaybe(`auto.terms.before.${a.state}`) ?? t("auto.terms.before.failed"))}
+        </SectionTitle>
         <Panel className="flex flex-col divide-y divide-rule p-0 sm:p-0">
           <Term label={t("auto.terms.each")}>
             {runAmount(a)}
@@ -339,14 +358,16 @@ export function AutoPage({ id }: { id: string }) {
             ) : null}
           </Term>
           <Term label={t("auto.terms.ends")}>{shortDate(a.endsAt)}</Term>
-          <Term label={t("auto.terms.headsUp")}>
-            {a.headsUp ? t("auto.terms.headsUpOn") : t("auto.terms.headsUpOff")}
-          </Term>
+          {live ? (
+            <Term label={t("auto.terms.headsUp")}>
+              {a.headsUp ? t("auto.terms.headsUpOn") : t("auto.terms.headsUpOff")}
+            </Term>
+          ) : null}
           <Term label={t("auto.terms.key")}>
             <span className="flex items-start gap-2">
               <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
-                {t("auto.terms.keyLine")}{" "}
+                {live ? t("auto.terms.keyLine") : t("auto.terms.keyLinePast")}{" "}
                 <a
                   href={`${AEVUM_EXPLORER_URL}/address/${a.keeper}`}
                   target="_blank"
@@ -446,21 +467,36 @@ export function AutoPage({ id }: { id: string }) {
   )
 }
 
+const PILL_ICON = {
+  on: CalendarCheck,
+  due: Clock,
+  needs: CircleAlert,
+  paused: Pause,
+  stopped: CircleStop,
+  ended: CalendarX,
+  failed: CircleX,
+  skipped: SkipForward,
+} as const
+
+/** Icon and word, as every status in the app: ink on `wash` while it runs, `butter` when it needs you, `mute` when off. */
 function Pill({ status }: { status: ReturnType<typeof autoStatus> }) {
+  const Icon = status.icon === "wait" ? null : PILL_ICON[status.icon]
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap",
-        status.tone === "on"
-          ? "bg-delivered-surface text-delivered"
-          : status.tone === "needs"
-            ? "bg-butter text-ink"
-            : "bg-wash text-mute",
+        status.tone === "needs"
+          ? "bg-butter text-ink"
+          : status.tone === "off"
+            ? "bg-wash text-mute"
+            : "bg-wash text-ink",
       )}
     >
-      {status.tone === "wait" ? (
+      {Icon ? (
+        <Icon className="size-3.5" aria-hidden />
+      ) : (
         <span aria-hidden className="size-1.5 rounded-full bg-live" />
-      ) : null}
+      )}
       {status.word}
     </span>
   )
@@ -496,12 +532,12 @@ function RunRow({ r }: { r: AutoRunView }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">
-          {runDate(r.slotAt)}
+          {/* Run now ran the next date early: the day it ran, then the date it stood for */}
           {r.trigger === "now"
-            ? ` · ${t("auto.run.now")}`
+            ? t("auto.run.nowFor", { ran: runDate(r.createdAt), date: runDate(r.slotAt) })
             : r.trigger === "retry"
-              ? ` · ${t("auto.run.retry")}`
-              : ""}
+              ? `${runDate(r.slotAt)} · ${t("auto.run.retry")}`
+              : runDate(r.slotAt)}
         </span>
         <span className="block text-body-sm text-pretty text-mute">
           {r.state === "needs" || r.state === "failed"

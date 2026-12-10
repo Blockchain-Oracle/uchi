@@ -3,7 +3,7 @@
  * dates in one locale, so the server and the browser write the same words (the S05 hydration lesson).
  */
 import type { AutoSchedule, AutoTopupView } from "@uchi/api"
-import { t } from "@uchi/i18n"
+import { t, tMaybe } from "@uchi/i18n"
 import { naira } from "./format"
 
 const LAGOS = "Africa/Lagos"
@@ -61,30 +61,40 @@ export function runAmount(a: Pick<AutoTopupView, "kobo" | "planName">): string {
   return a.planName ?? naira(a.kobo)
 }
 
-export type AutoStatus = { word: string; tone: "on" | "wait" | "needs" | "off" }
+/** A status is a word and an icon (DESIGN: green is only for delivered and money in, so "On" is a neutral chip). */
+export type AutoStatus = {
+  word: string
+  tone: "on" | "wait" | "needs" | "off"
+  icon: "on" | "due" | "wait" | "needs" | "paused" | "stopped" | "ended" | "failed" | "skipped"
+}
 
-/** The pill: what state it is in, in the page's own words. */
+/** A run on its way reads as its payment does ("Held", "Taking longer"), never a word of its own beside it. */
+export function runningWord(a: AutoTopupView): string {
+  const status = a.runs.find((r) => r.paymentId === a.runningPaymentId)?.status
+  return (status && tMaybe(`status.${status}`)) || t("auto.state.running")
+}
+
 export function autoStatus(a: AutoTopupView): AutoStatus {
-  if (a.runningPaymentId) return { word: t("auto.state.running"), tone: "wait" }
+  if (a.runningPaymentId) return { word: runningWord(a), tone: "wait", icon: "wait" }
   switch (a.state) {
     case "signing":
-      return { word: t("auto.state.signing"), tone: "wait" }
+      return { word: t("auto.state.signing"), tone: "wait", icon: "wait" }
     case "stopping":
-      return { word: t("auto.state.stopping"), tone: "wait" }
+      return { word: t("auto.state.stopping"), tone: "wait", icon: "wait" }
     case "paused":
-      return { word: t("auto.state.paused"), tone: "off" }
+      return { word: t("auto.state.paused"), tone: "off", icon: "paused" }
     case "needs":
-      return { word: t("auto.state.needs"), tone: "needs" }
+      return { word: t("auto.state.needs"), tone: "needs", icon: "needs" }
     case "stopped":
-      return { word: t("auto.state.stopped"), tone: "off" }
+      return { word: t("auto.state.stopped"), tone: "off", icon: "stopped" }
     case "ended":
-      return { word: t("auto.state.ended"), tone: "off" }
+      return { word: t("auto.state.ended"), tone: "off", icon: "ended" }
     case "failed":
-      return { word: t("auto.state.failed"), tone: "off" }
+      return { word: t("auto.state.failed"), tone: "off", icon: "failed" }
     default:
-      if (a.skippedRunAt) return { word: t("auto.state.skipped"), tone: "off" }
-      if (a.dueSoon) return { word: t("auto.state.dueSoon"), tone: "on" }
-      return { word: t("auto.state.active"), tone: "on" }
+      if (a.skippedRunAt) return { word: t("auto.state.skipped"), tone: "off", icon: "skipped" }
+      if (a.dueSoon) return { word: t("auto.state.dueSoon"), tone: "on", icon: "due" }
+      return { word: t("auto.state.active"), tone: "on", icon: "on" }
   }
 }
 

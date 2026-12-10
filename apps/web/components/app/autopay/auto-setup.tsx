@@ -7,6 +7,7 @@ import { CalendarClock, ShieldCheck } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Toggle } from "@/components/app/card/new-card"
+import { BillLine } from "@/components/ui/bill-line"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
@@ -80,6 +81,8 @@ export function AutoSetup({
   const [anchor, setAnchor] = useState("")
   const [ceiling, setCeiling] = useState("")
   const [ceilingTouched, setCeilingTouched] = useState(false)
+  // Change opens on the limit already on Aevum and keeps it until the amount or schedule changes ("" = not read yet)
+  const [keptFor, setKeptFor] = useState<string | null>(null)
   const [ends, setEnds] = useState<"year" | "date">("year")
   const [endDate, setEndDate] = useState("")
   const [headsUp, setHeadsUp] = useState(true)
@@ -103,7 +106,8 @@ export function AutoSetup({
       setPlan(existing.plan ?? "")
       setAmount(existing.plan ? "" : String(Number(existing.kobo) / 100))
       setCeiling((Number(existing.ceiling) / 1e6).toFixed(2))
-      setCeilingTouched(true)
+      setCeilingTouched(false)
+      setKeptFor("")
       setHeadsUp(existing.headsUp)
       setEnds("date")
       setEndDate(existing.endsAt.slice(0, 10))
@@ -118,6 +122,7 @@ export function AutoSetup({
     setAmount(prefill?.kobo && !prefill.plan ? String(Number(prefill.kobo) / 100) : "")
     setCeiling("")
     setCeilingTouched(false)
+    setKeptFor(null)
     setHeadsUp(true)
     setEnds("year")
     setEndDate(new Date(now.getTime() + 180 * DAY).toISOString().slice(0, 10))
@@ -140,10 +145,18 @@ export function AutoSetup({
   const runUsd = kobo && BigInt(kobo) > 0n && r ? usdForKobo(BigInt(kobo), r) : null
   const suggested = runUsd ? runUsd * 2n * BigInt(runsPer30Days(schedule)) : null
 
-  // the ceiling follows the amount until the person types their own
+  // the ceiling follows the amount until the person types their own; on Change, once the terms move from where they were
+  const termsKey = `${kobo ?? ""}|${JSON.stringify(schedule)}`
   useEffect(() => {
-    if (!ceilingTouched && suggested) setCeiling((Number(suggested) / 1e6).toFixed(2))
-  }, [suggested, ceilingTouched])
+    if (ceilingTouched || !suggested) return
+    if (keptFor === "") return setKeptFor(termsKey)
+    if (keptFor !== null) {
+      if (keptFor === termsKey) return
+      setKeptFor(null)
+    }
+    setCeiling((Number(suggested) / 1e6).toFixed(2))
+  }, [suggested, ceilingTouched, keptFor, termsKey])
+  const following = !ceilingTouched && keptFor === null
 
   const cap = parseUsd(ceiling)
   // the next three runs, exactly as the scheduler will compute them
@@ -225,10 +238,15 @@ export function AutoSetup({
           <BillerLogo serviceId={bill.serviceId} kind={bill.kind} tile size="size-11" />
           <div className="min-w-0">
             <p className="truncate font-semibold">{bill.label}</p>
-            <p className="truncate text-body-sm text-mute">
-              {billerName(bill.serviceId)} · <span className="digits">•••• {bill.last4}</span>
-              {bill.verifiedName ? ` · ${bill.verifiedName}` : ""}
-            </p>
+            {/* the biller may be cut on a narrow screen, the last four never are */}
+            <BillLine
+              parts={[billerName(bill.serviceId)]}
+              last4={bill.last4}
+              className="text-body-sm text-mute"
+            />
+            {bill.verifiedName ? (
+              <p className="truncate text-body-sm text-mute">{bill.verifiedName}</p>
+            ) : null}
           </div>
         </div>
 
@@ -372,7 +390,9 @@ export function AutoSetup({
             />
             <span className="shrink-0 text-body-sm text-mute">{t("auto.setup.each30")}</span>
           </label>
-          <p className="text-body-sm text-pretty text-mute">{t("auto.setup.ceilingLine")}</p>
+          <p className="text-body-sm text-pretty text-mute">
+            {following ? t("auto.setup.ceilingLine") : t("auto.setup.ceilingLineOwn")}
+          </p>
         </fieldset>
 
         {/* 4 · ends, heads-up */}

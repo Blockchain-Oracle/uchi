@@ -87,7 +87,8 @@ export function Bell({
         <div
           role="dialog"
           aria-label={t("bell.title")}
-          className="absolute top-12 right-0 z-50 flex max-h-[min(70dvh,560px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-xl border border-rule bg-card text-ink shadow-[0_18px_50px_-20px_rgba(20,20,20,0.35)]"
+          // a phone's bar has the account to the bell's right: the panel spans the screen under it, not from the bell
+          className="fixed inset-x-3 top-[calc(max(env(safe-area-inset-top),0.75rem)+3.25rem)] z-50 flex max-h-[min(70dvh,560px)] flex-col overflow-hidden rounded-xl border border-rule bg-card text-ink shadow-[0_18px_50px_-20px_rgba(20,20,20,0.35)] sm:absolute sm:inset-x-auto sm:top-12 sm:right-0 sm:w-[380px]"
         >
           <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3">
             <p className="font-display text-[18px] font-semibold tracking-[-0.02em]">
@@ -97,6 +98,12 @@ export function Bell({
               <button
                 type="button"
                 onClick={async () => {
+                  // read at once on screen, then confirmed by the server
+                  qc.setQueryData(keys.notices, (d: typeof q.data) =>
+                    d
+                      ? { ...d, unread: 0, notices: d.notices.map((n) => ({ ...n, read: true })) }
+                      : d,
+                  )
                   await api.readNotices().catch(() => undefined)
                   void qc.invalidateQueries({ queryKey: keys.notices })
                 }}

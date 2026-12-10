@@ -4,7 +4,7 @@ import { AEVUM_EXPLORER_URL } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { ArrowUpRight } from "lucide-react"
 import { cn } from "@/lib/app/cn"
-import { clock, shortAddress, usd } from "@/lib/app/format"
+import { shortAddress, usd, when } from "@/lib/app/format"
 
 /**
  * A send in a list (Activity, Home's Recent), beside payments: an arrow disc, where it went, the dollars and the time,
@@ -24,12 +24,12 @@ export function SendRow({ s }: { s: SendView }) {
         <ArrowUpRight className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">
+        <span className="block font-semibold text-pretty max-sm:line-clamp-2 sm:truncate">
           {t(`activity.send.${s.status === "signing" ? "sending" : s.status}`)}
         </span>
-        <span className="block truncate text-body-sm text-mute">
-          {t("send.sentTo")} <span className="digits">{shortAddress(s.to)}</span> ·{" "}
-          {clock(s.createdAt)}
+        <span className="block text-body-sm text-pretty text-mute sm:truncate">
+          {t("send.sentTo")} <span className="digits whitespace-nowrap">{shortAddress(s.to)}</span>{" "}
+          · <span className="whitespace-nowrap">{when(s.createdAt)}</span>
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">

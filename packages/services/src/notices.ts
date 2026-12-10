@@ -15,6 +15,7 @@ export type NoticeKind =
   | "delivered"
   | "taking-longer"
   | "refunded"
+  | "payment-back"
   | "family-paid"
   | "tv-due"
   | "auto-on"
@@ -44,6 +45,7 @@ export const NOTICE_TOPIC: Record<NoticeKind, NoticeTopic> = {
   delivered: "delivered",
   "taking-longer": "delivered",
   refunded: "refunded",
+  "payment-back": "refunded",
   "family-paid": "family",
   "tv-due": "tv",
   "auto-on": "auto",

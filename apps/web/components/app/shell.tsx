@@ -88,6 +88,8 @@ function isFocused(path: string) {
     path.startsWith("/t/") ||
     path.startsWith("/c/") ||
     path.startsWith("/email/") ||
+    // a new device joining: signed out, one job, nowhere else to go yet
+    path.startsWith("/join/") ||
     path === "/connect" ||
     /^\/pay\/[^/]+/.test(path)
   )
@@ -472,14 +474,15 @@ function TopBar() {
         <Wordmark />
       </Link>
       <TestNetworkChip className="ml-1" />
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-1.5 xs:gap-3">
         {me?.signedIn ? (
-          <div className="text-right leading-tight">
+          <div className="text-right leading-tight whitespace-nowrap">
             <p className="amount font-display text-[16px] font-semibold tracking-[-0.02em]">
               {usd(me.balance ?? me.lastBalance)}
             </p>
+            {/* under 360 px only the balance: held stays on Home and in the account menu */}
             {held ? (
-              <p className="amount text-[12px] text-mute">
+              <p className="amount hidden text-[12px] text-mute xs:block">
                 {t("app.balance.held", { amount: usd(held) })}
               </p>
             ) : null}
@@ -492,7 +495,7 @@ function TopBar() {
               <Identicon address={me.address} className="size-9" />
             </span>
           </AccountMenu>
-        ) : path === "/sign-in" ? null : (
+        ) : path === "/sign-in" || path.startsWith("/join/") ? null : (
           <Link
             href={signIn}
             className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-on-ink"

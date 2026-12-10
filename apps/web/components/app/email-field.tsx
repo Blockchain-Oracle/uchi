@@ -80,7 +80,8 @@ export function EmailField({
             placeholder={t("email.placeholder")}
             aria-label={t("email.field")}
             aria-invalid={problem !== null}
-            className={cn(field, "min-w-0 flex-1")}
+            // grows along the row only: in the phone's column, flex-1 would collapse its height
+            className={cn(field, "min-w-0 sm:flex-1")}
           />
           <Button type="submit" size="lg" busy={add.isPending} disabled={!typed.trim()}>
             {t("email.add")}

@@ -1,5 +1,6 @@
 import { currencyOf } from "@uchi/config"
 import { formatBillAmount, formatNaira, formatUsd } from "@uchi/core"
+import { getAddress, isAddress } from "viem"
 
 /** Dollars from base units ("$0.34"); a dash when unknown. */
 export const usd = (units: string | bigint | null | undefined) =>
@@ -35,6 +36,13 @@ export const clock = (at: string | number | Date) =>
     new Date(at),
   )
 
+/** A list row's time: "14:32" today, "9 Dec · 23:54" on another day, so a list says where a day changed. */
+export function when(at: string | number | Date): string {
+  const d = new Date(at)
+  const day = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" })
+  return day.format(d) === day.format(new Date()) ? clock(d) : `${day.format(d)} · ${clock(d)}`
+}
+
 /** A date and time ("9 Dec 2026, 14:32"). */
 export const dateTime = (at: string | number | Date) =>
   new Intl.DateTimeFormat(LOCALE, {
@@ -62,4 +70,8 @@ export const phoneGroups = (digits: string) =>
     : digits
 
 /** "0x1234…abcd". */
-export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
+/** "0xEbB1…8A1C": checksummed, so one address reads the same in every row whatever case it was stored in. */
+export const shortAddress = (a: string) => {
+  const c = isAddress(a, { strict: false }) ? getAddress(a) : a
+  return `${c.slice(0, 6)}…${c.slice(-4)}`
+}

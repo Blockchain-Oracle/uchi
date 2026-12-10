@@ -1,7 +1,7 @@
 import type { BillerId } from "@uchi/config"
 
 /** Each biller's real logo (128 px squares in `public/logos`). Data plans share their network's logo; airtime abroad
- * shows its country's flag. */
+ * shows its country's flag, or its operator's logo where one operator sells it (BILLER_FLAG badges it). */
 export const BILLER_LOGO: Record<BillerId, string> = {
   "ikeja-electric": "/logos/disco/ikedc.png",
   "eko-electric": "/logos/disco/ekedc.png",
@@ -30,10 +30,10 @@ export const BILLER_LOGO: Record<BillerId, string> = {
   waec: "/logos/waec.png",
   jamb: "/logos/jamb.png",
   // airtime abroad: the country's flag (flag-icons, MIT; CREDITS.md)
-  "airtime-gh": "/logos/flags/gh.svg",
-  "airtime-cm": "/logos/flags/cm.svg",
-  "airtime-rw": "/logos/flags/rw.svg",
-  "airtime-sz": "/logos/flags/sz.svg",
+  "airtime-gh": "/logos/mtn.png",
+  "airtime-cm": "/logos/mtn.png",
+  "airtime-rw": "/logos/mtn.png",
+  "airtime-sz": "/logos/mtn.png",
   "airtime-ke": "/logos/flags/ke.svg",
   "airtime-ug": "/logos/flags/ug.svg",
   "airtime-tz": "/logos/flags/tz.svg",
@@ -75,3 +75,11 @@ export const AI_APP_LOGOS = [
   { src: "/logos/claude.svg", inset: "size-[58%]" },
   { src: "/logos/chatgpt.svg", inset: "size-[116%] max-w-none" },
 ] as const
+
+/** Airtime abroad sold by one operator (MTN, through VTpass): its country's flag as a badge on the operator's logo. */
+export const BILLER_FLAG: Partial<Record<BillerId, string>> = {
+  "airtime-gh": "/logos/flags/gh.svg",
+  "airtime-cm": "/logos/flags/cm.svg",
+  "airtime-rw": "/logos/flags/rw.svg",
+  "airtime-sz": "/logos/flags/sz.svg",
+}

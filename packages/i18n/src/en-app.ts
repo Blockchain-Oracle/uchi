@@ -262,7 +262,7 @@ export const enApp = {
   "activity.line": "Every payment, purchase and dollar in or out, from held to delivered or back.",
   "activity.emptyLine": "Pay a bill and follow it here, from held to delivered.",
   "activity.empty": "Your payments will show here",
-  "activity.csv": "Export CSV",
+  "activity.csv": "Download CSV",
   "activity.tab.all": "All",
   "activity.tab.onway": "On their way",
   "activity.tab.card": "Card",
@@ -293,7 +293,7 @@ export const enApp = {
   "activity.loadMore": "Load more",
   "activity.end": "That's everything",
   "activity.in.title": "Received",
-  "activity.in.from": "from {from}",
+  "activity.in.fromLabel": "from",
   "activity.send.sent": "Sent dollars",
   "activity.send.sending": "Sending dollars",
   "activity.send.failed": "Send didn't go through",
@@ -331,7 +331,15 @@ export const enApp = {
   "bill.notFound": "This saved bill isn't here",
   "bill.open": "Open {label}",
   "sticker.make": "Make a tap sticker",
-  "sticker.line": "Stick it on the meter: whoever taps it with a phone sees this bill and pays it",
+  // where it goes depends on what it pays
+  "sticker.line.electricity":
+    "Stick it on the meter: whoever taps it with a phone sees this bill and pays it",
+  "sticker.line.tv":
+    "Stick it on the decoder: whoever taps it with a phone sees this bill and pays it",
+  "sticker.line.airtime":
+    "Stick it where the family tops up, a fridge or a phone case: whoever taps it with a phone sees this line and pays it",
+  "sticker.line.data":
+    "Stick it where the family tops up, a fridge or a phone case: whoever taps it with a phone sees this line and pays it",
   "sticker.label": "Name it",
   "sticker.madeBy": "Your name on the sticker",
   "sticker.madeBy.help": "Whoever taps it sees Made by",
@@ -698,7 +706,7 @@ export const enApp = {
   "add.title": "Add money",
   "add.address": "Your address on Aevum",
   "add.receive":
-    "Send tUSD8 on the Aevum test network to this address. It shows here as dollars within seconds.",
+    "Send only tUSD8, and only on Aevum's test network, to this address. It shows here as dollars within seconds.",
   "add.starter": "New accounts start with {usd} in test dollars.",
   "add.tab.receive": "Receive",
   "add.tab.faucet": "Get test dollars",
@@ -1210,7 +1218,7 @@ export const enApp = {
   "settings.account.saved": "Saved",
   "settings.account.explorer": "See it on Aevum",
   "settings.devices.line":
-    "Each device signs in with its own passkey, kept on that device. A new one is added only with Face ID on one you already have.",
+    "Each device signs in with its own passkey, kept on that device. A new one is added only with the passkey on one you already have.",
   "settings.devices.this": "This device",
   "settings.devices.pending": "Waiting to be added",
   "settings.devices.added": "Added {date}",
@@ -1285,6 +1293,8 @@ export const enApp = {
     "Stops every allowance on Aevum, closes your cards and removes your records. Your dollars stay at your address.",
   "settings.data.deleteCta": "Delete account",
   "settings.delete.title": "Delete your account?",
+  "settings.delete.openPayment": "Open the payment",
+  "settings.delete.openPurchase": "Open the purchase",
   "settings.delete.notNow": "Try again once it's finished.",
   "settings.delete.stays": "Stays at your address on Aevum",
   "settings.delete.staysLine":
@@ -1474,7 +1484,7 @@ export const enApp = {
   "allowance.failed": "Couldn't stop it · Try again",
   "allowance.missing": "This AI app isn't connected to your account",
   // ── an AI app's allowance, by state
-  "allowance.state.signing": "Waiting for Face ID",
+  "allowance.state.signing": "Waiting for your passkey",
   "allowance.state.active": "Active",
   "allowance.state.stopping": "Stopping",
   "allowance.state.stopped": "Stopped",
@@ -1527,12 +1537,14 @@ export const enApp = {
   "passkey.userName": "Uchi account · {date}",
 
   // ── S06: conditions for auto top-ups, devices and deleting
-  "condition.balance-low": "Not enough dollars for {when}'s top-up: {balance} of {total}",
+  "condition.balance-low":
+    "Not enough dollars for {when}'s top-up: it needs {total}, you have {balance}",
   "condition.balance-low.fix": "Add money",
   "condition.balance-low.alt": "Ask someone to pay",
   "condition.cap-reached": "The {cap} ceiling for these 30 days is used · next on {date}",
   "condition.cap-reached.fix": "Change the ceiling",
-  "condition.kind-no-schedule": "Exam PINs are bought once, not on a schedule",
+  "condition.kind-no-schedule":
+    "Exam PINs and airtime abroad are paid one at a time, not on a schedule",
   "condition.auto-terms":
     "Check the amount, the ceiling and the dates: the ceiling must cover at least one top-up",
   "condition.auto-terms.fix": "Change the ceiling",
@@ -1582,11 +1594,11 @@ export const enApp = {
   "auto.state.stopped": "Stopped",
   "auto.state.ended": "Ended",
   "auto.state.failed": "Didn't turn on",
-  "auto.needs.nothingMoved": "Nothing was paid · {date}",
+  "auto.needs.nothingMoved": "Checked at {date} · nothing has been paid",
   "auto.needs.ask": "Ask someone to pay",
   "auto.needs.confirmName": "Confirm the new name",
   "auto.needs.raise": "Raise the limit",
-  "auto.running": "Paying now · it follows its payment",
+  "auto.running": "Its top-up: {state} · it follows its payment",
   "auto.openPayment": "Open the payment",
   "auto.paused.you": "Paused by you",
   "auto.paused.name": "Paused: the name changed",
@@ -1609,6 +1621,10 @@ export const enApp = {
   "auto.ended": "Ended on {date}",
   "auto.again": "Turn on again",
   "auto.terms": "What it may do",
+  // once it can't run again, its terms are told as they were (as an AI app's stopped allowance)
+  "auto.terms.before.stopped": "Before it stopped",
+  "auto.terms.before.ended": "Before it ended",
+  "auto.terms.before.failed": "What it was set to do",
   "auto.terms.each": "Each top-up",
   "auto.terms.when": "When",
   "auto.terms.due": "Due {date}, read from the biller",
@@ -1623,6 +1639,8 @@ export const enApp = {
   "auto.terms.headsUpOff": "Before the first one only",
   "auto.terms.key": "Who pays",
   "auto.terms.keyLine": "Its own key, which can pay only this bill, inside this limit:",
+  "auto.terms.keyLinePast":
+    "Its own key, which could pay only this bill; its limit is taken back on Aevum:",
   "auto.terms.onAevum": "On Aevum",
   "auto.terms.approved": "Turned on",
   "auto.terms.revoked": "Stopped",
@@ -1635,7 +1653,7 @@ export const enApp = {
   "auto.stop.keep": "Keep it",
   "auto.runs": "Top-ups",
   "auto.runs.none": "Its first top-up shows here.",
-  "auto.run.now": "run now",
+  "auto.run.nowFor": "Run now on {ran}, for {date}",
   "auto.run.retry": "tried again",
   "auto.run.queued": "Starting",
   "auto.run.sending": "Paying",
@@ -1671,6 +1689,8 @@ export const enApp = {
   "auto.setup.each30": "each 30 days",
   "auto.setup.ceilingLine":
     "Aevum won't let it spend more than this in 30 days, whatever happens. It's set at twice what you expect, for price changes.",
+  "auto.setup.ceilingLineOwn":
+    "Aevum won't let it spend more than this in 30 days, whatever happens.",
   "auto.setup.ceilingLow": "The limit must cover one top-up ({usd})",
   "auto.setup.ends": "Ends",
   "auto.setup.endsYear": "In a year",
@@ -1696,7 +1716,7 @@ export const enApp = {
   "join.kicker": "Add this device",
   "join.title": "Join {who}'s Uchi account",
   "join.line":
-    "You'll make a passkey on this device. The device that showed the QR adds it with Face ID, then you're signed in here.",
+    "You'll make a passkey on this device. The device that showed the QR adds it with its own passkey, then you're signed in here.",
   "join.signedIn":
     "You're signed in on this device already. Joining signs this device in to the account above instead.",
   "join.cta": "Make a passkey with {method}",
@@ -1755,6 +1775,9 @@ export const enApp = {
   "notice.taking-longer.body": "Your money comes back by {time} if it doesn't arrive",
   "notice.refunded.title": "Refunded {usd}",
   "notice.refunded.body": "{biller} couldn't deliver · your money is back",
+  "notice.payment-back.title": "Back to you: {usd}",
+  "notice.payment-back.body":
+    "Nobody delivered {biller} •••• {last4} in time · it came back by itself",
   "notice.payment-reversed.title": "{biller} took back a payment: we refunded you",
   "notice.payment-reversed.body": "{usd} back from Uchi's own funds",
   "notice.family-paid.title": "{payer} paid {label}",
@@ -1801,7 +1824,7 @@ export const enApp = {
   "notice.purchase-refunded.title": "{shop} cancelled · {usd} is back",
   "notice.purchase-refunded.body": "Back in your card's limit for this period",
   "notice.device-added.title": "A new device was added: {device}",
-  "notice.device-added.body": "It can sign in and pay with Face ID from now on",
+  "notice.device-added.body": "It can sign in and pay with its own passkey from now on",
   "notice.device-added.cta": "Review devices",
   "notice.device-removed.title": "A device was removed: {device}",
   "notice.device-removed.body": "It can't sign in or pay any more",

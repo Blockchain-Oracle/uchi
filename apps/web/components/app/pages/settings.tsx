@@ -10,12 +10,13 @@ import {
   Laptop,
   LogIn,
   LogOut,
+  MapPin,
   Plus,
   Smartphone,
   Trash2,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Toggle } from "@/components/app/card/new-card"
 import { EmailField } from "@/components/app/email-field"
 import { Identicon } from "@/components/app/identicon"
@@ -58,6 +59,14 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
     else url.searchParams.set("tab", next)
     window.history.replaceState(null, "", url)
   }
+  // opened on a tab: on a phone the row scrolls sideways, so bring that tab into view (as Activity does)
+  const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (initial === "account" || !member) return
+    tabs.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center" })
+  }, [initial, member])
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageTitle title={t("settings.title")} />
@@ -74,6 +83,7 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
       ) : (
         <>
           <div
+            ref={tabs}
             role="tablist"
             aria-label={t("settings.title")}
             className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
@@ -153,11 +163,13 @@ function AccountTab({ s }: { s: SettingsView }) {
                 setSaved("idle")
               }}
               placeholder={t("settings.account.namePlaceholder")}
-              className={cn(field, "min-w-0 flex-1")}
+              // grows along the row only: in the phone's column, flex-1 would collapse its height
+              className={cn(field, "min-w-0 sm:flex-1")}
             />
             <Button
               size="lg"
               variant="secondary"
+              className="sm:h-auto sm:self-stretch"
               disabled={!dirty}
               busy={saved === "saving"}
               onClick={() => void save()}
@@ -173,7 +185,11 @@ function AccountTab({ s }: { s: SettingsView }) {
         <Label>{t("add.address")}</Label>
         <p className="digits text-[15px] leading-relaxed break-all">{s.address}</p>
         <div className="flex flex-wrap gap-2">
-          <CopyButton text={s.address} label={t("app.account.copy")} />
+          <CopyButton
+            text={s.address}
+            label={t("app.account.copy")}
+            className="h-11 px-5 text-[15px]"
+          />
           <a
             href={`${AEVUM_EXPLORER_URL}/address/${s.address}`}
             target="_blank"
@@ -254,7 +270,8 @@ function DevicesTab({ s }: { s: SettingsView }) {
               <span className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-semibold">{d.name ?? t("devices.unnamed")}</span>
                 {d.thisOne ? (
-                  <span className="rounded-full bg-delivered-surface px-2 py-0.5 text-[12px] font-semibold text-delivered">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold">
+                    <MapPin className="size-3.5" aria-hidden />
                     {t("settings.devices.this")}
                   </span>
                 ) : null}
@@ -701,7 +718,28 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose: () => void }
         <Skeleton className="h-60 w-full rounded-xl" />
       ) : r.kind === "condition" ? (
         <div className="flex flex-col gap-4">
-          <ConditionLine id={r.id} values={r.values} />
+          {/* what's still moving, with the way to it */}
+          <ConditionLine
+            id={r.id}
+            values={r.values}
+            action={
+              r.values.id && (r.id === "payment-in-flight" || r.id === "purchase-held") ? (
+                <ButtonLink
+                  size="sm"
+                  variant="secondary"
+                  href={href(
+                    r.id === "payment-in-flight"
+                      ? `/payments/${r.values.id}`
+                      : `/purchases/${r.values.id}`,
+                  )}
+                >
+                  {r.id === "payment-in-flight"
+                    ? t("settings.delete.openPayment")
+                    : t("settings.delete.openPurchase")}
+                </ButtonLink>
+              ) : null
+            }
+          />
           <p className="text-body-sm text-pretty text-mute">{t("settings.delete.notNow")}</p>
         </div>
       ) : (

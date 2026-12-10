@@ -7,6 +7,7 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { CardFace } from "@/components/app/card-teaser"
 import { useMe } from "@/components/app/providers"
+import { Last4 } from "@/components/ui/bill-line"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
 import { Panel, SectionHead, Skeleton, StatusLine } from "@/components/ui/panel"
@@ -390,9 +391,7 @@ export function CardPage({ id }: { id: string }) {
             <span aria-hidden className="aspect-[1.586] w-12 shrink-0 rounded-md bg-ink" />
             <p className="min-w-0 font-semibold">
               {c.name}
-              {c.last4 ? (
-                <span className="digits whitespace-nowrap text-mute"> •••• {c.last4}</span>
-              ) : null}
+              {c.last4 ? <Last4 n={c.last4} className="ml-1 text-mute" /> : null}
             </p>
           </div>
           <p className="text-body-md">{t("card.stop.sheet")}</p>
