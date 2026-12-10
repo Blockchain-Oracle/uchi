@@ -50,6 +50,8 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
   const me = useMe()
   const href = useHref()
   const [tab, setTab] = useState<SettingsTab>(initial)
+  // set once a deletion is through: its confirmation stays though the session it ended is gone
+  const [deleted, setDeleted] = useState(false)
   const member = me.data?.signedIn === true
   const q = useQuery({ queryKey: keys.settings, queryFn: api.settings, enabled: member })
   const pick = (next: SettingsTab) => {
@@ -70,7 +72,9 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageTitle title={t("settings.title")} />
-      {me.isPending ? (
+      {deleted ? (
+        <Deleted />
+      ) : me.isPending ? (
         <Skeleton className="h-40 w-full rounded-[30px]" />
       ) : !member ? (
         <Panel className="flex flex-col items-start gap-3">
@@ -113,7 +117,7 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
           ) : tab === "notifications" ? (
             <NotificationsTab s={q.data} />
           ) : (
-            <DataTab />
+            <DataTab onDeleted={() => setDeleted(true)} />
           )}
         </>
       )}
@@ -623,7 +627,31 @@ function TopicSwitch({ topic, on }: { topic: NoticeTopicId; on: boolean }) {
 
 // ── Data ────────────────────────────────────────────────────────────────────────────────────────
 
-function DataTab() {
+/** The end of a deletion, shown in the page: the erase ends this browser's session, so it can't live in a signed-in view. */
+function Deleted() {
+  const qc = useQueryClient()
+  const router = useRouter()
+  const href = useHref()
+  return (
+    <Panel className="flex flex-col items-start gap-3">
+      <p className="font-display text-[22px] font-semibold tracking-[-0.03em]">
+        {t("settings.delete.done")}
+      </p>
+      <p className="text-body-md text-pretty text-mute">{t("settings.delete.doneLine")}</p>
+      <Button
+        size="lg"
+        onClick={() => {
+          qc.removeQueries()
+          router.push(href("/"))
+        }}
+      >
+        {t("app.done")}
+      </Button>
+    </Panel>
+  )
+}
+
+function DataTab({ onDeleted }: { onDeleted: () => void }) {
   const [deleting, setDeleting] = useState(false)
   return (
     <div className="flex flex-col gap-5">
@@ -647,7 +675,7 @@ function DataTab() {
           {t("settings.data.deleteCta")}
         </Button>
       </Panel>
-      <DeleteAccount open={deleting} onClose={() => setDeleting(false)} />
+      <DeleteAccount open={deleting} onClose={() => setDeleting(false)} onDeleted={onDeleted} />
     </div>
   )
 }
@@ -656,15 +684,21 @@ function DataTab() {
  * Delete account (D-S06-12): refused while money is moving; otherwise the read-back of what stays on Aevum (with Send
  * out) and what goes, then one Face ID that stops every allowance on chain before the records are removed.
  */
-function DeleteAccount({ open, onClose }: { open: boolean; onClose: () => void }) {
+function DeleteAccount({
+  open,
+  onClose,
+  onDeleted,
+}: {
+  open: boolean
+  onClose: () => void
+  onDeleted: () => void
+}) {
   const qc = useQueryClient()
-  const router = useRouter()
   const href = useHref()
   const method = useMethodName()
   const [sending, setSending] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<Condition | { kind: "text"; text: string } | null>(null)
-  const [gone, setGone] = useState(false)
   const rb = useQuery({
     queryKey: ["delete-read-back"],
     queryFn: api.deleteReadBack,
@@ -678,7 +712,10 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose: () => void }
     const out = prepared ? await signAccountOp(prepared) : ({ kind: "failed" } as const)
     setBusy(false)
     if (out.kind === "done" || out.kind === "slow") {
-      setGone(true)
+      // this browser signs out now rather than at the next check, and the page says what happened
+      await api.signOut().catch(() => undefined)
+      qc.setQueryData(keys.me, { signedIn: false })
+      onDeleted()
       return
     }
     setNote(
@@ -696,25 +733,7 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose: () => void }
   const r = rb.data
   return (
     <Sheet open={open} onClose={onClose} locked={busy} title={t("settings.delete.title")}>
-      {gone ? (
-        <div className="flex flex-col gap-4">
-          <p className="font-display text-[22px] font-semibold tracking-[-0.03em]">
-            {t("settings.delete.done")}
-          </p>
-          <p className="text-body-md text-pretty text-mute">{t("settings.delete.doneLine")}</p>
-          <Button
-            size="lg"
-            onClick={async () => {
-              await api.signOut().catch(() => undefined)
-              qc.setQueryData(keys.me, { signedIn: false })
-              qc.removeQueries()
-              router.push(href("/"))
-            }}
-          >
-            {t("app.done")}
-          </Button>
-        </div>
-      ) : !r ? (
+      {!r ? (
         <Skeleton className="h-60 w-full rounded-xl" />
       ) : r.kind === "condition" ? (
         <div className="flex flex-col gap-4">
