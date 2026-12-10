@@ -42,7 +42,8 @@ export function BillCard({
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 font-semibold tracking-[-0.01em]">
             <span className="truncate">
-              {name ? readable(name) : `${billerName(serviceId)} · ${kindWord}`}
+              {/* the name as the biller sends it, as the name check and the review show it (DESIGN § Name card) */}
+              {name ?? `${billerName(serviceId)} · ${kindWord}`}
             </span>
             {name ? (
               <BadgeCheck
@@ -93,12 +94,4 @@ export function left(untilMs: number, now: number): string {
   if (h >= 72) return `${Math.round(h / 24)} d`
   if (h >= 1) return `${h} h`
   return `${Math.max(1, Math.ceil(ms / 60_000))} min`
-}
-
-/** A biller's all-capitals name as people write it ("ADEBAYO F." → "Adebayo F."); other names stay as given. */
-function readable(name: string): string {
-  if (name !== name.toUpperCase()) return name
-  return name
-    .toLowerCase()
-    .replace(/(^|[\s.'-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase())
 }
