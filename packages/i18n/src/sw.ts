@@ -518,7 +518,7 @@ export const sw = {
   "condition.signature-cancelled.fix": "Jaribu tena",
   "condition.session-expired": "Muda wako wa kuingia umeisha",
   "condition.session-expired.fix": "Endelea kwa Face ID",
-  "condition.another-tab": "Malipo yanathibitishwa kwenye kichupo kingine",
+  "condition.another-tab": "Malipo yako ya mwisho bado yanathibitishwa kwenye Aevum",
   "condition.payment-in-flight": "Subiri hadi malipo yako kwa •••• {last4} yakamilike",
   "condition.payment-in-flight.fix": "Yafungue",
   "condition.send-address-invalid":

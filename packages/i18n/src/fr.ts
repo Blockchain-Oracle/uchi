@@ -524,7 +524,7 @@ export const fr = {
   "condition.signature-cancelled.fix": "Réessayer",
   "condition.session-expired": "Votre connexion a expiré",
   "condition.session-expired.fix": "Continuer avec Face ID",
-  "condition.another-tab": "Un paiement est en cours de confirmation dans un autre onglet",
+  "condition.another-tab": "Votre dernier paiement est encore en cours de confirmation sur Aevum",
   "condition.payment-in-flight": "Attendez la fin de votre paiement vers •••• {last4}",
   "condition.payment-in-flight.fix": "L'ouvrir",
   "condition.send-address-invalid":

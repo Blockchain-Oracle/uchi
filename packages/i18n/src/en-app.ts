@@ -121,7 +121,7 @@ export const enApp = {
   "condition.signature-cancelled.fix": "Try again",
   "condition.session-expired": "Your sign-in ended",
   "condition.session-expired.fix": "Continue with Face ID",
-  "condition.another-tab": "A payment is being confirmed in another tab",
+  "condition.another-tab": "Your last payment is still being confirmed on Aevum",
   "condition.payment-in-flight": "Wait until your payment to •••• {last4} finishes",
   "condition.payment-in-flight.fix": "Open it",
   "condition.send-address-invalid":
