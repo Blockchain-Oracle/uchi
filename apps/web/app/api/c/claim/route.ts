@@ -5,7 +5,7 @@ import { db } from "@/lib/server/db"
 import { deviceForWrite } from "@/lib/server/session"
 
 /**
- * Keep this card on this phone (pre-mortem #9): opening `/c/<code>` binds nothing; this tap does, in one
+ * Keep this card on this phone: opening `/c/<code>` binds nothing; this tap does, in one
  * transaction. The first browser wins; its retries are fine; any other gets `card-link-taken`.
  */
 export async function POST(req: Request): Promise<Response> {

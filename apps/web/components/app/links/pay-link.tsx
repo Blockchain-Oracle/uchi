@@ -45,7 +45,7 @@ import { LinkWords } from "./words"
 type Stop = { id: string; values: Record<string, string> }
 
 /**
- * A pay link as whoever opens it sees it (product-fidelity/flows/pay-link.md): who asks and why, the bill with its
+ * A pay link as whoever opens it sees it (product notes: flows/pay-link.md): who asks and why, the bill with its
  * name checked again and today's price, then Face ID or a wallet; the asker sees their own link to share or cancel;
  * once paid, the payment itself for the asker and the payer, the public receipt for anyone else.
  */

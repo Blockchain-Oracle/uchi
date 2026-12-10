@@ -103,7 +103,7 @@ contract BillAccountTest is Base {
         account.validateUserOp(op, hash, 0);
     }
 
-    /// @dev Codex review #3: the bundler estimates gas with a stub signature (one of the account's keys over a
+    /// @dev the bundler estimates gas with a stub signature (one of the account's keys over a
     /// placeholder challenge, or a key it doesn't have). Validation must cost about what the real assertion costs, or
     /// the estimate starves the real one. Each case is measured from the same cold state.
     function test_validationGas_stubCoversTheRealSignature() public {
@@ -134,7 +134,7 @@ contract BillAccountTest is Base {
 
     // ------------------------------------------------------------------ passkeys
 
-    /// @dev Codex review #2: (0, y) is on the curve for one y, but a stored key is marked by qx != 0.
+    /// @dev (0, y) is on the curve for one y, but a stored key is marked by qx != 0.
     function test_addPasskey_refusesZeroX() public {
         bytes32 y = 0x66485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4;
         vm.prank(EP);

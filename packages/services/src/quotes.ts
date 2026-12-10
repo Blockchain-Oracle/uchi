@@ -182,7 +182,7 @@ export async function makePreview(
 }
 
 /**
- * A pay link's terms for its quote (acceptance/S04.md, Codex #3, #12): its chain id, the lease's end as `payBy`, the
+ * A pay link's terms for its quote (acceptance/S04.md): its chain id, the lease's end as `payBy`, the
  * name checked when the link was made (a different name now stops it) and the link's own bill (a preview of any
  * other bill can't borrow the link).
  */
@@ -226,7 +226,7 @@ export async function signQuote(
   payer: { id: string; address: Hex; recipientSalt: Hex },
   now = Date.now(),
   link?: LinkTerms,
-  /** An AI app's quote lives longer (acceptance/S05.md, Codex #5): `payBy` and the stored expiry move with it. */
+  /** An AI app's quote lives longer (acceptance/S05.md): `payBy` and the stored expiry move with it. */
   ttlMs: number = QUOTE_TTL_MS,
 ): Promise<
   | { kind: "signed"; quote: SignedQuote }

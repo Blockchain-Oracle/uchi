@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Tokens: context/design/DESIGN.md (Payday Paper, fitted to Uchi). Light only: there is no dark theme on any surface.
+ * Tokens: context/design/DESIGN.md (Uchi's paper look). Light only: there is no dark theme on any surface.
  * Names follow the tokens there (`colors.paper` → `--color-paper`).
  */
 @theme {

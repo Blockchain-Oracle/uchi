@@ -1,6 +1,6 @@
 /**
- * Uchi as its own OAuth 2.1 authorization server for its MCP endpoint (acceptance/S05.md D-S05-1, D-S05-2, Codex #2,
- * #12). Who the app is (a client metadata document fetched only from Claude's and ChatGPT's hosts, or a registered
+ * Uchi as its own OAuth 2.1 authorization server for its MCP endpoint (acceptance/S05.md D-S05-1, D-S05-2).
+ * Who the app is (a client metadata document fetched only from Claude's and ChatGPT's hosts, or a registered
  * app shown as unverified), single-use PKCE S256 codes bound to one resource, rotating refresh tokens, revoke.
  * The sign-in is the person's Uchi session on /connect; only hashes of codes and tokens are stored.
  */
@@ -300,7 +300,7 @@ export type AuthorizeOutcome =
   | { kind: "redirect"; url: string }
   | { kind: "consent"; requestId: string }
 
-/** The cookie that ties a sign-in request to the browser that started it (Codex #2). */
+/** The cookie that ties a sign-in request to the browser that started it. */
 export const consentCookie = (requestId: string) => `uchi_oauth_${requestId.slice(0, 8)}`
 
 /** Where the app hears the decision: its redirect URI with the code (or error), the state and `iss` (RFC 9207). */
@@ -383,7 +383,7 @@ export async function pendingRequest(db: Db, id: string): Promise<RequestRow | n
 }
 
 /**
- * The first account to decide is written on the request; another account can't take it over (Codex #2). Returns
+ * The first account to decide is written on the request; another account can't take it over. Returns
  * false when the request belongs to someone else.
  */
 export async function bindRequest(db: Db, requestId: string, accountId: string): Promise<boolean> {
@@ -401,7 +401,7 @@ export async function bindRequest(db: Db, requestId: string, accountId: string):
   return !!row
 }
 
-/** The person said yes: a one-time code for the grant, good for 60 s from now (after the chain, Codex #3). */
+/** The person said yes: a one-time code for the grant, good for 60 s from now (after the chain). */
 export async function issueCode(
   db: Db,
   requestId: string,
@@ -546,7 +546,7 @@ export async function exchangeCode(
 
 /**
  * refresh_token: rotates every time. Two refreshes of one token inside the grace are a race (both get tokens); a
- * later reuse means it leaked and the grant is named in `leaked` (RFC 9700 §4.14.2, Codex #12).
+ * later reuse means it leaked and the grant is named in `leaked` (RFC 9700 §4.14.2).
  */
 export async function refreshTokens(
   db: Db,

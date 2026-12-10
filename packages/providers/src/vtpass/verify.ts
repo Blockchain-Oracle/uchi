@@ -1,7 +1,7 @@
 /**
  * The name check (`merchant-verify`): who the meter, smartcard or profile belongs to. A wrong number still answers
  * `000` with `WrongBillersCode` or an `error` field; any other code says nothing about the number, so it is
- * "couldn't check", never "not found" (research/providers.md §1.5; Todoku lesson 9 on field-name drift).
+ * "couldn't check", never "not found" (research/providers.md §1.5; field names drift).
  */
 import { koboFromProvider } from "@uchi/core"
 import type { Answer } from "./client.ts"

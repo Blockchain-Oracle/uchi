@@ -99,7 +99,7 @@ const condition = (id: ConditionId, values: Record<string, string | number> = {}
 })
 
 /**
- * An AI app's own card spends under that app's allowance: its limit and Stop live there (Codex #10). Changing it here
+ * An AI app's own card spends under that app's allowance: its limit and Stop live there. Changing it here
  * would replace the app's whole allowance with a card's, so the card's own page sends the person there.
  */
 async function agentsCard(db: Db, c: { agentGrantId: string | null }): Promise<Condition | null> {

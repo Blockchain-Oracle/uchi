@@ -1309,7 +1309,7 @@ async function followRuns(db: Db, row: AutoRow, now: number) {
         dedupe: `auto-delivered:${r.id}`,
       })
     } else if (
-      // retried once, an hour later, only when the biller itself said it failed (Codex #12): a refund after
+      // retried once, an hour later, only when the biller itself said it failed: a refund after
       // waiting too long doesn't prove nothing arrived
       status === "refunded" &&
       why === "BillerFailed" &&

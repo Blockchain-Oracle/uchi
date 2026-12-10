@@ -18,7 +18,7 @@ import { LinkWords } from "./words"
 const NAME_KEY = "uchi.askedBy"
 
 /**
- * Ask someone to pay (product-fidelity/flows/pay-link.md "Making a link"): the bill as it was checked, who is asking
+ * Ask someone to pay (product notes: flows/pay-link.md "Making a link"): the bill as it was checked, who is asking
  * and a note, then the link to share. Works signed out: this browser owns the link until it signs in.
  */
 export function AskSheet({

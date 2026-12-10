@@ -315,7 +315,7 @@ export async function connectView(
   }
 }
 
-/** Before the code: the allowance on chain names this account and this grant's agent key, and is live (Codex #2). */
+/** Before the code: the allowance on chain names this account and this grant's agent key, and is live. */
 async function allowedOnChain(grant: GrantRow, row: AllowanceRow, viewer: Viewer) {
   const a = await chainAllowance(row.allowanceId).catch(() => null)
   return (
@@ -462,7 +462,7 @@ async function makeAgentCard(
 /**
  * Allow (or Change): the sentence becomes one operation. For a sign-in, the grant is written on the request; for an
  * existing connection, its live allowance is revoked in the same operation and the approval re-set to what every
- * live allowance can still spend (Codex #10).
+ * live allowance can still spend.
  */
 export async function prepareAllowance(
   db: Db,
@@ -497,7 +497,7 @@ export async function prepareAllowance(
   if (cap <= 0n || most <= 0n || most > cap || days < 1 || days > AGENT_MAX_DAYS + 1 || !kindsOk)
     return condition("card-terms")
 
-  // the bills: the account's own, each hashed exactly as its quotes hash it (Codex #4)
+  // the bills: the account's own, each hashed exactly as its quotes hash it
   const chosen = [...new Set(terms.bills)]
   const rows = await db
     .select()
@@ -587,7 +587,7 @@ export async function prepareAllowance(
       },
       { to: addresses.allowances, abi: allowancesAbi, functionName: "approve", args: [a] },
     ],
-    // a new account made inline on /connect is deployed in the same operation (Codex #3)
+    // a new account made inline on /connect is deployed in the same operation
     deployed ? null : { qx: key.qx as Hex, qy: key.qy as Hex, salt: BigInt(key.factorySalt) },
   )
 
@@ -1323,5 +1323,5 @@ export async function refusalsToday(db: Db, allowanceRowId: string, now = Date.n
   return { mine: mine[0]?.n ?? 0, all: all[0]?.n ?? 0 }
 }
 
-/** Cards an AI app owns are changed and stopped from its allowance page, never alone (Codex #10). */
+/** Cards an AI app owns are changed and stopped from its allowance page, never alone. */
 export const isAgentCard = (c: Pick<CardRow, "agentGrantId">) => c.agentGrantId !== null

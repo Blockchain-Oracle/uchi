@@ -1,7 +1,7 @@
 /**
- * A browser, known by an httpOnly cookie (acceptance/S04.md D-S04-1, as revised after the pre-mortem). Script on the
+ * A browser, known by an httpOnly cookie (acceptance/S04.md D-S04-1, as revised). Script on the
  * page can't read it, like a passkey's private key, and unlike IndexedDB it isn't evicted after seven days on WebKit
- * (Codex #7). It owns the links made signed out, holds a shared card, and is entitled to what its wallet paid.
+ *. It owns the links made signed out, holds a shared card, and is entitled to what its wallet paid.
  */
 import { type Db, device, payLink } from "@uchi/db"
 import { and, eq, isNull } from "drizzle-orm"
@@ -39,7 +39,7 @@ export async function makeDevice(db: Db): Promise<{ device: Device; token: strin
 
 /**
  * Signing in on a device carries what it made into the account: its links become the account's, managed from any
- * device signed in to it, and the device itself no longer counts as their owner (Codex #7).
+ * device signed in to it, and the device itself no longer counts as their owner.
  */
 export async function claimDevice(db: Db, deviceId: string, accountId: string): Promise<number> {
   const moved = await db.transaction(async (tx) => {

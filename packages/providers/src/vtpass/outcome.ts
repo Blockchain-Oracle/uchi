@@ -1,5 +1,5 @@
 /**
- * What a VTpass answer to `pay` or `requery` means (research/providers.md §1.6–§1.9; Todoku's lessons 3, 5, 8, 9).
+ * What a VTpass answer to `pay` or `requery` means (research/providers.md §1.6–§1.9).
  * Anything unclear means "nothing is known": the worker asks again and never pays twice.
  */
 import type { Delivery, ProviderOutcome, Secrets } from "@uchi/core"

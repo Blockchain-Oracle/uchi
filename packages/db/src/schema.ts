@@ -78,7 +78,7 @@ export const account = app.table("account", {
   contactPhone: text(),
   /**
    * `passkey`: a person's account. `wallet`: a wallet that paid a link (its own address, its own recipient salt, no
-   * passkey, so nobody signs in as it; acceptance/S04.md, Codex #1).
+   * passkey, so nobody signs in as it; acceptance/S04.md).
    */
   kind: text().$type<"passkey" | "wallet">().notNull().default("passkey"),
   /** Shown on pay links and to family ("Ada"); null until the person sets it (S06 Settings → Account). */
@@ -334,7 +334,7 @@ export const payment = app.table(
 /**
  * A pay link (acceptance/S04.md D-S04-2): a bill without a price, asked by someone, paid by anyone with the link.
  * Owned by an account or, made signed out, by a device. One payer at a time holds the lease, which lives exactly as
- * long as the quote issued for it (Codex #3, #4).
+ * long as the quote issued for it.
  */
 export const payLink = app.table(
   "pay_link",

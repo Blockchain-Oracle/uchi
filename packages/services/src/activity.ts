@@ -1,5 +1,5 @@
 /**
- * Activity in full (acceptance/S06.md D-S06-8, Codex #14): payments (the account's own and the ones family paid on
+ * Activity in full (acceptance/S06.md D-S06-8): payments (the account's own and the ones family paid on
  * its links), card purchases, sends, money in (from the indexer) and AI apps' refused bills, as rows of one shape.
  * Everything is filtered on the server by one predicate per source, used alike for the rows, the tab counts and the
  * CSV: tab, search (digits match any part of the number; words match a saved bill's name, a biller, a shop, an
@@ -625,7 +625,7 @@ export async function activityAll(db: Db, v: Viewer, f: ActivityFilter): Promise
   return out
 }
 
-/** A cell a spreadsheet won't run: one starting = + - @ (or a tab or a return) gets a leading quote (Codex #14). */
+/** A cell a spreadsheet won't run: one starting = + - @ (or a tab or a return) gets a leading quote. */
 export function csvCell(value: string | number | null | undefined): string {
   let s = value === null || value === undefined ? "" : String(value)
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`

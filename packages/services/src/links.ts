@@ -1,7 +1,7 @@
 /**
- * Pay links (acceptance/S04.md; product-fidelity/flows/pay-link.md). Someone at home sets a bill up and shares
+ * Pay links (acceptance/S04.md; product notes: flows/pay-link.md). Someone at home sets a bill up and shares
  * `/p/<id>`; anyone with it pays, with Face ID or from a wallet, one payer at a time. The link's chain id is
- * keccak256(id, attempt), so the same address can be paid again after a refund (Codex #13).
+ * keccak256(id, attempt), so the same address can be paid again after a refund.
  */
 import { randomBytes } from "node:crypto"
 import type {
@@ -203,7 +203,7 @@ export async function myLinks(db: Db, actor: Actor, now = Date.now()): Promise<L
 
 /**
  * Makes a link from a bill: priced and name-checked now, so the link carries the name its payer will see compared
- * with a fresh check (Codex #12). Signed out, the browser owns it until it signs in.
+ * with a fresh check. Signed out, the browser owns it until it signs in.
  */
 export async function makeLink(
   db: Db,
@@ -264,7 +264,7 @@ export async function makeLink(
   return { kind: "made", link }
 }
 
-/** Locks the link's row for a change by its asker; refuses while someone holds a quote for it (Codex #4). */
+/** Locks the link's row for a change by its asker; refuses while someone holds a quote for it. */
 async function forChange(
   db: Db,
   id: string,
@@ -352,7 +352,7 @@ export async function askAgain(
 }
 
 /**
- * The lease (D-S04-3): one payer at a time, for exactly as long as the quote made for them (Codex #3). Before a new
+ * The lease (D-S04-3): one payer at a time, for exactly as long as the quote made for them. Before a new
  * payer takes it, the last attempt's money is checked on chain, so a funding mined just before its quote ran out is
  * never mistaken for an open link.
  */
@@ -445,7 +445,7 @@ export async function payLinkWithPasskey(
   return r
 }
 
-// ------------------------------------------------------------------ a wallet pays (D-S04-4, Codex #1, #5, #6)
+// ------------------------------------------------------------------ a wallet pays (D-S04-4)
 
 const tokenAbi = parseAbi([
   "function name() view returns (string)",
@@ -456,7 +456,7 @@ const tokenAbi = parseAbi([
 let domainCache: WalletDomain | null = null
 type WalletDomain = { name: string; version: string; chainId: number; verifyingContract: Address }
 
-/** tUSD8's EIP-712 domain, read from the token and checked against its own separator (Codex #5). */
+/** tUSD8's EIP-712 domain, read from the token and checked against its own separator. */
 export async function tokenDomain(): Promise<WalletDomain> {
   if (domainCache) return domainCache
   const client = publicClient()
@@ -498,7 +498,7 @@ export const RECEIVE_TYPES = {
   ],
 } as const
 
-/** The wallet's own account row: its address, its own recipient salt, no passkey (Codex #1, #15). */
+/** The wallet's own account row: its address, its own recipient salt, no passkey. */
 async function walletAccount(db: Db, address: Address): Promise<Viewer> {
   const lower = address.toLowerCase()
   await db
@@ -600,7 +600,7 @@ export async function prepareWallet(
 
 /**
  * The wallet's signature: checked here (an EOA, or a contract wallet through ERC-1271 on Aevum), saved on the payment
- * before anything is sent, then handed to the worker's relayer (Codex #6). Only the browser that asked may submit.
+ * before anything is sent, then handed to the worker's relayer. Only the browser that asked may submit.
  */
 export async function submitWallet(
   db: Db,
@@ -784,7 +784,7 @@ export async function linkEntitled(
 
 /**
  * The price `/p` shows now, from the link's own bill, with the name checked again (D-S04-6): a different name than
- * the asker saw stops the page, and a check that can't be made refuses on a public page (Codex #12).
+ * the asker saw stops the page, and a check that can't be made refuses on a public page.
  */
 export async function linkPreview(
   db: Db,

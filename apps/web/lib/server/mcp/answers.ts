@@ -8,7 +8,7 @@ import { env } from "@uchi/services"
 /**
  * What an AI app reads (D-S05-11): plain lines built field by field for the model and for hosts that draw no card,
  * the view itself as structured content for the card, and secrets (a token, a link's key) only in `_meta`, which
- * hosts hand to the card but not to the model (Codex #14). Provider text (names, shops) is data, cut short.
+ * hosts hand to the card but not to the model. Provider text (names, shops) is data, cut short.
  */
 
 const usd = (units: string | null) => (units === null ? "—" : formatUsd(BigInt(units)))

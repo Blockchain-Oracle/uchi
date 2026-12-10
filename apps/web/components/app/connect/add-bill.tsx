@@ -20,7 +20,7 @@ const KINDS = ["electricity", "airtime", "data", "tv"] as const satisfies readon
 
 /**
  * "+ Add a bill" inside /connect (flows/allowance.md step 3): kind, biller, number, the biller's own name check, then
- * saved and chosen. The name saved is the one the server reads from the biller, never the page's (Codex #4).
+ * saved and chosen. The name saved is the one the server reads from the biller, never the page's.
  */
 export function AddBill({
   onSaved,

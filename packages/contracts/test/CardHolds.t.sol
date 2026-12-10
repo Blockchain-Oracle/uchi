@@ -228,7 +228,7 @@ contract CardHoldsTest is Base {
 
     function test_owed_recordRules() public {
         // Recording takes nothing from the account, so a forced charge above any item ceiling is still recorded
-        // in full (Codex review #4).
+        // in full.
         vm.prank(settler);
         holds.recordOwed(keccak256("big"), card, uint128(1_001 * USD));
         assertEq(holds.owed(alice), 1_001 * USD);

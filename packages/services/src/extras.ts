@@ -142,7 +142,7 @@ export async function saveBill(
     verifiedName: string | null
   },
 ) {
-  // the name a saved bill carries is the biller's, read here, never the page's (S05 Codex #4: an AI app's
+  // the name a saved bill carries is the biller's, read here, never the page's (an AI app's
   // allowance and its quotes trust this name)
   let verifiedName: string | null = null
   if (hasNameCheck(b.serviceId) && !TEST_NUMBERS_WITHOUT_NAME_CHECK.includes(b.number)) {

@@ -813,7 +813,7 @@ export async function senderInvoice(
   }
 }
 
-/** A payer's lease blocks Cancel only once their signature is in (D-S06b-9 via Codex's second pass, #9). */
+/** A payer's lease blocks Cancel only once their signature is in (D-S06b-9). */
 const leaseBlocksCancel = (r: InvoiceRow, now: number) =>
   Boolean(r.leaseUntil && r.leaseUntil.getTime() > now && r.walletAuthSig)
 
@@ -1349,8 +1349,8 @@ export async function settleInvoiceOp(
 // ------------------------------------------------------------------ the record follows the chain
 
 /**
- * Paid, once: the status, the timeline, the reminders, the sender's notice and email, all in one transaction (Codex's
- * second pass #5). A second call (the receipt and the reconcile both seeing it) changes nothing.
+ * Paid, once: the status, the timeline, the reminders, the sender's notice and email, all in one transaction.
+ * A second call (the receipt and the reconcile both seeing it) changes nothing.
  */
 export async function settleInvoicePaid(
   db: Db,

@@ -75,7 +75,7 @@ contract Handler is Test {
         c.start = uint48(vm.getBlockTimestamp());
         c.end = uint48(vm.getBlockTimestamp() + 365 days);
         c.shopKinds = 1 << 5;
-        // It pays bills too: one period budget shared by bills and holds (Codex review: shared budget untested).
+        // It pays bills too: one period budget shared by bills and holds.
         c.spender = vm.addr(spenderPk);
         c.billsRoot = allowances.recipientLeaf(RECIPIENT);
         c.salt = 100 + i;

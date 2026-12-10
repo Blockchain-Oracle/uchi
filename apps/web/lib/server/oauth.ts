@@ -42,7 +42,7 @@ export async function readParams(req: Request): Promise<URLSearchParams | null> 
 
 /**
  * The connect page's own calls carry a sign-in request: they must come from the app's page, in the browser that
- * started that sign-in (the cookie /oauth/authorize set for it; Codex #2). Calls about a connection already made
+ * started that sign-in (the cookie /oauth/authorize set for it). Calls about a connection already made
  * (Change, Stop) carry no request and are checked by the session alone.
  */
 export async function consentCall<S extends z.ZodType<{ requestId?: string | undefined }>>(

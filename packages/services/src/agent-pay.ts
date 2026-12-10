@@ -3,7 +3,7 @@
  * allowance, buy with its own card, read, and stop. The web only stores a payment and queues it; the worker signs
  * `PayBill` with the agent key and relays `payBillWithSig`, so keys never reach the web. A refusal is mined on purpose
  * (a fixed gas limit) as the proof the chain said no, within a daily budget. Everything the model reads is built field
- * by field here (Codex #14); a token or PIN goes only to the card, in `meta`.
+ * by field here; a token or PIN goes only to the card, in `meta`.
  */
 import type {
   BillAsk,
@@ -429,8 +429,8 @@ async function waitForPay(db: Db, ctx: AgentCtx, quoteId: string): Promise<McpAn
 }
 
 /**
- * `pay_bill { quoteId, reason }`: this connection's own live quote, used once (a second call answers the same payment,
- * Codex #6), a saved name that changed stops it, then the payment is stored and queued for the worker.
+ * `pay_bill { quoteId, reason }`: this connection's own live quote, used once (a second call answers the same payment),
+ * a saved name that changed stops it, then the payment is stored and queued for the worker.
  */
 export async function mcpPayBill(
   db: Db,
@@ -588,7 +588,7 @@ async function recordRefusal(
 }
 
 /**
- * The worker: re-checks the connection (Codex #9), signs `PayBill` with the agent key (its deadline is the quote's
+ * The worker: re-checks the connection, signs `PayBill` with the agent key (its deadline is the quote's
  * `payBy`) and relays `payBillWithSig`. A refusal within the day's budget is mined on purpose; past it, it is answered
  * from the simulation. Safe to run again: the chain is read first.
  */

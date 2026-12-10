@@ -103,7 +103,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 
 /**
  * A decoder's due date as a biller writes it, as `YYYY-MM-DD`: `2026-12-14`, `2026-12-14T00:00:00`, `14/12/2026`,
- * `14-12-2026` or `14 Dec 2026` (acceptance/S06.md, Codex #13). Anything else (or an impossible date) is null.
+ * `14-12-2026` or `14 Dec 2026` (acceptance/S06.md). Anything else (or an impossible date) is null.
  */
 export function parseDueDate(raw: unknown): string | null {
   if (typeof raw !== "string") return null

@@ -68,7 +68,7 @@ async function followOperations(db: Db) {
       continue
     }
     // an AI app's allowance (Allow, Change, Stop): its receipt settles it, or its nonce never moving fails it
-    // (Codex #3: a page closed during the wait still ends Allowed or Didn't go through)
+    // (a page closed during the wait still ends Allowed or Didn't go through)
     if (op.agentAllowanceId) {
       const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)
       if (r)

@@ -219,7 +219,7 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
         })
     })
     if (viaAt) {
-      // Africa's Talking: `Sent` is only handed over; the callback or `find` says delivered (Codex #15)
+      // Africa's Talking: `Sent` is only handed over; the callback or `find` says delivered
       const answer = await africasTalking().send(a.body as Record<string, unknown>, a.requestId)
       const sent = atSendOutcome(answer)
       outcome = sent.outcome

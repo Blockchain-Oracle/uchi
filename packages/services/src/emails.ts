@@ -2,7 +2,7 @@
  * People's emails (acceptance/S04.md D-S04-11): an address is optional, belongs to one thing (an account, a pay link
  * a signed-out person asked with, a payment a wallet made) and gets nothing until it is confirmed through the link we
  * send it. Delivered emails carry the token only to those owed it (D-S04-5). The worker sends what `email-queue.ts`
- * queued, rendered at send time in the Payday Paper look, through Resend with the row's id as the idempotency key.
+ * queued, rendered at send time in Uchi's paper look, through Resend with the row's id as the idempotency key.
  */
 import { createHmac, timingSafeEqual } from "node:crypto"
 import type { AddEmailResult, EmailView } from "@uchi/api"
@@ -230,7 +230,7 @@ export async function stopEmail(db: Db, addressId: string, sig: string) {
 
 // ── rendering ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Payday Paper, in what mail apps draw: tables, inline styles, system fonts, light only (DESIGN.md). */
+/** Uchi's paper look, in what mail apps draw: tables, inline styles, system fonts, light only (DESIGN.md). */
 const C = {
   paper: "#F2EFE9",
   card: "#FFFFFF",

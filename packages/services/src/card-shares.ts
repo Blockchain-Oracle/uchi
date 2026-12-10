@@ -1,8 +1,8 @@
 /**
  * A card shared with someone at home (acceptance/S04.md D-S04-12; flows/card.md § A card for someone at home): the
  * owner makes a private link `/c/<code>` for "Mum"; the first browser to tap "Keep this card on this phone" holds it
- * (its device cookie, D-S04-1), any other gets `card-link-taken`. The holder is a principal of its own (pre-mortem
- * #10): it sees the card, what's left, its own purchases and Try the card, never the owner's balance, and can't
+ * (its device cookie, D-S04-1), any other gets `card-link-taken`. The holder is a principal of its own:
+ * it sees the card, what's left, its own purchases and Try the card, never the owner's balance, and can't
  * change anything. A new link or Stop sharing ends the old one.
  */
 import { randomBytes } from "node:crypto"
@@ -129,7 +129,7 @@ async function byCode(db: Db, code: string) {
   return row ?? null
 }
 
-/** What `/c/<code>` shows before any tap: opening it binds nothing (link previews fetch it; pre-mortem #9). */
+/** What `/c/<code>` shows before any tap: opening it binds nothing (link previews fetch it). */
 export async function openShare(
   db: Db,
   code: string,
@@ -208,7 +208,7 @@ export async function heldShare(db: Db, shareId: string, device: Device | null) 
 type Held = NonNullable<Awaited<ReturnType<typeof heldShare>>>
 
 /**
- * Declines as the holder reads them (pre-mortem #10): never the owner's balance or debt, always who to ask. Every
+ * Declines as the holder reads them: never the owner's balance or debt, always who to ask. Every
  * other reason is about the card itself (its limit, its shops, frozen) and reads the same.
  */
 const HOLDER_REASON: Record<string, string> = {

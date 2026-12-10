@@ -1,5 +1,5 @@
 /**
- * The payment state machine: every way to pay ends in these states (product-fidelity/flows/pay.md). The biller's
+ * The payment state machine: every way to pay ends in these states (product notes: flows/pay.md). The biller's
  * side (`status`) and the money on chain (`chain`, a mirror of BillEscrow's Status) are kept apart: a bill can be
  * Delivered while its money is still held (Settling), and a release that fails leaves it to be reclaimed.
  */

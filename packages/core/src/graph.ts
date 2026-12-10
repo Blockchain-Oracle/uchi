@@ -1,6 +1,6 @@
 /**
  * The availability graph for paying a bill: who may do what, and when not, which condition says why and where the
- * fix is. Facts and copy come from `product-fidelity/capability-graph.yaml`; the words live in `@uchi/i18n` under
+ * fix is. Facts and copy come from `product notes: capability-graph.yaml`; the words live in `@uchi/i18n` under
  * `condition.<id>` (and `condition.<id>.fix`). The same `can()` runs on the server, which enforces it, and in the
  * browser, which draws it, so no screen has its own availability `if`.
  */

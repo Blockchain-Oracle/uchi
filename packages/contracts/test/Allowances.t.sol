@@ -323,7 +323,7 @@ contract AllowancesTest is Base {
         assertTrue(revoked);
     }
 
-    /// @dev Codex review #5: an allowance past its end leaves `requiredApproval` once closed, by anyone.
+    /// @dev an allowance past its end leaves `requiredApproval` once closed, by anyone.
     function test_closeEnded_removesWhatItCanNoLongerSpend() public {
         Allowances.Allowance memory a = _billAllowance();
         bytes32 id = _grant(a);
@@ -345,7 +345,7 @@ contract AllowancesTest is Base {
         assertEq(left, 0);
     }
 
-    /// @dev Codex review #6: a grant cancelled before it was submitted reads as inactive and can't be skipped.
+    /// @dev a grant cancelled before it was submitted reads as inactive and can't be skipped.
     function test_cancelledGrant_viewsAndSkip() public {
         Allowances.Allowance memory a = _billAllowance();
         vm.prank(alice);

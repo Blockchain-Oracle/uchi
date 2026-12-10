@@ -12,7 +12,7 @@ export const LINK_QUOTE_TTL_MS = 10 * MINUTE
 export const LINK_TTL_MS = 72 * HOUR
 /** A link a sticker tap makes lives an hour: long enough to pay, short enough not to pile up. */
 export const STICKER_LINK_TTL_MS = HOUR
-/** A wallet's signed funding is sent only while this much of its `validBefore` is left (S04 pre-mortem #6). */
+/** A wallet's signed funding is sent only while this much of its `validBefore` is left. */
 export const WALLET_SEND_MARGIN_MS = 60 * SECOND
 /** The device cookie lasts this long (Chrome caps cookies at 400 days). */
 export const DEVICE_TTL_MS = 400 * 24 * HOUR

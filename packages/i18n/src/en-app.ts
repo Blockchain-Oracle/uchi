@@ -3,7 +3,7 @@
  * and holding pages). Keys are grouped by place; `{name}` is filled by `t()`.
  */
 export const enApp = {
-  // ── conditions (product-fidelity/capability-graph.yaml): the line, then the fix's label
+  // ── conditions (product notes: capability-graph.yaml): the line, then the fix's label
   "condition.biller-unavailable": "{biller} isn't answering right now",
   "condition.biller-off": "{biller} is switched off for now: {reason}",
   "condition.biller-off.fix": "See status",
@@ -1168,7 +1168,7 @@ export const enApp = {
   "p.newPrice": "Get a new price",
   "p.yourPayment": "Your payment",
   "p.seePayment": "See the payment",
-  // ── emails (acceptance/S04.md D-S04-11): rendered by the worker, in the Payday Paper look
+  // ── emails (acceptance/S04.md D-S04-11): rendered by the worker, in Uchi's paper look
   "email.from": "Uchi",
   "email.foot.test": "Aevum test network · test dollars",
   "email.foot.promise":

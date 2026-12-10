@@ -1,7 +1,7 @@
 /**
  * The `pay` body for each product (research/providers.md §1.6). Every body carries `request_id`, `serviceID` and
  * `phone` (where VTpass texts tokens and PINs). Exam `amount` is the unit price: VTpass multiplies by `quantity`
- * (Todoku lesson 6). Amounts go as naira numbers printed from kobo, never through a float sum.
+ *. Amounts go as naira numbers printed from kobo, never through a float sum.
  */
 import { SUPPORT_EMAIL, VTPASS_FOREIGN_AIRTIME, VTPASS_FOREIGN_TOPUP_TYPE } from "@uchi/config"
 import { KOBO_PER_NAIRA } from "@uchi/core"

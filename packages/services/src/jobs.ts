@@ -23,7 +23,7 @@ export const QUEUES = {
   cardFollow: "card-follow",
   /** Every 15 s: open purchases read back, cards half-made or half-stopped finished, late holds returned. */
   cardSweep: "card-sweep",
-  /** The relayer lane's sends: a wallet's pay-link funding, a public take-it-back (S04, Codex #6), an AI app's pay or
+  /** The relayer lane's sends: a wallet's pay-link funding, a public take-it-back (S04), an AI app's pay or
    * stop signed with its own key (S05). */
   relay: "relay",
   /** Every 5 s: send the emails that are due (S04 D-S04-11). */

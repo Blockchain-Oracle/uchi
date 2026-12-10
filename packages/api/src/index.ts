@@ -656,7 +656,7 @@ const shopKindList = z.array(z.number().int().min(0).max(4)).min(1).max(5)
 
 /** The sentence an AI app pays under (acceptance/S05.md D-S05-3, D-S05-4). Amounts are base units. */
 export const AllowanceTermsRequest = z.object({
-  /** The saved bills it may pay: at least one (Codex #1). */
+  /** The saved bills it may pay: at least one. */
   bills: z.array(z.string().uuid()).min(1).max(16),
   cap: money,
   /** The most per bill or purchase; null means the whole limit. */
@@ -819,7 +819,7 @@ export type AllowanceSubmitAnswer =
   | { kind: "refused"; reason: "signature" | "not-prepared" | "bundler" }
 
 // ------------------------------------------------------------------ what the MCP tools answer (S05 D-S05-11, D-S05-12)
-// Built field by field for the model (Codex #14): masked number, holder's first name and initials, ₦ and $, the
+// Built field by field for the model: masked number, holder's first name and initials, ₦ and $, the
 // stage. A token or PIN goes only in a tool result's `_meta`, to the card, for the account's own connection.
 
 /** "Paid by Claude under your allowance · $0.06 of $0.25 used · resets 9 Jan". */

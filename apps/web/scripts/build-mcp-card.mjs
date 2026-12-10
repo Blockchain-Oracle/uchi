@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the AI apps' in-chat card (mcp-card/) into one page with its code and styles inlined, and writes it to
 // lib/server/mcp/card-html.generated.ts with an address hashed from its content: hosts cache a card by its address, so a new
-// card gets a new one (Codex #13). Run by `build` and `dev`; the generated file is committed so typecheck needs no build.
+// card gets a new one. Run by `build` and `dev`; the generated file is committed so typecheck needs no build.
 import { createHash } from "node:crypto"
 import { readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"

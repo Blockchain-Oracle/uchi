@@ -1,5 +1,5 @@
 /**
- * A pay link's state (acceptance/S04.md, product-fidelity/flows/pay-link.md "Link states"), from its row, its current
+ * A pay link's state (acceptance/S04.md, product notes: flows/pay-link.md "Link states"), from its row, its current
  * attempt's payment and the time. Pure, so the asker's view, `/p` and the lease all read the same answer.
  */
 import type { PaymentStatus } from "./payment.ts"
@@ -31,7 +31,7 @@ export function linkState(f: LinkFacts, now: number): LinkState {
   if (f.status === "cancelled") return "cancelled"
   if (f.status === "replaced") return "replaced"
   const p = f.payment?.status
-  // money on chain beats every clock: a funding that landed makes the link paid (Codex #4)
+  // money on chain beats every clock: a funding that landed makes the link paid
   if (p && p !== "signing" && p !== "not_funded" && !ENDED_UNPAID.includes(p)) return "paid"
   // a lease beside an attempt that already ended unpaid was that payer's, and it's over: the link is open again at
   // once, not "someone is paying" for the rest of their quote (a new payer's lease starts with no payment)

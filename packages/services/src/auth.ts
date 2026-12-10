@@ -209,7 +209,7 @@ export async function verifySignIn(
     .select({ p: passkey, address: account.address })
     .from(passkey)
     .innerJoin(account, eq(account.id, passkey.accountId))
-    // a device still being added can't sign in until its key is on chain (acceptance/S06.md, Codex #3)
+    // a device still being added can't sign in until its key is on chain (acceptance/S06.md)
     .where(and(eq(passkey.credentialId, response.id), eq(passkey.state, "active")))
   if (!row) return { error: "unknown-passkey" }
   const result = await verifyAuthenticationResponse({

@@ -1,5 +1,5 @@
 /**
- * The relayer lane's work, all in the worker (acceptance/S04.md, Codex #1, #6): a wallet's pay-link funding, the
+ * The relayer lane's work, all in the worker (acceptance/S04.md): a wallet's pay-link funding, the
  * public "take it back" for a bill or a card purchase, and an AI app's pay and stop signed with its own key (S05). The web only queues these, so a web deploy never cuts a send
  * short, and the worker's sweep can pick up anything a lost answer left behind.
  */

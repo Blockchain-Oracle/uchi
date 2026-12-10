@@ -1,5 +1,5 @@
 /**
- * Following a card purchase after the gateway's answer (acceptance/S03.md D-S03-8 as changed, Codex 6–9). The issuer
+ * Following a card purchase after the gateway's answer (acceptance/S03.md D-S03-8 as changed). The issuer
  * is read back and its events are applied to the hold on chain, each money event once:
  * - every charge (`CLEARING`) captures what is held and records the rest as owed;
  * - a reversal or an expiry releases;

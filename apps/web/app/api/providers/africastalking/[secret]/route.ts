@@ -5,7 +5,7 @@ import { db } from "@/lib/server/db"
 
 /**
  * Africa's Talking's airtime status callback (Airtime → Callback URLs → Status), on a path that carries our secret:
- * nobody else can mark a send delivered (acceptance/S06.md, Codex #15). The body is JSON or a form; it is kept on the
+ * nobody else can mark a send delivered (acceptance/S06.md). The body is JSON or a form; it is kept on the
  * attempt it names and the payment's fulfilment settles it.
  */
 export async function POST(

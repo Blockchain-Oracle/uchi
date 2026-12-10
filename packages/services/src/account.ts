@@ -211,7 +211,7 @@ export async function setNotifyPref(
 
 // ------------------------------------------------------------------ add a device by QR
 
-/** Four digits from the new key, shown on both screens before Add with Face ID (Codex #4). */
+/** Four digits from the new key, shown on both screens before Add with Face ID. */
 export function matchOf(qx: string, qy: string): string {
   const h = sha256Hex(`${qx.toLowerCase()}${qy.toLowerCase()}`)
   return (Number.parseInt(h.slice(0, 8), 16) % 10_000).toString().padStart(4, "0")
@@ -983,7 +983,7 @@ export async function eraseAccount(db: Db, accountId: string): Promise<void> {
     await tx.delete(autoRun).where(eq(autoRun.accountId, accountId))
     await tx.delete(autoTopup).where(eq(autoTopup.accountId, accountId))
     await tx.delete(userOp).where(eq(userOp.accountId, accountId))
-    // invoices: drafts go, signed ones stay as tombstones with nothing private (S06b, Codex's second pass #2)
+    // invoices: drafts go, signed ones stay as tombstones with nothing private (S06b)
     await eraseInvoices(tx, accountId)
     await tx.delete(agentAllowance).where(eq(agentAllowance.accountId, accountId))
     await tx.delete(oauthToken).where(inArray(oauthToken.grantId, grants))

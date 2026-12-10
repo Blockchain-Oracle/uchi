@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f-]{36}$/
 
 /**
  * /connect: an AI app's sign-in (`?request=`) or a connection being changed (`?grant=`). The request must have been
- * started in this browser (its cookie, Codex #2); the account that decides first is the only one that can.
+ * started in this browser (its cookie); the account that decides first is the only one that can.
  */
 export default async function Connect({
   searchParams,

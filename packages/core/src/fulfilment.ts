@@ -3,7 +3,7 @@
  * the money back, and whether a "delivered" answer is really the bill that was paid for. The worker does the I/O;
  * every rule lives here so it can be tested and never vends twice.
  *
- * Sources: todoku-teardown.md §3 and §9 (lessons 2–5), Codex C9 and C11, the S02 pre-mortem #1 and #2.
+ * Sources: the provider research and the stage's review notes.
  */
 import {
   FLOAT_RETRY_MS,
@@ -80,7 +80,7 @@ export type Expected = {
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "")
 
 /**
- * Every way a "delivered" answer differs from what was paid for. Empty means it may be released (pre-mortem #2).
+ * Every way a "delivered" answer differs from what was paid for. Empty means it may be released.
  */
 export function deliveryMismatches(expected: Expected, d: Delivery): string[] {
   const out: string[] = []
@@ -209,7 +209,7 @@ export function decideAfterPay(outcome: ProviderOutcome, expected: Expected, c: 
 /**
  * The answer to a requery. `refusedAsDuplicate` is true when our own `pay` for this id was answered `019` (or `085`,
  * an id whose Lagos date has passed; a requery of such an id still answers with the real outcome, sandbox 10 Dec): only
- * then does "unknown id" confirm that nothing was bought (pre-mortem #1). Otherwise `015` proves nothing.
+ * then does "unknown id" confirm that nothing was bought. Otherwise `015` proves nothing.
  */
 export function decideAfterRequery(
   outcome: ProviderOutcome,
