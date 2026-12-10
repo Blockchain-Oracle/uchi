@@ -929,6 +929,8 @@ async function startRun(
       priced.kind === "condition"
         ? condition(priced.id, priced.values)
         : condition("biller-unavailable")
+    // Run now answers the person on the spot and leaves the schedule alone: the date still runs at its own time
+    if (trigger === "now") return c
     // the biller or the rate: an hour later, then the next day, twice in all
     const retryMs = billerRetryAt(row.retries, now)
     if (retryMs !== null) {
@@ -986,6 +988,7 @@ async function startRun(
       date: next ? shortDate(next) : "",
       id: row.id,
     })
+    if (trigger === "now") return c
     await needsYou(db, row, slot, c, {
       retryAt: null,
       retrySlotAt: null,
@@ -997,11 +1000,15 @@ async function startRun(
   const balance = await balanceOf(acct.address as Hex)
   if (balance < usd) {
     const c = condition("balance-low", {
-      when: sameLagosDay(slot.getTime(), now) ? t("auto.when.today") : shortDate(slot),
+      when:
+        trigger === "now" || sameLagosDay(slot.getTime(), now)
+          ? t("auto.when.today")
+          : shortDate(slot),
       balance: formatUsd(balance),
       total: formatUsd(usd),
       bill: bill.id,
     })
+    if (trigger === "now") return c
     // tried again through the run's Lagos day; then it waits for the next date
     const retryMs = balanceRetryAt(slot.getTime(), now)
     await needsYou(
