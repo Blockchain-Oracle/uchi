@@ -484,6 +484,7 @@ export const enApp = {
   "payment.line.refunding": "{biller} couldn't deliver",
   "payment.sub.refunding": "Your {usd} is on its way back.",
   "payment.line.refunded": "{usd} is back in your account",
+  "payment.line.refundedTo": "{usd} went back to {to}",
   "payment.line.reclaimed": "Nobody delivered in time; {usd} came back",
   "payment.line.delivered_after_refund": "{biller} delivered after all",
   "payment.sub.delivered_after_refund": "Keep it: the refund is yours too.",

@@ -366,7 +366,13 @@ function Paid({ link }: { link: LinkView }) {
   const p = link.payment
   if (!p) return null
   const mine = link.viewer.owner || link.viewer.payer
-  const { line, sub } = headline(p, method, hydrated)
+  const head = headline(p, method, hydrated)
+  // a wallet's refund goes back to that wallet, not to an account here
+  const line =
+    p.status === "refunded" && link.paidFrom
+      ? t("payment.line.refundedTo", { usd: usd(p.usd), to: link.paidFrom })
+      : head.line
+  const sub = head.sub
   const priv = mine && "secrets" in p ? (p as PrivatePayment) : null
   return (
     <section className="flex flex-col gap-4">
