@@ -123,6 +123,10 @@
   * {
     border-color: var(--color-rule);
   }
+  /* a fieldset is as wide as its widest input by default (min-content): it shrinks to its column like a div */
+  fieldset {
+    min-inline-size: 0;
+  }
   html {
     background: var(--color-paper);
     color: var(--color-ink);
