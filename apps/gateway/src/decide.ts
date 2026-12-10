@@ -22,7 +22,7 @@ import {
   unitsFromCents,
 } from "@uchi/core"
 import { card, type Db, purchase } from "@uchi/db"
-import { cardKeyAccount, holdIdOf, newId } from "@uchi/services"
+import { cardKeyAccount, holdIdOf, newId, notify, topics } from "@uchi/services"
 import { and, eq, notInArray, sql } from "drizzle-orm"
 import {
   type Abi,
@@ -207,6 +207,8 @@ async function decideOnce(g: Gateway, m: ApprovalRequest, arrivedAt: number): Pr
         updatedAt: new Date(),
       })
       .where(eq(purchase.id, id))
+    // the account's open pages hear it; not awaited, so the answer to the issuer never waits on it
+    void notify(g.db, topics.account(c.accountId)).catch(() => undefined)
     return { ...o, purchaseId: id }
   }
   const declined = (d: Decline, extra: Partial<typeof purchase.$inferInsert> = {}) =>

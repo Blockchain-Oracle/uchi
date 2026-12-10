@@ -71,3 +71,45 @@ export const tokenTransfer = onchainTable(
   }),
   (table) => ({ byFrom: index().on(table.from), byTo: index().on(table.to) }),
 )
+
+/**
+ * Every card hold event in chain order: placed, captured, returned, reclaimed (anyone may send an expired hold back),
+ * refunded, and what an account owes. The worker reads it to know who moved a hold it didn't move itself.
+ */
+export const cardHoldEvent = onchainTable(
+  "card_hold_event",
+  (t) => ({
+    id: t.text().primaryKey(),
+    holdId: t.hex(),
+    account: t.hex(),
+    kind: t.text().notNull(),
+    amount: t.bigint().notNull(),
+    caller: t.hex(),
+    block: t.bigint().notNull(),
+    logIndex: t.integer().notNull(),
+    tx: t.hex().notNull(),
+    timestamp: t.bigint().notNull(),
+  }),
+  (table) => ({
+    byHold: index().on(table.holdId),
+    byAccount: index().on(table.account),
+  }),
+)
+
+/** Every allowance event: approved, spent (a hold or a bill), credited back, revoked, closed. */
+export const allowanceEvent = onchainTable(
+  "allowance_event",
+  (t) => ({
+    id: t.text().primaryKey(),
+    allowanceId: t.hex().notNull(),
+    kind: t.text().notNull(),
+    ref: t.hex(),
+    amount: t.bigint().notNull(),
+    periodIndex: t.bigint(),
+    block: t.bigint().notNull(),
+    logIndex: t.integer().notNull(),
+    tx: t.hex().notNull(),
+    timestamp: t.bigint().notNull(),
+  }),
+  (table) => ({ byAllowance: index().on(table.allowanceId) }),
+)

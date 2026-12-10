@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react"
 import Link from "next/link"
 import { Wordmark } from "@/components/uchi-mark"
 import { useHref } from "@/lib/app/base"
-import { isLive, leftLine } from "@/lib/app/card"
+import { type FaceState, faceState, isLive, leftLine } from "@/lib/app/card"
 import { cn } from "@/lib/app/cn"
 
 /**
@@ -36,7 +36,7 @@ export function CardTeaser({ className, cards = [] }: { className?: string; card
           <CardFace
             name={mine.name}
             last4={mine.last4}
-            state={mine.state === "frozen" ? "frozen" : isLive(mine) ? undefined : "off"}
+            state={faceState(mine)}
             className="w-full sm:max-w-[320px] lg:max-w-none"
           />
           <span className="block">
@@ -76,7 +76,7 @@ export function CardTeaser({ className, cards = [] }: { className?: string; card
 
 /**
  * The face alone (DESIGN.md § Components, Card face): ink, the wordmark, the mode chip, its warm glow. A card the
- * issuer has made also carries its name and last four; a frozen one a frost line, a stopped one is dimmed.
+ * issuer has made also carries its name and last four; a frozen one frost, a stopped or ended one its state word.
  */
 export function CardFace({
   className,
@@ -87,15 +87,16 @@ export function CardFace({
   className?: string
   name?: string
   last4?: string | null
-  state?: "frozen" | "off" | "making"
+  state?: FaceState
 }) {
   const made = name !== undefined
+  // a card that can no longer spend keeps its ink face; its state word takes the mode chip's place
+  const over = state === "stopped" || state === "ended" || state === "failed"
   return (
     <div
       aria-hidden
       className={cn(
         "@container relative aspect-[1.586] w-full overflow-hidden rounded-lg bg-ink text-on-ink shadow-lift",
-        state === "off" && "opacity-55 saturate-0",
         className,
       )}
     >
@@ -113,16 +114,31 @@ export function CardFace({
         <path d="M130 230h340M300 60v340" strokeWidth="1" />
       </svg>
       <Wordmark className="absolute top-[9%] left-[6%] text-[clamp(18px,7cqw,24px)]" />
-      <span className="absolute top-[9%] right-[6%] rounded-full bg-butter px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.08em] text-ink uppercase">
-        {t("home.card.label")}
+      <span
+        className={cn(
+          "absolute top-[9%] right-[6%] rounded-full px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.08em] uppercase",
+          over ? "bg-on-ink text-ink" : "bg-butter text-ink",
+        )}
+      >
+        {over ? t(`card.state.${state}`) : t("home.card.label")}
       </span>
       {made ? (
         <>
-          <span className="absolute bottom-[10%] left-[6%] max-w-[55%] truncate font-display text-[clamp(14px,6cqw,20px)] font-semibold tracking-[-0.02em]">
+          <span
+            className={cn(
+              "absolute bottom-[10%] left-[6%] max-w-[55%] truncate font-display text-[clamp(14px,6cqw,20px)] font-semibold tracking-[-0.02em]",
+              over && "text-on-ink/60",
+            )}
+          >
             {name}
           </span>
           {last4 ? (
-            <span className="amount absolute right-[6%] bottom-[10%] font-mono text-[clamp(12px,5cqw,16px)] tracking-[0.12em] text-on-ink/85">
+            <span
+              className={cn(
+                "amount absolute right-[6%] bottom-[10%] font-mono text-[clamp(12px,5cqw,16px)] tracking-[0.12em] whitespace-nowrap",
+                over ? "text-on-ink/50" : "text-on-ink/85",
+              )}
+            >
               •••• {last4}
             </span>
           ) : null}

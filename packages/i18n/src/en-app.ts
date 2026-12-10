@@ -491,7 +491,6 @@ export const enApp = {
   "card.empty.title": "A card that spends your dollars",
   "card.empty.body":
     "Every purchase is approved on Aevum against a limit you set. Your dollars stay in your account until you buy something.",
-  "card.empty.try": "Then try it with test purchases: nothing real is bought.",
   "card.testNote":
     "Test card: purchases go through the card issuer's test system. No real shop takes this card yet.",
   "card.signedOut": "Sign in to get a card",
@@ -508,6 +507,8 @@ export const enApp = {
   "card.left": "{left} left until {date}",
   "card.leftOf": "{spent} of {cap} spent",
   "card.ends": "ends {date}",
+  "card.line.stopped": "Stopped {date}",
+  "card.line.ended": "Ended {date}",
   "card.one": "One purchase of up to {most}",
   "card.making": "Making your card…",
   "card.making.body": "Your limit is on Aevum; the card issuer is making the card.",
@@ -543,11 +544,13 @@ export const enApp = {
   "card.owed.pay": "Pay {usd} with {method}",
   "card.owed.paid": "Paid. New purchases go through again.",
   "card.purchases.title": "Purchases",
-  "card.purchases.empty": "No purchases yet. Send a test purchase below.",
+  "card.purchases.empty": "No purchases yet. Send a test purchase to see it here.",
   "card.purchases.all": "Every purchase",
   "card.stop": "Stop this card",
   "card.stop.body":
     "Purchases are declined from now on, for good. Holds already made still finish or come back.",
+  "card.stop.sheet": "Every purchase is declined from now on, for good.",
+  "card.stop.holds": "Holds still open: {n}. Each finishes or comes back by itself.",
   "card.stop.confirm": "Stop it with {method}",
   "card.stop.cancelled": "Nothing changed",
   "card.danger": "Stop",
@@ -592,8 +595,6 @@ export const enApp = {
 
   // ── try the card (test network)
   "try.title": "Try the card",
-  "try.line":
-    "A real test purchase: the card issuer asks Uchi, the hold is made on Aevum, then the issuer hears yes or no.",
   "try.groceries": "Groceries {usd}",
   "try.streaming": "Streaming {usd}",
   "try.dinner": "Dinner with a tip {usd}",
@@ -646,15 +647,17 @@ export const enApp = {
   "purchase.margin":
     "Held {held}: {asked} and {margin} in case the total changes. What isn't charged comes back.",
   "purchase.approvedIn": "approved in {s} s",
-  "purchase.step.held": "Held on Aevum",
+  "purchase.step.held": "{usd} held on Aevum",
+  "purchase.toCard": "Back to {name}",
   "purchase.step.capture": "Paid {usd}",
   "purchase.step.release": "{usd} back",
   "purchase.step.refund": "Refunded {usd}",
-  "purchase.step.owed": "Uchi paid {usd} above the hold",
+  "purchase.step.owed": "{usd} paid by Uchi above the hold",
   "purchase.step.owed_paid": "You paid back {usd}",
   "purchase.step.late_back": "{usd} sent back",
   "purchase.step.release_expired": "{usd} taken back",
   "purchase.step.refused": "Refused on Aevum",
+  "purchase.step.waiting": "Waiting for the shop to charge",
   "purchase.step.link": "See it on Aevum",
   "purchase.takeBack": "Take it back",
   "purchase.takeBack.started": "Sending it back…",

@@ -9,7 +9,7 @@ import { api } from "./client"
 import { usd } from "./format"
 import { signHash } from "./passkey"
 
-/** "8 Mar" (or "8 Mar 2027" in another year). */
+/** "8 Mar" (or "8 Mar 2027" in another year), kept on one line. */
 export function shortDate(at: string | number | Date): string {
   const d = new Date(at)
   const sameYear = d.getFullYear() === new Date().getFullYear()
@@ -17,7 +17,9 @@ export function shortDate(at: string | number | Date): string {
     day: "numeric",
     month: "short",
     ...(sameYear ? {} : { year: "numeric" }),
-  }).format(d)
+  })
+    .format(d)
+    .replace(/ /g, "\u00a0")
 }
 
 export const periodWord = (p: CardView["period"]) => t(`card.period.${p}`)
@@ -36,8 +38,12 @@ export function sentence(c: Pick<CardView, "cap" | "most" | "period" | "endsAt" 
       })
 }
 
-/** "$3.75 left until 8 Jan · ends 8 Mar", from the chain's own numbers. */
+/** "$3.75 left until 8 Jan · ends 8 Mar", from the chain's own numbers; a card that can't spend says why and when. */
 export function leftLine(c: CardView): string {
+  if (c.state === "stopped" || c.state === "stopping")
+    return t("card.line.stopped", { date: shortDate(c.stoppedAt ?? c.endsAt) })
+  if (c.state === "ended") return t("card.line.ended", { date: shortDate(c.endsAt) })
+  if (c.state === "failed") return t("card.state.failed")
   const ends = t("card.ends", { date: shortDate(c.endsAt) })
   if (c.onePurchase) return `${t("card.one", { most: usd(c.most) })} · ${ends}`
   if (c.left === null || c.periodEndsAt === null) return ends
@@ -46,6 +52,20 @@ export function leftLine(c: CardView): string {
 
 const live = new Set<CardView["state"]>(["ready", "frozen"])
 export const isLive = (c: CardView) => live.has(c.state)
+
+export type FaceState = "frozen" | "making" | "stopped" | "ended" | "failed"
+
+/** The face's state from the card's: frost when frozen, its state word in place of the mode chip once it can't spend. */
+export const faceState = (c: CardView): FaceState | undefined =>
+  c.state === "frozen"
+    ? "frozen"
+    : c.state === "making" || c.state === "signing"
+      ? "making"
+      : c.state === "stopped" || c.state === "stopping"
+        ? "stopped"
+        : c.state === "ended" || c.state === "failed"
+          ? c.state
+          : undefined
 
 /** A decline in the product's words, its amounts and dates filled in from the refusal. */
 export function declineText(p: Pick<PurchaseView, "declineReason" | "declineValues">): string {

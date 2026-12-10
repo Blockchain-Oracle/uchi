@@ -10,13 +10,14 @@
  */
 import { addresses, cardHoldsAbi } from "@uchi/chain"
 import { CARD_REFUND_WINDOW_S, UCHI_ADDRESSES } from "@uchi/config"
-import { card, type Db, purchase, purchaseStep } from "@uchi/db"
+import { card, cardHoldEvent, type Db, purchase, purchaseStep } from "@uchi/db"
 import { getTransaction, type LithicTransaction } from "@uchi/issuers"
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm"
 import { type Address, erc20Abi, type Hex, keccak256, stringToHex } from "viem"
 import { issuer } from "./cards.ts"
 import { balanceOf, publicClient } from "./chain.ts"
 import { Refused, send } from "./lanes.ts"
+import { notify, topics } from "./notify.ts"
 
 const UNITS_PER_CENT = 10_000n
 const units = (cents: number) => BigInt(Math.round(cents)) * UNITS_PER_CENT
@@ -263,10 +264,50 @@ export async function followPurchase(db: Db, purchaseId: string): Promise<Follow
     hold = await readHold(holdId)
   }
 
+  // anyone may send an expired hold back: the indexer says who did, with which transaction
+  if (hold.status !== OPEN && hold.held === 0n) await noteReclaim(db, p)
+
   await finish(db, p, hold, { declined: false })
   const recent = Date.now() - p.updatedAt.getTime() < 10 * 60_000
   const open = hold.status === OPEN || tx?.status === "PENDING" || refunds.length > 0
   return { afterMs: open ? (recent ? 5_000 : 60_000) : null }
+}
+
+/**
+ * A hold sent back at its date by someone else (Take it back from the page, or anyone on Aevum): the indexer's
+ * `HoldReclaimed` becomes the purchase's step, with its transaction, so it shows Back to you rather than Refunded.
+ */
+async function noteReclaim(db: Db, p: typeof purchase.$inferSelect): Promise<void> {
+  const ref = `${p.issuerToken}:expired`
+  const [done] = await db.select().from(purchaseStep).where(eq(purchaseStep.ref, ref))
+  if (done?.doneAt && done.tx) return
+  const [ev] = await db
+    .select()
+    .from(cardHoldEvent)
+    .where(
+      and(
+        eq(cardHoldEvent.holdId, p.holdId.toLowerCase() as Hex),
+        eq(cardHoldEvent.kind, "reclaimed"),
+      ),
+    )
+    .limit(1)
+    .catch(() => [])
+  if (!ev) return
+  const at = new Date(Number(ev.timestamp) * 1000)
+  await db
+    .insert(purchaseStep)
+    .values({
+      purchaseId: p.id,
+      kind: "release_expired",
+      amount: ev.amount,
+      ref,
+      tx: ev.tx,
+      doneAt: at,
+    })
+    .onConflictDoUpdate({
+      target: purchaseStep.ref,
+      set: { amount: ev.amount, tx: ev.tx, doneAt: at },
+    })
 }
 
 /** The purchase's amounts and status, from the chain and its steps. */
@@ -305,6 +346,14 @@ async function finish(
       ...(ended && !p.endedAt ? { endedAt: new Date() } : {}),
     })
     .where(eq(purchase.id, p.id))
+  const moved =
+    status !== p.status ||
+    hold.captured !== p.captured ||
+    hold.returned !== p.returned ||
+    hold.refunded !== p.refunded ||
+    owed !== p.owed
+  // the account's open pages (the purchase, the card, Home) hear it on the live stream
+  if (moved) await notify(db, topics.account(p.accountId))
 }
 
 /** Purchases still moving (or recently decided): each followed again by the sweep. */

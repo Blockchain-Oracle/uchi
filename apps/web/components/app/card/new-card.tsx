@@ -40,7 +40,8 @@ function suggested(balance: bigint): { cap: string; most: string } {
   const dollars = balance / (100n * CENT)
   if (dollars >= 1n) {
     const cap = dollars >= 5n ? 5n : dollars
-    return { cap: `${cap}`, most: cap >= 2n ? `${cap / 2n}` : "1" }
+    // half the limit a purchase (D-S03-10: "$1 every 30 days, at most $0.50 a purchase")
+    return { cap: `${cap}`, most: cap >= 2n ? `${cap / 2n}` : "0.50" }
   }
   const cents = balance / CENT
   const capCents = cents >= 10n ? cents - (cents % 5n) : 10n

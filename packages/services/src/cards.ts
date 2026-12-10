@@ -47,6 +47,7 @@ import { BundlerError, bundler, getUserOpReceipt, headBlock, publicClient } from
 import { newId, random32 } from "./crypto.ts"
 import { env, need } from "./env.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
+import { notify, topics } from "./notify.ts"
 import { buildOperation, dropStaleOperations } from "./pay.ts"
 
 export const lithicEnv = () => (process.env.LITHIC_ENV ?? "sandbox") as LithicEnv
@@ -372,10 +373,13 @@ async function moveCard(
   state: (typeof card.$inferSelect)["state"],
   set = {},
 ) {
-  await db
+  const [moved] = await db
     .update(card)
     .set({ state, updatedAt: new Date(), ...set })
     .where(eq(card.id, cardId))
+    .returning({ accountId: card.accountId })
+  // the account's open pages hear it on the live stream
+  if (moved) await notify(db, topics.account(moved.accountId))
 }
 
 /** A card operation's outcome: open the card at the issuer, close it, or put the state back. */
@@ -390,6 +394,20 @@ export async function settleCardOperation(
     .innerJoin(card, eq(card.id, userOp.cardId))
     .where(eq(userOp.hash, hash))
   if (!row || row.op.status === "included" || row.op.status === "failed") return
+  try {
+    await applyCardOperation(db, hash, row, outcome)
+  } finally {
+    // limits, what is owed and the card's state: the account's open pages hear it on the live stream
+    await notify(db, topics.account(row.c.accountId)).catch(() => undefined)
+  }
+}
+
+async function applyCardOperation(
+  db: Db,
+  hash: string,
+  row: { op: typeof userOp.$inferSelect; c: typeof card.$inferSelect },
+  outcome: { success: boolean; txHash: string },
+): Promise<void> {
   await db
     .update(userOp)
     .set({

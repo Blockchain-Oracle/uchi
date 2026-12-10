@@ -27,7 +27,7 @@ import { Wordmark } from "@/components/uchi-mark"
 import { CopyButton } from "@/components/ui/copy"
 import { TestNetworkChip } from "@/components/ui/qday"
 import { useBase, useHref } from "@/lib/app/base"
-import { isLive, leftLine } from "@/lib/app/card"
+import { faceState, isLive, leftLine } from "@/lib/app/card"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { shortAddress, usd } from "@/lib/app/format"
@@ -373,12 +373,22 @@ function SidebarCard() {
   )
 }
 
-/** The card small: the person's newest live card with what it has left, or the card's promise before they have one. */
+/**
+ * The card small: the person's newest live card (else their newest, with its state) and what it has left; the card's
+ * promise only before they have one. While their cards load, a quiet face rather than the pitch.
+ */
 function SidebarCardTeaser() {
   const href = useHref()
   const member = useMe().data?.signedIn === true
   const cards = useQuery({ queryKey: keys.cards, queryFn: api.cards, enabled: member })
-  const mine = cards.data?.cards.find(isLive)
+  const mine = cards.data?.cards.find(isLive) ?? cards.data?.cards[0]
+  if (member && cards.isPending)
+    return (
+      <div
+        aria-hidden
+        className="aspect-[1.586] w-full animate-pulse rounded-2xl bg-white/[0.06]"
+      />
+    )
   if (mine)
     return (
       <Link
@@ -395,7 +405,7 @@ function SidebarCardTeaser() {
         <CardFace
           name={mine.name}
           last4={mine.last4}
-          state={mine.state === "frozen" ? "frozen" : undefined}
+          state={faceState(mine)}
           className="mt-3 ring-1 ring-white/10"
         />
         <span className="mt-2.5 block text-xs text-on-ink/55">{leftLine(mine)}</span>

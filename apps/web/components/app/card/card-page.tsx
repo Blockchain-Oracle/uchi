@@ -13,6 +13,7 @@ import { Panel, SectionHead, Skeleton, StatusLine } from "@/components/ui/panel"
 import { Sheet } from "@/components/ui/sheet"
 import { useHref } from "@/lib/app/base"
 import {
+  faceState,
   isLive,
   kindName,
   leftLine,
@@ -25,7 +26,6 @@ import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { usd } from "@/lib/app/format"
 import { useMethodName } from "@/lib/app/passkey"
-import { faceState } from "./cards-page"
 import { CardDetails } from "./details"
 import { NewCard } from "./new-card"
 import { PayOwed } from "./pay-owed"
@@ -94,6 +94,7 @@ export function CardPage({ id }: { id: string }) {
     )
 
   const { card: c, purchases, owed, limits } = q.data
+  const openHolds = purchases.filter(purchaseOpen).length
   const live = isLive(c)
   const refresh = () => qc.invalidateQueries({ queryKey: keys.card(id) })
 
@@ -206,23 +207,25 @@ export function CardPage({ id }: { id: string }) {
             ) : null}
 
             {live ? (
-              <div className="mt-5 flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant={c.state === "frozen" ? "primary" : "secondary"}
-                    onClick={() => void freeze()}
-                    busy={freezing}
-                    aria-busy={freezing}
-                  >
-                    {c.state === "frozen" ? (
-                      <Play className="size-4" aria-hidden />
-                    ) : (
-                      <Pause className="size-4" aria-hidden />
-                    )}
-                    {c.state === "frozen" ? t("card.unfreeze") : t("card.freeze")}
-                  </Button>
-                </div>
-                <CardDetails cardId={c.id} />
+              <div className="mt-5">
+                <CardDetails
+                  cardId={c.id}
+                  lead={
+                    <Button
+                      variant={c.state === "frozen" ? "primary" : "secondary"}
+                      onClick={() => void freeze()}
+                      busy={freezing}
+                      aria-busy={freezing}
+                    >
+                      {c.state === "frozen" ? (
+                        <Play className="size-4" aria-hidden />
+                      ) : (
+                        <Pause className="size-4" aria-hidden />
+                      )}
+                      {c.state === "frozen" ? t("card.unfreeze") : t("card.freeze")}
+                    </Button>
+                  }
+                />
               </div>
             ) : null}
           </section>
@@ -230,7 +233,13 @@ export function CardPage({ id }: { id: string }) {
           <section aria-labelledby="limit" className="flex flex-col gap-3 max-lg:order-4">
             <SectionHead id="limit" title={t("card.limit.title")} />
             <Panel className="flex flex-col gap-4">
-              <p className="font-display text-[19px] leading-snug font-semibold tracking-[-0.02em] text-balance">
+              {/* a card that can't spend any more keeps its sentence, struck, as a record */}
+              <p
+                className={cn(
+                  "font-display text-[19px] leading-snug font-semibold tracking-[-0.02em] text-balance",
+                  (c.state === "stopped" || c.state === "ended") && "text-mute line-through",
+                )}
+              >
                 {sentence(c)}
               </p>
               <div>
@@ -349,7 +358,22 @@ export function CardPage({ id }: { id: string }) {
         locked={stopping}
       >
         <div className="flex flex-col gap-4 px-5 pt-4 pb-6 lg:px-6">
-          <p className="text-body-md">{t("card.stop.body")}</p>
+          {/* which card, and what is still moving on it: the page's own paragraph isn't repeated */}
+          <div className="flex items-center gap-3 rounded-lg bg-wash p-3">
+            <span aria-hidden className="aspect-[1.586] w-12 shrink-0 rounded-md bg-ink" />
+            <p className="min-w-0 font-semibold">
+              {c.name}
+              {c.last4 ? (
+                <span className="digits whitespace-nowrap text-mute"> •••• {c.last4}</span>
+              ) : null}
+            </p>
+          </div>
+          <p className="text-body-md">{t("card.stop.sheet")}</p>
+          {openHolds > 0 ? (
+            <p className="text-body-sm text-mute">
+              {t("card.stop.holds", { n: String(openHolds) })}
+            </p>
+          ) : null}
           {stopNote?.id ? <ConditionLine id={stopNote.id} values={{}} /> : null}
           {stopNote?.text ? <p className="text-body-sm text-mute">{stopNote.text}</p> : null}
           <Button size="lg" onClick={() => void stop()} busy={stopping} aria-busy={stopping}>

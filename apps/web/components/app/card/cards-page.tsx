@@ -10,21 +10,11 @@ import { useMe } from "@/components/app/providers"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { Panel, SectionHead, Skeleton } from "@/components/ui/panel"
 import { useHref } from "@/lib/app/base"
-import { isLive, leftLine, purchaseOpen } from "@/lib/app/card"
+import { faceState, isLive, leftLine, purchaseOpen } from "@/lib/app/card"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { NewCard } from "./new-card"
 import { PurchaseRow } from "./purchase-row"
-
-/** The face's state from the card's: frozen shows frost, stopped and ended are dimmed. */
-export const faceState = (c: CardView) =>
-  c.state === "frozen"
-    ? "frozen"
-    : c.state === "making" || c.state === "signing"
-      ? "making"
-      : isLive(c) || c.state === "stopping"
-        ? undefined
-        : "off"
 
 /**
  * Card (`/app/card`): every card with what it has left, Get a card, and the latest purchases across them. Empty:
@@ -80,16 +70,18 @@ export function CardsPage() {
                       <span className="block truncate font-semibold">{c.name}</span>
                       <span className="mt-0.5 block text-body-sm text-mute">{leftLine(c)}</span>
                     </span>
+                    {/* green is kept for delivered and money in: a live card wears the held style */}
                     <span
                       className={cn(
-                        "shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold",
-                        c.state === "ready"
-                          ? "bg-delivered-surface text-delivered"
-                          : c.state === "frozen" || c.state === "making"
-                            ? "bg-wash text-ink"
-                            : "bg-paper text-mute",
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold",
+                        c.state === "ready" || c.state === "frozen" || c.state === "making"
+                          ? "bg-wash text-ink"
+                          : "bg-paper text-mute",
                       )}
                     >
+                      {c.state === "ready" ? (
+                        <span aria-hidden className="size-1.5 rounded-full bg-live" />
+                      ) : null}
                       {t(`card.state.${c.state}`)}
                     </span>
                   </span>
@@ -128,7 +120,6 @@ function Empty({ signedOut = false, onGet }: { signedOut?: boolean; onGet: () =>
       <section className="flex flex-col justify-center rounded-xl border border-rule bg-card p-6 sm:p-8 lg:p-10">
         <h1 className="font-display text-page-title text-balance">{t("card.empty.title")}</h1>
         <p className="mt-2 max-w-md text-body-md text-mute text-pretty">{t("card.empty.body")}</p>
-        <p className="mt-2 max-w-md text-body-sm text-mute">{t("card.empty.try")}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           {signedOut ? (
             <ButtonLink href={`${href("/sign-in")}?next=${encodeURIComponent("/card")}`} size="lg">

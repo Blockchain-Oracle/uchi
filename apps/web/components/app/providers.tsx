@@ -28,7 +28,10 @@ export function useMe() {
   return useQuery({ queryKey: keys.me, queryFn: api.me, refetchInterval: 30_000 })
 }
 
-/** The signed-in balance and starter dollars, live: the account's stream, with polling when it drops. */
+/**
+ * The signed-in balance and starter dollars, live: the account's stream, with polling when it drops. Any change to a
+ * payment, a card or a purchase refreshes what is open.
+ */
 function AccountLive() {
   const qc = useQueryClient()
   const me = useMe().data
@@ -37,6 +40,9 @@ function AccountLive() {
     (e) => {
       if (e.type === "account") qc.setQueryData(keys.me, e.me)
       void qc.invalidateQueries({ queryKey: keys.payments })
+      void qc.invalidateQueries({ queryKey: keys.cards })
+      void qc.invalidateQueries({ queryKey: ["card"] })
+      void qc.invalidateQueries({ queryKey: ["purchase"] })
     },
     { poll: () => qc.invalidateQueries({ queryKey: keys.me }) },
   )

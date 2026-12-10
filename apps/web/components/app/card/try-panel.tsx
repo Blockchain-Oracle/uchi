@@ -118,16 +118,14 @@ export function TryPanel({ c, purchases }: { c: CardView; purchases: PurchaseVie
   const sending = phase.kind === "sending"
   return (
     <Panel aria-labelledby="try" className="flex flex-col gap-4">
-      <div className="flex items-start gap-3">
+      {/* the steps below show the path (issuer → Aevum → answer), so the header is only its name */}
+      <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-butter text-ink">
           <FlaskConical className="size-5" aria-hidden />
         </span>
-        <div className="min-w-0">
-          <h2 id="try" className="font-display text-section-title">
-            {t("try.title")}
-          </h2>
-          <p className="mt-0.5 text-body-sm text-mute">{t("try.line")}</p>
-        </div>
+        <h2 id="try" className="font-display text-section-title">
+          {t("try.title")}
+        </h2>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -219,7 +217,10 @@ export function TryPanel({ c, purchases }: { c: CardView; purchases: PurchaseVie
           {phase.text}
         </p>
       ) : null}
-      <p className="text-body-sm text-mute">{t("card.testNote")}</p>
+      {/* said once: before a purchase is under way, not under every state */}
+      {phase.kind === "idle" && !active ? (
+        <p className="text-body-sm text-mute">{t("card.testNote")}</p>
+      ) : null}
     </Panel>
   )
 }

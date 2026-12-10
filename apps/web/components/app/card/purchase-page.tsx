@@ -103,7 +103,7 @@ function stepsOf(p: PurchaseView): Step[] {
   if (p.holdTx || p.status !== "deciding")
     steps.push({
       key: "held",
-      label: t("purchase.step.held"),
+      label: t("purchase.step.held", { usd: usd(p.held) }),
       at: p.createdAt,
       tx: p.holdTx,
       tone: "done",
@@ -124,7 +124,13 @@ function stepsOf(p: PurchaseView): Step[] {
     })
   }
   if (purchaseOpen(p) && p.status !== "deciding")
-    steps.push({ key: "waiting", label: t("shop.title"), at: null, tx: null, tone: "live" })
+    steps.push({
+      key: "waiting",
+      label: t("purchase.step.waiting"),
+      at: null,
+      tx: null,
+      tone: "live",
+    })
   return steps
 }
 
@@ -329,22 +335,33 @@ export function PurchasePage({ id }: { id: string }) {
           <Field label={t("purchase.card")}>
             <Link href={href(`/card/${p.cardId}`)} className="underline-offset-4 hover:underline">
               {p.cardName}
-              {p.last4 ? <span className="digits text-mute"> •••• {p.last4}</span> : null}
+              {p.last4 ? (
+                <span className="digits whitespace-nowrap text-mute"> •••• {p.last4}</span>
+              ) : null}
             </Link>
           </Field>
           <Field label={t("purchase.when")} align="right">
-            {hydrated ? dateTime(p.createdAt) : "—"}
+            <span className="whitespace-nowrap">{hydrated ? dateTime(p.createdAt) : "—"}</span>
           </Field>
           <Field label={t("purchase.issuerId")}>
             <span className="font-mono text-[13px]">…{p.issuerRef}</span>
           </Field>
-          {p.expiresAt && p.holdTx ? (
+          {p.expiresAt && p.holdTx && purchaseOpen(p) ? (
             <Field label={t("purchase.hold")} align="right">
               {shortDate(p.expiresAt)}
             </Field>
           ) : null}
         </dl>
       </section>
+
+      {/* the page's next step: back to the card it was made with */}
+      <ButtonLink href={href(`/card/${p.cardId}`)} variant="secondary" className="w-fit">
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("purchase.toCard", { name: p.cardName })}
+        {p.last4 ? (
+          <span className="digits whitespace-nowrap text-mute">•••• {p.last4}</span>
+        ) : null}
+      </ButtonLink>
     </div>
   )
 }

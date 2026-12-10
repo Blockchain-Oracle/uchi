@@ -1,5 +1,13 @@
 import { ponder } from "ponder:registry"
-import { accountCreated, escrowEvent, escrowOrder, tokenTransfer, userOpEvent } from "ponder:schema"
+import {
+  accountCreated,
+  allowanceEvent,
+  cardHoldEvent,
+  escrowEvent,
+  escrowOrder,
+  tokenTransfer,
+  userOpEvent,
+} from "ponder:schema"
 
 const lower = (a: string) => a.toLowerCase() as `0x${string}`
 
@@ -125,5 +133,197 @@ ponder.on("Tusd8:Transfer", async ({ event, context }) => {
       tx: event.transaction.hash,
       timestamp: event.block.timestamp,
     })
+    .onConflictDoNothing()
+})
+
+// ------------------------------------------------------------------ the card: holds and allowances
+
+const at = (event: Where) => ({
+  id: `${event.transaction.hash}-${event.log.logIndex}`,
+  block: event.block.number,
+  logIndex: event.log.logIndex,
+  tx: event.transaction.hash,
+  timestamp: event.block.timestamp,
+})
+
+type HoldRow = {
+  holdId?: `0x${string}`
+  account?: `0x${string}`
+  kind: string
+  amount: bigint
+  caller?: `0x${string}`
+}
+const holdRow = (event: Where, r: HoldRow) => ({
+  ...at(event),
+  holdId: r.holdId ? lower(r.holdId) : null,
+  account: r.account ? lower(r.account) : null,
+  kind: r.kind,
+  amount: r.amount,
+  caller: r.caller ? lower(r.caller) : null,
+})
+
+ponder.on("CardHolds:HoldPlaced", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(
+      holdRow(event, { holdId: a.holdId, account: a.account, kind: "placed", amount: a.amount }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:HoldCaptured", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(holdRow(event, { holdId: a.holdId, kind: "captured", amount: a.amount }))
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:HoldReturned", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(holdRow(event, { holdId: a.holdId, kind: "returned", amount: a.amount }))
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:HoldReclaimed", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(
+      holdRow(event, { holdId: a.holdId, kind: "reclaimed", amount: a.amount, caller: a.caller }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:CaptureRefunded", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(holdRow(event, { holdId: a.holdId, kind: "refunded", amount: a.amount }))
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:OwedRecorded", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(holdRow(event, { account: a.account, kind: "owed", amount: a.amount }))
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:OwedPaid", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(
+      holdRow(event, { account: a.account, kind: "owed_paid", amount: a.amount, caller: a.payer }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:OwedCleared", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(holdRow(event, { account: a.account, kind: "owed_cleared", amount: a.amount }))
+    .onConflictDoNothing()
+})
+
+ponder.on("CardHolds:PaidOwedRefunded", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(cardHoldEvent)
+    .values(holdRow(event, { account: a.account, kind: "owed_refunded", amount: a.amount }))
+    .onConflictDoNothing()
+})
+
+type AllowanceRow = {
+  allowanceId: `0x${string}`
+  kind: string
+  ref?: `0x${string}`
+  amount?: bigint
+  periodIndex?: bigint
+}
+const allowanceRow = (event: Where, r: AllowanceRow) => ({
+  ...at(event),
+  allowanceId: lower(r.allowanceId),
+  kind: r.kind,
+  ref: r.ref ? lower(r.ref) : null,
+  amount: r.amount ?? 0n,
+  periodIndex: r.periodIndex ?? null,
+})
+
+ponder.on("Allowances:AllowanceApproved", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(allowanceEvent)
+    .values(
+      allowanceRow(event, { allowanceId: a.allowanceId, kind: "approved", amount: a.capPerPeriod }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("Allowances:AllowanceSpent", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(allowanceEvent)
+    .values(
+      allowanceRow(event, {
+        allowanceId: a.allowanceId,
+        kind: "spent",
+        ref: a.ref,
+        amount: a.amount,
+        periodIndex: a.periodIndex,
+      }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("Allowances:AllowanceCredited", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(allowanceEvent)
+    .values(
+      allowanceRow(event, {
+        allowanceId: a.allowanceId,
+        kind: "credited",
+        ref: a.ref,
+        amount: a.amount,
+        periodIndex: a.periodIndex,
+      }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("Allowances:CreditAfterPeriod", async ({ event, context }) => {
+  const a = event.args
+  await context.db
+    .insert(allowanceEvent)
+    .values(
+      allowanceRow(event, {
+        allowanceId: a.allowanceId,
+        kind: "credit_after_period",
+        ref: a.ref,
+        amount: a.amount,
+        periodIndex: a.periodIndex,
+      }),
+    )
+    .onConflictDoNothing()
+})
+
+ponder.on("Allowances:AllowanceRevoked", async ({ event, context }) => {
+  await context.db
+    .insert(allowanceEvent)
+    .values(allowanceRow(event, { allowanceId: event.args.allowanceId, kind: "revoked" }))
+    .onConflictDoNothing()
+})
+
+ponder.on("Allowances:AllowanceClosed", async ({ event, context }) => {
+  await context.db
+    .insert(allowanceEvent)
+    .values(allowanceRow(event, { allowanceId: event.args.allowanceId, kind: "closed" }))
     .onConflictDoNothing()
 })

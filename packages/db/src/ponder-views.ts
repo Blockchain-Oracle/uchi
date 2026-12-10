@@ -78,6 +78,38 @@ export const tokenTransfer = ponderViews
   })
   .existing()
 
+/** Every card hold event, in chain order: who moved a hold, with which transaction. */
+export const cardHoldEvent = ponderViews
+  .view("card_hold_event", {
+    id: text("id").notNull(),
+    holdId: hex("hold_id"),
+    account: hex("account"),
+    kind: text("kind").notNull(),
+    amount: big("amount").notNull(),
+    caller: hex("caller"),
+    block: big("block").notNull(),
+    logIndex: integer("log_index").notNull(),
+    tx: hex("tx").notNull(),
+    timestamp: big("timestamp").notNull(),
+  })
+  .existing()
+
+/** Every allowance event: approved, spent, credited back, revoked, closed. */
+export const allowanceEvent = ponderViews
+  .view("allowance_event", {
+    id: text("id").notNull(),
+    allowanceId: hex("allowance_id").notNull(),
+    kind: text("kind").notNull(),
+    ref: hex("ref"),
+    amount: big("amount").notNull(),
+    periodIndex: big("period_index"),
+    block: big("block").notNull(),
+    logIndex: integer("log_index").notNull(),
+    tx: hex("tx").notNull(),
+    timestamp: big("timestamp").notNull(),
+  })
+  .existing()
+
 /** Ponder's own checkpoint view: how far the indexer has read. */
 export const ponderCheckpoint = ponderViews
   .view("_ponder_checkpoint", {

@@ -1,11 +1,19 @@
-// Uchi's indexer: the escrow, account creations, operations our paymaster sponsored, and every tUSD8 transfer, read
-// from Aevum over HTTPS (no WebSocket RPC there) in ranges of at most 1,000 blocks.
-import { addresses, billAccountFactoryAbi, billEscrowAbi, firstBlock } from "@uchi/chain"
+// Uchi's indexer: the escrow, the card's holds and allowances, account creations, operations our paymaster sponsored,
+// and every tUSD8 transfer, read from Aevum over HTTPS (no WebSocket RPC there) in ranges of at most 1,000 blocks.
+import {
+  addresses,
+  allowancesAbi,
+  billAccountFactoryAbi,
+  billEscrowAbi,
+  cardHoldsAbi,
+  firstBlock,
+} from "@uchi/chain"
 import {
   AEVUM_BLOCK_TIME_MS,
   AEVUM_CHAIN_ID,
   AEVUM_MAX_LOG_RANGE,
   AEVUM_RPC_URL,
+  UCHI_CONTRACTS,
 } from "@uchi/config"
 import { createConfig } from "ponder"
 import { erc20Abi } from "viem"
@@ -26,6 +34,18 @@ export default createConfig({
       chain: "aevum",
       address: addresses.billEscrow,
       startBlock: firstBlock,
+    },
+    CardHolds: {
+      abi: cardHoldsAbi,
+      chain: "aevum",
+      address: addresses.cardHolds,
+      startBlock: UCHI_CONTRACTS.cardHolds.block,
+    },
+    Allowances: {
+      abi: allowancesAbi,
+      chain: "aevum",
+      address: addresses.allowances,
+      startBlock: UCHI_CONTRACTS.allowances.block,
     },
     AccountFactory: {
       abi: billAccountFactoryAbi,

@@ -3,7 +3,7 @@ import { startAuthentication } from "@simplewebauthn/browser"
 import { t } from "@uchi/i18n"
 import type { CardEmbed } from "lithic-embed"
 import { Eye, EyeOff } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/app/client"
 import { useMethodName } from "@/lib/app/passkey"
@@ -16,7 +16,7 @@ type Phase = "hidden" | "asking" | "loading" | "shown" | "failed"
  * Show details (D-S03-9): a fresh Face ID, then the card issuer's own frames show the number, the date and the code.
  * The number goes from the issuer to its frames; this page never holds it. Hidden again after 60 s.
  */
-export function CardDetails({ cardId }: { cardId: string }) {
+export function CardDetails({ cardId, lead }: { cardId: string; lead?: ReactNode }) {
   const method = useMethodName()
   const [phase, setPhase] = useState<Phase>("hidden")
   const [left, setLeft] = useState(SHOWN_S)
@@ -79,7 +79,9 @@ export function CardDetails({ cardId }: { cardId: string }) {
   const open = phase === "loading" || phase === "shown"
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* the card's own actions share one row of equal buttons (Freeze leads) */}
+      <div className="grid grid-cols-2 gap-2 *:w-full">
+        {lead}
         {open ? (
           <Button variant="secondary" onClick={() => void hide()}>
             <EyeOff className="size-4" aria-hidden />
