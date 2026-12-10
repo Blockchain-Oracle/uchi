@@ -696,7 +696,7 @@ export const enApp = {
   "card.share.you": "Your name, as they know you",
   "card.share.youPlaceholder": "Ada",
   "card.share.readback":
-    "The first phone to open the link keeps the card. Any link you made before stops working.",
+    "The first phone to tap Keep this card holds it. Any link you made before stops working.",
   "card.share.make": "Make the link",
   "card.share.text": "{sharer} shared a card with you on Uchi. Open this on your phone to keep it:",
   "card.share.line": "For {name} · every {period}",
@@ -1019,7 +1019,7 @@ export const enApp = {
   "email.card.details.holder.body": "{holder}, who you shared it with, opened its number on {at}.",
   "email.card.shared.subject": "{card} was shared",
   "email.card.shared.body":
-    "A link for {holder} was made on {at}. The first phone to open it can use the card, inside its limit; any older link stopped working.",
+    "A link for {holder} was made on {at}. The first phone to tap Keep this card can use it, inside its limit; any older link stopped working.",
   "email.card.opened.subject": "Someone opened {card}'s link",
   "email.card.opened.body": "{holder} can now buy with it, inside its limit, from {at}.",
   "email.card.owed.subject": "You owe {usd} on {card}",
