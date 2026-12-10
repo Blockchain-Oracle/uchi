@@ -25,7 +25,17 @@ export function SendRow({ s }: { s: SendView }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-pretty max-sm:line-clamp-2 sm:truncate">
-          {t(`activity.send.${s.status === "signing" ? "sending" : s.status}`)}
+          {s.invoice
+            ? t(
+                s.invoice.kind === "given-back"
+                  ? "activity.send.invoiceBack"
+                  : "activity.send.invoicePaid",
+                {
+                  number: s.invoice.number,
+                  name: s.invoice.name,
+                },
+              )
+            : t(`activity.send.${s.status === "signing" ? "sending" : s.status}`)}
         </span>
         <span className="block text-body-sm text-pretty text-mute sm:truncate">
           {t("send.sentTo")} <span className="digits whitespace-nowrap">{shortAddress(s.to)}</span>{" "}

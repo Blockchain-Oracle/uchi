@@ -8,6 +8,7 @@ import {
   Check,
   ChevronsUpDown,
   CreditCard,
+  FileText,
   History,
   House,
   LogIn,
@@ -49,6 +50,7 @@ const ITEMS: Item[] = [
   { path: "/pay", label: "app.nav.pay", Icon: Zap },
   { path: "/bills", label: "app.nav.bills", Icon: Bookmark },
   { path: "/card", label: "app.nav.card", Icon: CreditCard },
+  { path: "/invoices", label: "app.nav.invoices", Icon: FileText },
   { path: "/activity", label: "app.nav.activity", Icon: History },
   { path: "/autopay", label: "app.nav.autopay", Icon: Repeat },
 ]
@@ -87,6 +89,8 @@ function isFocused(path: string) {
     path.startsWith("/p/") ||
     path.startsWith("/t/") ||
     path.startsWith("/c/") ||
+    path.startsWith("/i/") ||
+    path === "/invoices/new" ||
     path.startsWith("/email/") ||
     // a new device joining: signed out, one job, nowhere else to go yet
     path.startsWith("/join/") ||
@@ -622,7 +626,16 @@ function AccountMenu({
             </a>
           </div>
           <div className="mx-2 my-1 h-px bg-rule" />
-          {/* phones: the dock holds five places; Autopay is reached from here (lg has the sidebar) */}
+          {/* phones: the dock holds five places; Invoices and Autopay are reached from here (lg has the sidebar) */}
+          <Link
+            role="menuitem"
+            href={href("/invoices")}
+            onClick={() => setOpen(false)}
+            className={cn(row, "lg:hidden")}
+          >
+            <FileText className="size-4" aria-hidden />
+            {t("app.nav.invoices")}
+          </Link>
           <Link
             role="menuitem"
             href={href("/autopay")}

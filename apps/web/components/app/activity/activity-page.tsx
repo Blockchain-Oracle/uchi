@@ -353,8 +353,21 @@ export function MoneyInRow({ m }: { m: MoneyInView }) {
           <ArrowDownLeft className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{t("activity.in.title")}</span>
+          <span className="block truncate font-semibold">
+            {m.invoice
+              ? t(
+                  m.invoice.kind === "given-back"
+                    ? "activity.in.invoiceBack"
+                    : "activity.in.invoice",
+                  {
+                    number: m.invoice.number,
+                    name: m.invoice.name,
+                  },
+                )
+              : t("activity.in.title")}
+          </span>
           <span className="block text-body-sm text-pretty text-mute sm:truncate">
+            {m.invoice ? `${t("activity.in.title")} · ` : null}
             {t("activity.in.fromLabel")}{" "}
             <span className="digits whitespace-nowrap">{shortAddress(m.from)}</span> ·{" "}
             <span className="whitespace-nowrap">{when(m.createdAt)}</span>

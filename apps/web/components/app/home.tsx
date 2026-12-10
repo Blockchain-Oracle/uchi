@@ -23,6 +23,7 @@ import {
   Nfc,
   OctagonX,
   Plus,
+  ReceiptText,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -207,9 +208,10 @@ function Balance({
   const rateParts = rate.data
     ? { scaled: BigInt(rate.data.scaled), decimals: rate.data.decimals }
     : null
-  // phone tiles on max-sm variants: cn only joins, so a plain class can lose to the button's own size by CSS order
-  const action =
-    "max-sm:h-auto max-sm:flex-col max-sm:justify-start max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1.5 max-sm:py-3 max-sm:text-center max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-normal sm:text-sm"
+  // what clients owe (S06b): the same list Invoices reads, so the two always agree
+  const owed = useQuery({ queryKey: keys.invoices, queryFn: api.invoices, staleTime: 30_000 })
+  const ghost =
+    "border border-on-ink/25 bg-transparent px-2 text-on-ink hover:bg-white/10 max-sm:text-[14px]"
   return (
     <section
       aria-labelledby="balance"
@@ -278,7 +280,7 @@ function Balance({
         />
       ) : null}
 
-      <dl className="relative mt-auto grid grid-cols-2 gap-2 pt-6">
+      <dl className="relative mt-auto grid grid-cols-2 gap-2 pt-6 min-[480px]:grid-cols-3">
         <div className="rounded-2xl bg-white/[0.07] p-3.5">
           <dt className="text-xs text-on-ink/60">{t("home.balance.ready")}</dt>
           <dd className="amount mt-1 text-lg font-semibold">{usd(me.balance ?? me.lastBalance)}</dd>
@@ -292,26 +294,49 @@ function Balance({
             <dd className="mt-0.5 text-xs text-on-ink/60">{heldWhere(me)}</dd>
           ) : null}
         </div>
+        {/* invoices (S06b): what clients owe, a faint green, opening Invoices; its own row on narrow phones */}
+        <div className="relative rounded-2xl bg-delivered/15 p-3.5 transition-colors has-[a:hover]:bg-delivered/25 max-[479px]:col-span-2">
+          <dt className="text-xs text-on-ink/60">{t("home.balance.owed")}</dt>
+          <dd className="amount mt-1 text-lg font-semibold">
+            <Link
+              href={href("/invoices")}
+              className="flex items-center gap-1 after:absolute after:inset-0 after:rounded-2xl"
+            >
+              {owed.data && owed.data.owed.total !== "0"
+                ? usd(owed.data.owed.total)
+                : t("home.balance.none")}
+              <ChevronRight className="size-4 text-on-ink/60" aria-hidden />
+            </Link>
+          </dd>
+        </div>
       </dl>
 
-      {/* three tiles on phones, one row on tablets, 2 × 2 beside the card on desktops where the card is narrow */}
-      <div className="relative grid grid-cols-3 gap-2 pt-7 sm:flex sm:flex-wrap lg:grid lg:grid-cols-2">
-        <ButtonLink href={href("/pay")} variant="onInk" className={action}>
-          <Zap className="size-5 sm:size-4" aria-hidden />
-          {t("home.action.pay")}
-        </ButtonLink>
-        <Button variant="onInk" onClick={onAdd} className={action}>
-          <Plus className="size-5 sm:size-4" aria-hidden />
-          {t("home.action.add")}
-        </Button>
-        <Button variant="onInk" onClick={onSend} className={action}>
-          <ArrowUpRight className="size-5 sm:size-4" aria-hidden />
-          {t("home.action.send")}
-        </Button>
-        <ButtonLink href={href("/card")} variant="onInk" className={cn(action, "max-sm:hidden")}>
-          <CreditCard className="size-4" aria-hidden />
-          {t("home.action.card")}
-        </ButtonLink>
+      {/* one way out and one way in as paper pills, then Add money, Send and Card as ghost pills (S06b) */}
+      <div className="relative flex flex-col gap-2 pt-7">
+        <div className="grid grid-cols-2 gap-2">
+          <ButtonLink href={href("/pay")} variant="onInk">
+            <Zap className="size-4" aria-hidden />
+            {t("home.action.pay")}
+          </ButtonLink>
+          <ButtonLink href={href("/invoices")} variant="onInk">
+            <ReceiptText className="size-4" aria-hidden />
+            {t("home.action.getPaid")}
+          </ButtonLink>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Button variant="plain" onClick={onAdd} className={ghost}>
+            <Plus className="size-4 max-[379px]:hidden" aria-hidden />
+            {t("home.action.add")}
+          </Button>
+          <Button variant="plain" onClick={onSend} className={ghost}>
+            <ArrowUpRight className="size-4 max-[379px]:hidden" aria-hidden />
+            {t("home.action.send")}
+          </Button>
+          <ButtonLink href={href("/card")} variant="plain" className={ghost}>
+            <CreditCard className="size-4 max-[379px]:hidden" aria-hidden />
+            {t("home.action.card")}
+          </ButtonLink>
+        </div>
       </div>
     </section>
   )

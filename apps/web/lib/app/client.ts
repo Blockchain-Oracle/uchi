@@ -29,6 +29,15 @@ import type {
   EmailOwnerKind,
   EmailView,
   HolderView,
+  InvoiceDraftJSON,
+  InvoiceOpPrepared,
+  InvoiceOpResult,
+  InvoicePublicView,
+  InvoiceSenderView,
+  InvoiceSignPrepared,
+  InvoiceSignResult,
+  InvoicesView,
+  InvoiceWalletPrepared,
   JoinView,
   LinkView,
   Me,
@@ -261,6 +270,45 @@ export const api = {
   sendCancel: (hash: string) => call<{ cancelled: boolean }>("/api/send/cancel", { hash }),
   sendStatus: (hash: string) => call<SendView>("/api/send/status", { hash }),
   sends: () => call<{ sends: SendView[] }>("/api/sends"),
+  /** Give it back (S06b): a Send the paid invoice fixes (its payer, its amount). */
+  sendBack: (invoiceId: string, to: string, amount: string) =>
+    call<SendPreparedAnswer>("/api/send/prepare", { to, amount, invoiceId }),
+
+  // invoices (S06b)
+  invoices: () => call<InvoicesView>("/api/invoices"),
+  invoice: (id: string) => call<InvoiceSenderView>(`/api/invoices/${id}`),
+  invoiceSave: (b: { id?: string; draft: InvoiceDraftJSON; replacesId?: string }) =>
+    call<{ kind: "saved"; id: string } | Condition>("/api/invoices", b),
+  invoiceDelete: async (id: string) => {
+    const res = await fetch(`/api/invoices/${id}`, { method: "DELETE", credentials: "same-origin" })
+    return (await res.json().catch(() => ({ deleted: false }))) as { deleted: boolean }
+  },
+  invoiceCopy: (id: string, correct: boolean) =>
+    call<{ kind: "saved"; id: string } | Condition>(`/api/invoices/${id}/copy`, { correct }),
+  invoiceSignPrepare: (id: string) => call<InvoiceSignPrepared>(`/api/invoices/${id}/sign`, {}),
+  invoiceSignSubmit: (id: string, assertion: unknown) =>
+    call<InvoiceSignResult>(`/api/invoices/${id}/sign/submit`, { assertion }),
+  invoiceCancelPrepare: (id: string) => call<InvoiceOpPrepared>(`/api/invoices/${id}/cancel`, {}),
+  invoiceRemind: (id: string, test = false) =>
+    call<{ kind: "queued" } | Condition>(`/api/invoices/${id}/remind`, { test }),
+  invoiceReminders: (id: string, on: boolean) =>
+    call<{ kind: "ok" } | Condition>(`/api/invoices/${id}/reminders`, { on }),
+  invoiceOpSubmit: (hash: string, assertion: unknown) =>
+    call<InvoiceOpResult | Condition>("/api/invoices/op/submit", { hash, assertion }),
+  invoiceOpCancel: (hash: string) =>
+    call<{ cancelled: boolean }>("/api/invoices/op/cancel", { hash }),
+  publicInvoice: (id: string) => call<InvoicePublicView>(`/api/i/${id}`),
+  invoicePayPrepare: (id: string) => call<InvoiceOpPrepared>(`/api/i/${id}/pay`, {}),
+  invoiceWalletPrepare: (id: string, address: string) =>
+    call<InvoiceWalletPrepared>(`/api/i/${id}/wallet`, { address }),
+  invoiceWalletSubmit: (id: string, signature: string) =>
+    call<{ kind: "sent" } | { kind: "refused" } | Condition>(`/api/i/${id}/wallet/submit`, {
+      signature,
+    }),
+  invoiceReceipt: (id: string, email: string) =>
+    call<{ kind: "queued" } | { kind: "refused" } | { kind: "invalid" }>(`/api/i/${id}/receipt`, {
+      email,
+    }),
   cardFreeze: (cardId: string, frozen: boolean) =>
     call<{ kind: string; state?: string }>("/api/cards/freeze", { cardId, frozen }),
   cardDetailsChallenge: () => call<{ challengeId: string; options: unknown }>("/api/cards/details"),
@@ -437,4 +485,7 @@ export const keys = {
   notices: ["notices"] as const,
   settings: ["settings"] as const,
   join: (id: string) => ["join", id] as const,
+  invoices: ["invoices"] as const,
+  invoice: (id: string) => ["invoice", id] as const,
+  publicInvoice: (id: string) => ["public-invoice", id] as const,
 }
