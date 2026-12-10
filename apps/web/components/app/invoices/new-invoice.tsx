@@ -1,8 +1,8 @@
 "use client"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { InvoiceSenderView } from "@uchi/api"
 import { INVOICE_DUE_CHIPS, INVOICE_LIMITS } from "@uchi/config"
-import { formatNaira, lagosDate, nairaAbout } from "@uchi/core"
+import { formatNaira, invoiceNumber, lagosDate, nairaAbout } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
 import { ArrowLeft, Calendar, FileDown, Plus, ScanFace, ShieldCheck, X } from "lucide-react"
 import Link from "next/link"
@@ -110,10 +110,23 @@ function Form({
     return e
   }, [form, serverErrors])
   const total = totalOf(form)
-  const paper = useMemo(() => previewPaper(form, address), [form, address])
+  // the next number, from the invoices already signed (DESIGN: "INVOICE 0008 · NUMBERED WHEN YOU SIGN")
+  const list = useQuery({ queryKey: keys.invoices, queryFn: api.invoices, staleTime: 30_000 })
+  const next = useMemo(() => {
+    if (!list.data) return null
+    const top = list.data.rows.reduce((m, r) => Math.max(m, r.number ? Number(r.number) : 0), 0)
+    return invoiceNumber(top + 1)
+  }, [list.data])
+  const paper = useMemo(
+    () => previewPaper(form, address, replaces ? null : next),
+    [form, address, next, replaces],
+  )
   const remind = reminderDates(form)
   const client = form.client.name.trim() || t("invoice.new.theClient")
-  const clientFirst = client.split(/\s+/)[0] ?? client
+  // "Remind Northwind…", or "Remind your client…" before a name is typed
+  const clientFirst = form.client.name.trim()
+    ? (form.client.name.trim().split(/\s+/)[0] ?? client)
+    : client
 
   // drafts save a second after the last change, so nothing typed is lost
   const saving = useRef<Promise<string | null> | null>(null)
@@ -242,7 +255,9 @@ function Form({
           <p className="label mt-1.5 text-mute">
             {replaces
               ? t("invoice.new.replaces", { number: replaces.number ?? "" })
-              : t("invoice.new.numbered")}
+              : next
+                ? t("invoice.new.numberedNext", { number: next })
+                : t("invoice.new.numbered")}
           </p>
         </div>
       </div>

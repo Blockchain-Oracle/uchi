@@ -57,7 +57,16 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
   )
 
   const broken = inv.signature === "invalid"
-  const state = broken ? "broken" : inv.state
+  // this page's own payment holds the lease: it isn't "someone" paying (a wallet has no account the server could
+  // name it by, so only the page knows the lease is its own)
+  const mine = inv.leaseMine || busy !== null
+  const state = broken
+    ? "broken"
+    : inv.state === "paying" && mine
+      ? inv.daysOverdue > 0
+        ? "overdue"
+        : "open"
+      : inv.state
   const paper = inv.paper
   const name = inv.sender.name
   const first = inv.sender.first
@@ -175,7 +184,7 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
             </section>
           ) : inv.state === "paid" || inv.state === "refunded" ? (
             <Paid inv={inv} />
-          ) : inv.state === "paying" && !inv.leaseMine ? (
+          ) : inv.state === "paying" && !mine ? (
             <Panel className="flex flex-col gap-3">
               <p className="flex items-center gap-2 font-semibold">
                 <LiveDot />

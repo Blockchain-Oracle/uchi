@@ -115,7 +115,12 @@ export const totalOf = (f: FormState) =>
   }, 0n)
 
 /** The paper as the client will see it, before it has a number or an issue date. */
-export function previewPaper(f: FormState, issuer: string, now = Date.now()): InvoicePaper {
+export function previewPaper(
+  f: FormState,
+  issuer: string,
+  next: string | null = null,
+  now = Date.now(),
+): InvoicePaper {
   const today = lagosDate(now)
   const lines = f.lines
     .filter((l) => l.description.trim() || l.price.trim())
@@ -130,7 +135,8 @@ export function previewPaper(f: FormState, issuer: string, now = Date.now()): In
       }
     })
   return {
-    number: null,
+    // the number it will most likely get; signing fixes the real one
+    number: next,
     issuer: issuer.toLowerCase(),
     from: {
       name: f.from.name.trim(),

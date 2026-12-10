@@ -40,7 +40,7 @@ export default async function InvoiceImage({ params }: { params: Promise<{ id: s
     })
   const state = inv.signature === "invalid" ? "broken" : inv.state
   return shareImage({
-    chip: { label: t(`invoice.state.${state}`), tone: TONE[state] ?? "wash" },
+    chip: { label: t(`og.i.state.${state}`), tone: TONE[state] ?? "wash" },
     amount: formatUsd(BigInt(inv.amount)),
     line: t("og.i.line", {
       number: inv.paper.number ?? "",
@@ -48,6 +48,6 @@ export default async function InvoiceImage({ params }: { params: Promise<{ id: s
       due: paperDate(inv.paper.due, { weekday: false, year: false }),
     }),
     serviceId: null,
-    foot: t("og.foot"),
+    foot: t("og.i.foot"),
   })
 }
