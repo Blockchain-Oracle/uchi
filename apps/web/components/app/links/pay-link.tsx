@@ -493,7 +493,13 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
           })}
         />
       ) : null}
-      {!["cancelled", "replaced", "expired"].includes(link.state) ? (
+      {/* "when it's paid, with the token": once the bill was delivered (or its money came back) there's nothing left to send */}
+      {!["cancelled", "replaced", "expired"].includes(link.state) &&
+      !(
+        link.state === "paid" &&
+        link.payment &&
+        (link.payment.status === "delivered" || isFinal(link.payment.status))
+      ) ? (
         <EmailField
           owner={link.viewer.signedIn ? "account" : "link"}
           id={link.viewer.signedIn ? undefined : link.id}
