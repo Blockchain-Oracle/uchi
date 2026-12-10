@@ -71,11 +71,15 @@ export function PayLink({ initial }: { initial: LinkView }) {
     { poll: () => q.refetch().then(() => undefined), done },
   )
 
-  const payable = (link.state === "open" || link.state === "refunded") && !link.viewer.owner
-  // the payer's own attempt that took nothing (a wallet's funding refused) doesn't shut the link on them: they pay again
-  const again = payable && link.viewer.payer && pay?.status === "not_funded"
+  // the payer's own attempt before its money moved (Face ID or the wallet still signing) or one that took nothing: the
+  // ways to pay stay on the page, so the review or the wallet steps carry on and a refused attempt can be tried again
+  const trying = link.viewer.payer && (pay?.status === "signing" || pay?.status === "not_funded")
+  const payable =
+    !link.viewer.owner &&
+    (link.state === "open" || link.state === "refunded" || (link.state === "being_paid" && trying))
   const pv = useQuery({
-    queryKey: ["link-preview", id, link.state],
+    // the payer's own lease is still a payable link to them: no fresh price just because they started
+    queryKey: ["link-preview", id, link.state === "being_paid" ? "open" : link.state],
     queryFn: () => api.linkPreview(id),
     enabled: payable,
     refetchInterval: 45_000,
@@ -130,7 +134,7 @@ export function PayLink({ initial }: { initial: LinkView }) {
 
       {link.viewer.owner ? (
         <Owner link={link} onChange={(l) => qc.setQueryData(key, l)} />
-      ) : link.state === "paid" || (link.viewer.payer && pay && !again) ? (
+      ) : link.state === "paid" || (link.viewer.payer && pay && !trying) ? (
         <Paid link={link} />
       ) : payable && !stop ? (
         <Payable
