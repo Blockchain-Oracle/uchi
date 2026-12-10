@@ -5,18 +5,27 @@ import { AEVUM_EXPLORER_URL } from "@uchi/config"
 import { formatUsd, parseUsd } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import { ArrowUpRight, Check, ClipboardPaste } from "lucide-react"
-import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ConditionLine } from "@/components/ui/condition"
+import { ConditionLine, fixLabel } from "@/components/ui/condition"
 import { field } from "@/components/ui/field"
 import { LiveDot } from "@/components/ui/panel"
 import { Sheet } from "@/components/ui/sheet"
+import { useHref } from "@/lib/app/base"
 import { api, keys } from "@/lib/app/client"
+import { cn } from "@/lib/app/cn"
 import { shortAddress, usd } from "@/lib/app/format"
 import { signHash, useMethodName } from "@/lib/app/passkey"
 import { useMe } from "./providers"
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/
+/** The server's refusals that are about the address: said under the To field, with its fix, like a wrong address. */
+const ADDRESS_PROBLEMS = new Set([
+  "send-address-invalid",
+  "send-address-self",
+  "send-address-stuck",
+])
 
 type Problem = { id: string; values: Record<string, string> } | "system" | "cancelled"
 
@@ -44,6 +53,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [sent, setSent] = useState<SendView | null>(null)
   const [tried, setTried] = useState(false)
+  const toRef = useRef<HTMLTextAreaElement>(null)
   const canPaste = typeof navigator !== "undefined" && "clipboard" in navigator
 
   if (!me?.signedIn) return <p className="text-body-md">{t("send.none")}</p>
@@ -55,10 +65,25 @@ function SendBody({ onClose }: { onClose: () => void }) {
   // said once the address is whole or Send was pressed, never while it is still being typed
   const showBad = badAddress && (tried || address.length >= 42)
   const missing = !address ? "send.missing.to" : amount <= 0n ? "send.missing.amount" : null
+  // the server's answer was about what the form held then: any change makes it stale
+  const addressProblem =
+    problem && typeof problem === "object" && ADDRESS_PROBLEMS.has(problem.id) ? problem : null
+  const fieldProblem = showBad ? { id: "send-address-invalid", values: {} } : addressProblem
+
+  function setAddress(v: string) {
+    // an address has no spaces or line breaks: a pasted one often carries them
+    setTo(v.replace(/\s+/g, ""))
+    setProblem(null)
+  }
 
   async function paste() {
     const text = await navigator.clipboard.readText().catch(() => "")
-    if (text) setTo(text.trim())
+    if (text) setAddress(text)
+  }
+
+  function checkAddress() {
+    toRef.current?.focus()
+    toRef.current?.select()
   }
 
   async function send(e: React.FormEvent) {
@@ -96,36 +121,63 @@ function SendBody({ onClose }: { onClose: () => void }) {
   return (
     <form onSubmit={(e) => void send(e)} className="flex flex-col gap-5" noValidate>
       <p className="text-body-sm text-mute">{t("send.have", { usd: usd(balance.toString()) })}</p>
-      <label className="flex flex-col gap-1.5">
-        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="text-[14px] font-semibold">{t("send.to")}</span>
-          <span className="text-body-sm text-mute">{t("send.toHint")}</span>
-        </span>
-        <div className="relative">
-          <input
-            className={`${field} digits w-full pr-24 text-[15px]`}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            placeholder="0x…"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            inputMode="text"
-            aria-invalid={showBad}
-          />
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="send-to" className="text-[14px] font-semibold">
+            {t("send.to")}
+          </label>
           {canPaste ? (
             <button
               type="button"
               onClick={() => void paste()}
-              className="absolute top-1/2 right-2 flex h-10 -translate-y-1/2 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink hover:bg-wash"
+              className="-my-2 flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink hover:bg-wash"
             >
               <ClipboardPaste className="size-4" aria-hidden />
               {t("send.paste")}
             </button>
           ) : null}
         </div>
-        {showBad ? <ConditionLine id="send-address-invalid" field /> : null}
-      </label>
+        {/* two lines in mono: the whole address is always in view, since this is where it's checked */}
+        <textarea
+          id="send-to"
+          ref={toRef}
+          rows={2}
+          className={cn(
+            // the field's look without its one-line height
+            field.replace("h-14 ", ""),
+            "digits w-full resize-none py-3 text-[15px] leading-[1.45] break-all aria-invalid:border-danger",
+          )}
+          value={to}
+          onChange={(e) => setAddress(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }
+          }}
+          placeholder={t("send.toHint")}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-invalid={fieldProblem !== null}
+        />
+        {fieldProblem ? (
+          <ConditionLine
+            id={fieldProblem.id}
+            values={fieldProblem.values}
+            field
+            action={
+              <button
+                type="button"
+                onClick={checkAddress}
+                className="font-semibold text-ink underline underline-offset-4"
+              >
+                {fixLabel(fieldProblem.id)}
+              </button>
+            }
+          />
+        ) : null}
+      </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-[14px] font-semibold">{t("send.amount")}</span>
         <div className="relative">
@@ -141,6 +193,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
             onChange={(e) => {
               setAll(false)
               setTyped(e.target.value)
+              setProblem(null)
             }}
             placeholder="0.00"
             inputMode="decimal"
@@ -150,7 +203,10 @@ function SendBody({ onClose }: { onClose: () => void }) {
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="button"
-            onClick={() => setAll(true)}
+            onClick={() => {
+              setAll(true)
+              setProblem(null)
+            }}
             aria-pressed={all}
             disabled={balance === 0n}
             className="h-9 rounded-full border border-rule bg-card px-3.5 text-sm font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-on-ink disabled:text-mute"
@@ -168,7 +224,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
         <p role="status" className="text-body-sm text-mute">
           {t("send.cancelled")}
         </p>
-      ) : problem ? (
+      ) : problem && !addressProblem ? (
         <ConditionLine id={problem.id} values={problem.values} />
       ) : null}
       <div className="flex flex-col gap-2">
@@ -193,18 +249,28 @@ function SendBody({ onClose }: { onClose: () => void }) {
 /** After Face ID: on its way, then sent with its transaction on Aevum (followed every 1.5 s). */
 function Sent({ first, onDone }: { first: SendView; onDone: () => void }) {
   const qc = useQueryClient()
+  const href = useHref()
   const [s, setS] = useState(first)
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: keys.me })
+    void qc.invalidateQueries({ queryKey: keys.sends })
+  }
   useEffect(() => {
     if (s.status !== "sending") return
     const id = setInterval(async () => {
       const next = await api.sendStatus(s.hash).catch(() => null)
       if (next && next.status !== "sending") {
         setS(next)
-        void qc.invalidateQueries({ queryKey: keys.me })
+        refresh()
       }
     }, 1_500)
     return () => clearInterval(id)
-  }, [s.status, s.hash, qc])
+  }, [s.status, s.hash])
+  // a send that came back already sent: the balance read before it was mined is read again once the chain has it
+  useEffect(() => {
+    const id = setTimeout(refresh, 1_500)
+    return () => clearTimeout(id)
+  }, [])
 
   const failed = s.status === "failed"
   return (
@@ -241,18 +307,36 @@ function Sent({ first, onDone }: { first: SendView; onDone: () => void }) {
           <LiveDot />
           {t("send.sending", { usd: usd(s.amount) })}
         </p>
-      ) : s.tx ? (
-        <a
-          href={`${AEVUM_EXPLORER_URL}/tx/${s.tx}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 text-body-sm font-semibold underline-offset-4 hover:underline"
-        >
-          {t("send.view")}
-          <ArrowUpRight className="size-4" aria-hidden />
-        </a>
-      ) : null}
-      <Button size="lg" variant={s.status === "sent" ? "primary" : "secondary"} onClick={onDone}>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-body-sm font-semibold">
+          {s.tx ? (
+            <a
+              href={`${AEVUM_EXPLORER_URL}/tx/${s.tx}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+            >
+              {t("send.view")}
+              <ArrowUpRight className="size-4" aria-hidden />
+            </a>
+          ) : null}
+          <Link
+            href={href("/activity")}
+            onClick={onDone}
+            className="text-mute underline-offset-4 hover:text-ink hover:underline"
+          >
+            {t("send.seeActivity")}
+          </Link>
+        </div>
+      )}
+      <Button
+        size="lg"
+        variant={s.status === "sent" ? "primary" : "secondary"}
+        onClick={() => {
+          refresh()
+          onDone()
+        }}
+      >
         {t("send.done")}
       </Button>
     </div>

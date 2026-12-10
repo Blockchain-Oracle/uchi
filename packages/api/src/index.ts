@@ -594,4 +594,6 @@ export type SendView = {
   to: string
   amount: string
   tx: string | null
+  /** ISO time it was made, so Activity and Recent can place it among payments. */
+  createdAt: string
 }

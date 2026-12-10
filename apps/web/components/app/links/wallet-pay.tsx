@@ -35,11 +35,14 @@ export function WalletPay({
   preview,
   onPreview,
   onSent,
+  onBusy,
 }: {
   link: LinkView
   preview: Preview | null
   onPreview: (p: Preview) => void
   onSent: () => void
+  /** while the steps run, the page's other way to pay waits (one payment path, one ink action at a time) */
+  onBusy?: (busy: boolean) => void
 }) {
   const [found, setFound] = useState<BrowserWallet[] | null>(null)
   const [coarse, setCoarse] = useState(false)
@@ -50,6 +53,9 @@ export function WalletPay({
   const [now, setNow] = useState(() => Date.now())
   const since = useRef(Date.now())
   const live = useRef<Eip1193 | null>(null)
+  // the wallet already connected and on Aevum: a new price carries on from there instead of starting over
+  const last = useRef<Connect | null>(null)
+  const [onNetwork, setOnNetwork] = useState(false)
 
   useEffect(() => {
     setCoarse(window.matchMedia("(pointer: coarse)").matches)
@@ -62,20 +68,22 @@ export function WalletPay({
     return () => clearInterval(id)
   }, [step])
 
-  const go = async (connect: Connect) => {
-    if (!preview) return
+  const go = async (connect: Connect, price: Preview | null = preview) => {
+    if (!price) return
+    last.current = connect
     setNote(null)
     setStep("connect")
     try {
       const w = await connect()
       live.current = w.provider
-      setWho({ name: w.name, address: null })
+      setWho((was) => (was?.name === w.name ? was : { name: w.name, address: null }))
       const address = await accountOf(w.provider)
       setWho({ name: w.name, address })
       setStep("network")
       await onAevum(w.provider)
+      setOnNetwork(true)
       setStep("sign")
-      const r = await api.walletPrepare(link.id, preview.previewId, address)
+      const r = await api.walletPrepare(link.id, price.previewId, address)
       if (r.kind === "price-moved") {
         onPreview(r.preview)
         setNote({ id: "price-moved", values: { total: usd(r.preview.usd) } })
@@ -124,6 +132,23 @@ export function WalletPay({
   }
 
   const busy = step !== null
+  useEffect(() => onBusy?.(busy), [busy, onBusy])
+
+  /** The hold ended before the wallet signed: today's price again, then the same wallet carries on (C6). */
+  const newPrice = async () => {
+    setNote(null)
+    const r = await api.linkPreview(link.id).catch(() => null)
+    if (r?.kind !== "preview") {
+      setNote(
+        r?.kind === "condition"
+          ? { id: r.id, values: r.values }
+          : { id: "rate-unavailable", values: {} },
+      )
+      return
+    }
+    onPreview(r.preview)
+    if (last.current) await go(last.current, r.preview)
+  }
   const quiet = busy && step !== "send" && now - since.current > 10_000
   const here = typeof window === "undefined" ? "" : window.location.href
 
@@ -135,7 +160,10 @@ export function WalletPay({
         <ol className="flex flex-col gap-1">
           {STEPS.map((s, i) => {
             const at = step ? STEPS.indexOf(step) : who?.address ? -1 : 0
-            const state = step === null ? "next" : i < at ? "done" : i === at ? "now" : "next"
+            // between tries, what the wallet already did stays done: connected, and on Aevum
+            const kept = (s === "connect" && who?.address) || (s === "network" && onNetwork)
+            const state =
+              step === null ? (kept ? "done" : "next") : i < at ? "done" : i === at ? "now" : "next"
             return (
               <li key={s} className="flex min-h-11 items-center gap-3">
                 <span
@@ -163,8 +191,8 @@ export function WalletPay({
                     {t(`p.wallet.step.${s}`)}
                   </span>
                   {s === "connect" && who?.address ? (
-                    <span className="digits block text-[13px] text-mute">
-                      {who.name} · {shortAddress(who.address)}
+                    <span className="block text-[13px] text-mute">
+                      {who.name} · <span className="digits">{shortAddress(who.address)}</span>
                     </span>
                   ) : null}
                   {s === "sign" && state === "now" && holdUntil ? (
@@ -186,7 +214,15 @@ export function WalletPay({
           id={note.id}
           values={note.values}
           action={
-            note.id === "wallet-not-enough" ? (
+            note.id === "quote-expired" && last.current ? (
+              <button
+                type="button"
+                onClick={() => void newPrice()}
+                className="font-semibold text-ink underline underline-offset-4"
+              >
+                {fixLabel("quote-expired")}
+              </button>
+            ) : note.id === "wallet-not-enough" ? (
               <a
                 href={QDAY_WEB_FAUCET_URL}
                 target="_blank"

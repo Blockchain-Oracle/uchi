@@ -5,6 +5,7 @@ import { Bookmark, History } from "lucide-react"
 import { Saved } from "@/components/app/home"
 import { PaymentRow } from "@/components/app/payment-row"
 import { useMe } from "@/components/app/providers"
+import { SendRow } from "@/components/app/send-row"
 import { ButtonLink } from "@/components/ui/button"
 import { PageTitle, Panel, Skeleton } from "@/components/ui/panel"
 import { useHref } from "@/lib/app/base"
@@ -89,6 +90,22 @@ export function Activity() {
     queryFn: api.payments,
     enabled: me?.signedIn === true,
   })
+  const sends = useQuery({
+    queryKey: keys.sends,
+    queryFn: api.sends,
+    enabled: me?.signedIn === true,
+  })
+  // payments and sends together, newest first: dollars that left the account have a record here too
+  const rows = [
+    ...(q.data?.payments ?? []).map((p) => ({
+      at: p.createdAt,
+      el: <PaymentRow key={p.id} p={p} />,
+    })),
+    ...(sends.data?.sends ?? []).map((s) => ({
+      at: s.createdAt,
+      el: <SendRow key={s.hash} s={s} />,
+    })),
+  ].sort((a, b) => b.at.localeCompare(a.at))
   return (
     <div data-wide className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <PageTitle title={t("activity.title")} line={t("activity.line")} />
@@ -101,7 +118,7 @@ export function Activity() {
         />
       ) : q.isPending ? (
         <Rows />
-      ) : !q.data?.payments.length ? (
+      ) : rows.length === 0 ? (
         <Empty
           Icon={History}
           title={t("activity.empty")}
@@ -111,11 +128,7 @@ export function Activity() {
       ) : (
         <>
           <Panel className="p-2 sm:p-2">
-            <ul className="flex flex-col">
-              {q.data.payments.map((p) => (
-                <PaymentRow key={p.id} p={p} />
-              ))}
-            </ul>
+            <ul className="flex flex-col">{rows.map((r) => r.el)}</ul>
           </Panel>
           <p className="px-1 text-body-sm text-mute">{t("activity.more")}</p>
         </>

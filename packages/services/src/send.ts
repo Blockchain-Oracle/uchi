@@ -22,7 +22,7 @@ import {
 } from "@uchi/config"
 import { type ConditionId, can } from "@uchi/core"
 import { type Db, payment, userOp } from "@uchi/db"
-import { and, eq, gt, inArray, sql } from "drizzle-orm"
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm"
 import { erc20Abi, getAddress, type Hex, zeroAddress } from "viem"
 import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
@@ -291,5 +291,26 @@ function view(row: typeof userOp.$inferSelect): SendView {
     to: row.sendTo ?? "",
     amount: (row.amount ?? 0n).toString(),
     tx: row.txHash,
+    createdAt: row.createdAt.toISOString(),
   }
+}
+
+/**
+ * The viewer's sends that left or are leaving (the newest 20, like Activity's payments), so a send has a record in
+ * Uchi and not only on the explorer. One that never got Face ID isn't a send.
+ */
+export async function sendsOf(db: Db, viewer: Viewer): Promise<SendView[]> {
+  const rows = await db
+    .select()
+    .from(userOp)
+    .where(
+      and(
+        eq(userOp.accountId, viewer.accountId),
+        eq(userOp.purpose, "send"),
+        inArray(userOp.status, ["sending", "included", "failed"]),
+      ),
+    )
+    .orderBy(desc(userOp.createdAt))
+    .limit(20)
+  return rows.map(view)
 }

@@ -11,6 +11,7 @@ import {
   PencilLine,
   ScanFace,
   ShieldCheck,
+  Undo2,
   Wallet,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -92,9 +93,11 @@ export function PayLink({ initial }: { initial: LinkView }) {
   const stop: Stop | null =
     pv.data && pv.data.kind === "condition" ? { id: pv.data.id, values: pv.data.values } : null
 
+  // the asker of a link that can be paid again reads it as they made it: the naira, the dollars set when someone pays
+  const ownerOpen = link.viewer.owner && ["open", "refunded", "being_paid"].includes(link.state)
   const money = preview
     ? usd(preview.usd)
-    : pay
+    : pay && !ownerOpen
       ? usd(pay.usd)
       : payable && pv.isPending
         ? null
@@ -118,7 +121,7 @@ export function PayLink({ initial }: { initial: LinkView }) {
         under={
           preview
             ? t("p.rate", { naira: naira(preview.kobo), rate: preview.rate.text })
-            : money && (preview || pay)
+            : money && pay && !ownerOpen
               ? naira(link.bill.kobo)
               : link.viewer.owner && open
                 ? t("link.theyPay.note")
@@ -198,6 +201,7 @@ function Banner({ link, stop }: { link: LinkView; stop: Stop | null }) {
   if (link.viewer.owner) return null
   const asker = link.askedBy
   let tone: "ink" | "wash" | "refund" | "warning" = "wash"
+  let Icon: typeof Undo2 | null = null
   let text: string | null = null
   let action: React.ReactNode = null
   if (stop?.id === "name-changed") {
@@ -220,8 +224,10 @@ function Banner({ link, stop }: { link: LinkView; stop: Stop | null }) {
     ) : null
   } else if (link.state === "refunded") {
     tone = "refund"
+    Icon = Undo2
     text = t("p.state.refunded")
   } else if (link.state === "open" && link.viewer.payer && link.payment?.status === "not_funded") {
+    Icon = ShieldCheck
     text = t("p.state.tookNothing")
   } else if (stop) {
     return <ConditionLine id={stop.id} values={stop.values} />
@@ -244,6 +250,8 @@ function Banner({ link, stop }: { link: LinkView; stop: Stop | null }) {
             aria-hidden
             className="size-2 shrink-0 rounded-full bg-live motion-safe:animate-pulse"
           />
+        ) : Icon ? (
+          <Icon className="size-4 shrink-0" aria-hidden />
         ) : null}
         {text}
       </span>
@@ -277,6 +285,7 @@ export function Payable({
 }) {
   const [reviewing, setReviewing] = useState(start === "review")
   const [wallet, setWallet] = useState(start === "wallet")
+  const [walletBusy, setWalletBusy] = useState(false)
   const { method, Glyph } = usePayMethod()
   const kind = link.bill.kind as BillKind
   const numberKind = t(
@@ -293,12 +302,23 @@ export function Payable({
       ) : link.viewer.signedIn ? (
         <p className="text-[14px] text-mute">{t("p.firstTime", { numberKind })}</p>
       ) : null}
-      <Button size="lg" className="w-full" disabled={!preview} onClick={() => setReviewing(true)}>
+      <Button
+        size="lg"
+        className="w-full"
+        disabled={!preview || walletBusy}
+        onClick={() => setReviewing(true)}
+      >
         <Glyph className="size-5" aria-hidden />
         {t("p.payWith", { usd: preview ? usd(preview.usd) : "…", method })}
       </Button>
       {wallet ? (
-        <WalletPay link={link} preview={preview} onPreview={onPreview} onSent={onSent} />
+        <WalletPay
+          link={link}
+          preview={preview}
+          onPreview={onPreview}
+          onSent={onSent}
+          onBusy={setWalletBusy}
+        />
       ) : (
         <Button variant="quiet" className="w-full" onClick={() => setWallet(true)}>
           <Wallet className="size-4" aria-hidden />
@@ -408,17 +428,46 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
     }
   }
 
+  // a link that ended without its bill waits on the asker: the state and its way forward sit on top, not under the QR
+  const waiting = link.state === "refunded" || link.state === "expired"
+  const againRow = (
+    <div className="flex flex-wrap gap-2">
+      <Button busy={busy} onClick={() => void run("again")}>
+        {t("link.again")}
+      </Button>
+      {link.state !== "expired" ? (
+        <Button variant="secondary" disabled={busy} onClick={() => setConfirm(true)}>
+          {t("link.cancel")}
+        </Button>
+      ) : null}
+    </div>
+  )
+
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[22px] bg-wash px-4 py-3.5">
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2 rounded-[22px] px-4 py-3.5",
+          link.state === "refunded" ? "bg-refund-surface text-refund" : "bg-wash",
+        )}
+      >
         <p className="text-[15px] font-semibold">{t("p.manage")}</p>
-        <p className="text-[14px] text-mute">{state}</p>
+        <p
+          className={cn(
+            "flex items-center gap-1.5 text-[14px]",
+            link.state === "refunded" ? "font-medium" : "text-mute",
+          )}
+        >
+          {link.state === "refunded" ? <Undo2 className="size-4 shrink-0" aria-hidden /> : null}
+          {state}
+        </p>
         {/* the asker's own way to the link that replaced this one (payers get it in the banner) */}
         {link.state === "replaced" && link.replacedBy ? (
           <ButtonLink href={href(`/p/${link.replacedBy}`)} size="sm" variant="secondary">
             {t("condition.link-replaced.fix")}
           </ButtonLink>
         ) : null}
+        {waiting ? <div className="basis-full pt-1.5">{againRow}</div> : null}
       </div>
       {link.state === "paid" ? <Paid link={link} /> : null}
       {shareable ? (
@@ -441,13 +490,8 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
         />
       ) : null}
       {note ? <ConditionLine id={note.id} values={note.values} /> : null}
-      {changeable ? (
+      {changeable && !waiting ? (
         <div className="flex flex-wrap gap-2">
-          {link.state !== "open" ? (
-            <Button busy={busy} onClick={() => void run("again")}>
-              {t("link.again")}
-            </Button>
-          ) : null}
           {link.state === "open" && link.owner ? (
             <Button variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
               <PencilLine className="size-4" aria-hidden />

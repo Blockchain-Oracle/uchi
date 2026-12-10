@@ -1,6 +1,6 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
-import type { LinkView, Me, PurchaseView } from "@uchi/api"
+import type { LinkView, Me, PurchaseView, SendView } from "@uchi/api"
 import { BILL_KINDS, type BillerId, NIGERIA_BILLERS } from "@uchi/config"
 import { nairaAbout } from "@uchi/core"
 import { t } from "@uchi/i18n"
@@ -11,7 +11,6 @@ import {
   ChevronRight,
   CreditCard,
   FlaskConical,
-  History,
   Link2,
   Plus,
   RotateCcw,
@@ -40,6 +39,7 @@ import { left } from "./links/bill-card"
 import { PaymentRow } from "./payment-row"
 import { useMe } from "./providers"
 import { Send } from "./send"
+import { SendRow } from "./send-row"
 
 const INTRO_KEY = "uchi.intro.seen"
 
@@ -54,6 +54,7 @@ export function Home() {
   const payments = useQuery({ queryKey: keys.payments, queryFn: api.payments, enabled: member })
   const saved = useQuery({ queryKey: keys.savedBills, queryFn: api.savedBills, enabled: member })
   const cards = useQuery({ queryKey: keys.cards, queryFn: api.cards, enabled: member })
+  const sends = useQuery({ queryKey: keys.sends, queryFn: api.sends, enabled: member })
   // links this account or this browser asked for (a visitor's too: the browser owns them until it signs in)
   const links = useQuery({ queryKey: keys.links, queryFn: api.links, enabled: me !== undefined })
   const asked = (links.data?.links ?? []).filter((l) => LINK_SHOWN.has(l.state)).slice(0, 4)
@@ -66,6 +67,7 @@ export function Home() {
       at: p.createdAt,
       p,
     })),
+    ...(sends.data?.sends ?? []).map((s) => ({ type: "send" as const, at: s.createdAt, s })),
   ].sort((a, b) => b.at.localeCompare(a.at))
   const needs = list.filter((p) => p.status === "taking_longer" || p.status === "unresolved")
   const [adding, setAdding] = useState(false)
@@ -181,7 +183,7 @@ function Balance({
     : null
   // phone tiles on max-sm variants: cn only joins, so a plain class can lose to the button's own size by CSS order
   const action =
-    "max-sm:h-auto max-sm:flex-col max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1 max-sm:py-3 max-sm:text-[13px] sm:text-sm"
+    "max-sm:h-auto max-sm:flex-col max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1.5 max-sm:py-3 max-sm:text-center max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-normal sm:text-sm"
   return (
     <section
       aria-labelledby="balance"
@@ -266,7 +268,8 @@ function Balance({
         </div>
       </dl>
 
-      <div className="relative grid grid-cols-3 gap-2 pt-7 sm:flex sm:flex-wrap">
+      {/* three tiles on phones, one row on tablets, 2 × 2 beside the card on desktops where the card is narrow */}
+      <div className="relative grid grid-cols-3 gap-2 pt-7 sm:flex sm:flex-wrap lg:grid lg:grid-cols-2">
         <ButtonLink href={href("/pay")} variant="onInk" className={action}>
           <Zap className="size-5 sm:size-4" aria-hidden />
           {t("home.action.pay")}
@@ -279,15 +282,6 @@ function Balance({
           <ArrowUpRight className="size-5 sm:size-4" aria-hidden />
           {t("home.action.send")}
         </Button>
-        {/* phones reach Activity from the dock */}
-        <ButtonLink
-          href={href("/activity")}
-          variant="onInk"
-          className={cn(action, "max-xl:hidden")}
-        >
-          <History className="size-5 sm:size-4" aria-hidden />
-          {t("home.action.activity")}
-        </ButtonLink>
         <ButtonLink href={href("/card")} variant="onInk" className={cn(action, "max-sm:hidden")}>
           <CreditCard className="size-4" aria-hidden />
           {t("home.action.card")}
@@ -760,6 +754,7 @@ function YourLinks({ links }: { links: LinkView[] }) {
 type Recent =
   | { type: "payment"; at: string; p: Parameters<typeof PaymentRow>[0]["p"] }
   | { type: "purchase"; at: string; p: PurchaseView }
+  | { type: "send"; at: string; s: SendView }
 
 function RecentList({ list }: { list: Recent[] }) {
   const href = useHref()
@@ -778,8 +773,10 @@ function RecentList({ list }: { list: Recent[] }) {
         {list.map((r) =>
           r.type === "payment" ? (
             <PaymentRow key={r.p.id} p={r.p} />
-          ) : (
+          ) : r.type === "purchase" ? (
             <PurchaseRow key={r.p.id} p={r.p} />
+          ) : (
+            <SendRow key={r.s.hash} s={r.s} />
           ),
         )}
       </ul>

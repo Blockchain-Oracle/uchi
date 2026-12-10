@@ -227,6 +227,7 @@ export const api = {
     ),
   sendCancel: (hash: string) => call<{ cancelled: boolean }>("/api/send/cancel", { hash }),
   sendStatus: (hash: string) => call<SendView>("/api/send/status", { hash }),
+  sends: () => call<{ sends: SendView[] }>("/api/sends"),
   cardFreeze: (cardId: string, frozen: boolean) =>
     call<{ kind: string; state?: string }>("/api/cards/freeze", { cardId, frozen }),
   cardDetailsChallenge: () => call<{ challengeId: string; options: unknown }>("/api/cards/details"),
@@ -276,6 +277,7 @@ export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "
 export const keys = {
   me: ["me"] as const,
   payments: ["payments"] as const,
+  sends: ["sends"] as const,
   payment: (id: string) => ["payment", id] as const,
   savedBills: ["saved-bills"] as const,
   links: ["links"] as const,

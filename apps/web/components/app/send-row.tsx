@@ -1,0 +1,70 @@
+"use client"
+import type { SendView } from "@uchi/api"
+import { AEVUM_EXPLORER_URL } from "@uchi/config"
+import { t } from "@uchi/i18n"
+import { ArrowUpRight } from "lucide-react"
+import { cn } from "@/lib/app/cn"
+import { clock, shortAddress, usd } from "@/lib/app/format"
+
+/**
+ * A send in a list (Activity, Home's Recent), beside payments: an arrow disc, where it went, the dollars and the time,
+ * and the transaction on Aevum, which is where a send lives once it left.
+ */
+export function SendRow({ s }: { s: SendView }) {
+  const failed = s.status === "failed"
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-11 shrink-0 place-items-center rounded-full",
+          failed ? "bg-wash text-mute" : "bg-butter text-ink",
+        )}
+      >
+        <ArrowUpRight className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">
+          {t(`activity.send.${s.status === "signing" ? "sending" : s.status}`)}
+        </span>
+        <span className="block truncate text-body-sm text-mute">
+          {t("send.sentTo")} <span className="digits">{shortAddress(s.to)}</span> ·{" "}
+          {clock(s.createdAt)}
+        </span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        <span
+          className={cn(
+            "amount font-display text-[17px] font-semibold tracking-[-0.02em]",
+            failed && "text-mute line-through",
+          )}
+        >
+          {usd(s.amount)}
+        </span>
+        {s.tx ? (
+          <span className="inline-flex items-center gap-1 text-body-sm text-mute">
+            {t("activity.send.onAevum")}
+            <ArrowUpRight className="size-3.5" aria-hidden />
+          </span>
+        ) : null}
+      </span>
+    </>
+  )
+  const row = "flex items-center gap-3 rounded-lg px-4 py-3.5 sm:gap-4 sm:px-5"
+  return (
+    <li>
+      {s.tx ? (
+        <a
+          href={`${AEVUM_EXPLORER_URL}/tx/${s.tx}`}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(row, "transition-colors hover:bg-paper")}
+        >
+          {body}
+        </a>
+      ) : (
+        <div className={row}>{body}</div>
+      )}
+    </li>
+  )
+}
