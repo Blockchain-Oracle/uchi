@@ -1402,6 +1402,7 @@ export const enApp = {
   "refused.pill": "Refused",
   "payment.by": "by {app}",
   "payment.byAuto": "Auto top-up",
+  "payment.fromAuto": "Paid by its auto top-up · Open it",
   "payment.byFamily": "{name} paid",
   "home.needs.refused": "{app} was refused · {time}",
   // ── Autopay → AI apps, and an AI app's allowance page (flows/allowance.md)

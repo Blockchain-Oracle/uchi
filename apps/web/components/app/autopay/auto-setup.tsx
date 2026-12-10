@@ -415,7 +415,8 @@ export function AutoSetup({
                     ? naira(kobo)
                     : "…",
               label: bill.label,
-              when: scheduleWords(schedule).toLowerCase(),
+              // "Every Friday" mid-sentence: only its first letter drops, never the day's
+              when: lowerFirst(scheduleWords(schedule)),
             })}
           </p>
           <p className="text-pretty text-mute">
@@ -483,3 +484,5 @@ export function Chips({
     </div>
   )
 }
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)

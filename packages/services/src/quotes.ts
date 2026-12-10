@@ -58,7 +58,8 @@ export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Pri
       variant: bill.check.type,
     })
     if (r.kind === "not_found") return condition("name-not-found")
-    if (r.kind === "unavailable") return condition("name-check-unavailable")
+    if (r.kind === "unavailable")
+      return condition("name-check-unavailable", { biller: bill.productName })
     nameCheckId = r.id
     verifiedName = r.name
     customerMin = r.minimumKobo

@@ -115,6 +115,16 @@ export function PaymentPage({ id }: { id: string }) {
           {line}
         </p>
         {sub ? <p className="mt-2 text-body-md text-mute">{sub}</p> : null}
+        {p.autoTopupId ? (
+          // a run says what started it, and leads back to it
+          <Link
+            href={`/autopay/${p.autoTopupId}`}
+            className="mt-3 inline-flex items-center gap-1.5 text-body-sm font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink"
+          >
+            <CalendarClock className="size-4" aria-hidden />
+            {t("payment.fromAuto")}
+          </Link>
+        ) : null}
         {waiting ? <Progress status={p.status} /> : null}
         {p.settling ? (
           <div className="mt-3">

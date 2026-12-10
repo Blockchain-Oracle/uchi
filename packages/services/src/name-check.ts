@@ -9,6 +9,7 @@ import {
   TEST_NUMBERS_WITHOUT_NAME_CHECK,
 } from "@uchi/config"
 import { type Db, nameCheck } from "@uchi/db"
+import { tMaybe } from "@uchi/i18n"
 import { type NameCheck, nameCheckOf } from "@uchi/providers"
 import { and, desc, eq, gt } from "drizzle-orm"
 import { vtpass } from "./vtpass.ts"
@@ -99,7 +100,11 @@ export async function nameCheckAnswer(
   const r = await checkNumber(db, q)
   if (r.kind === "not_found") return { kind: "condition", id: "name-not-found", values: {} }
   if (r.kind === "unavailable")
-    return { kind: "condition", id: "name-check-unavailable", values: {} }
+    return {
+      kind: "condition",
+      id: "name-check-unavailable",
+      values: { biller: tMaybe(`biller.${q.serviceId}`) ?? q.serviceId },
+    }
   const s = (v: bigint | null) => (v === null ? null : v.toString())
   return {
     kind: "found",
