@@ -2,6 +2,7 @@ import { t } from "@uchi/i18n"
 import type { Metadata, Viewport } from "next"
 import { Funnel_Display, Funnel_Sans, Geist_Mono } from "next/font/google"
 import type { ReactNode } from "react"
+import { ReloadOnNewBuild } from "@/components/reload-on-new-build"
 import "./globals.css"
 
 /**
@@ -41,7 +42,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={`${funnelSans.variable} ${funnelDisplay.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        <ReloadOnNewBuild />
+        {children}
+      </body>
     </html>
   )
 }
