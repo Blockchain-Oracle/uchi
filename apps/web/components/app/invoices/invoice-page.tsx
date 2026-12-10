@@ -68,7 +68,13 @@ export function InvoicePage({ id }: { id: string }) {
   useEffect(() => {
     if (v?.status === "draft") router.replace(href(`/invoices/new?draft=${id}`))
   }, [v?.status, id, href, router])
-  const done = v ? ["paid", "refunded", "cancelled"].includes(v.view?.state ?? "") : false
+  // a give-back settles a moment after its send returns: the page keeps listening until it reads Given back
+  const [givingBack, setGivingBack] = useState(false)
+  const state = v?.view?.state
+  useEffect(() => {
+    if (state === "refunded") setGivingBack(false)
+  }, [state])
+  const done = v ? ["paid", "refunded", "cancelled"].includes(state ?? "") && !givingBack : false
   useLive(v && v.status !== "draft" ? `invoice=${id}` : null, () => void q.refetch(), {
     poll: async () => void (await q.refetch()),
     done,
@@ -106,10 +112,18 @@ export function InvoicePage({ id }: { id: string }) {
         </div>
       </div>
     )
-  return <Loaded v={v} refetch={() => void q.refetch()} />
+  return <Loaded v={v} refetch={() => void q.refetch()} onGivingBack={() => setGivingBack(true)} />
 }
 
-function Loaded({ v, refetch }: { v: InvoiceSenderView; refetch: () => void }) {
+function Loaded({
+  v,
+  refetch,
+  onGivingBack,
+}: {
+  v: InvoiceSenderView
+  refetch: () => void
+  onGivingBack: () => void
+}) {
   const href = useHref()
   const router = useRouter()
   const qc = useQueryClient()
@@ -206,6 +220,7 @@ function Loaded({ v, refetch }: { v: InvoiceSenderView; refetch: () => void }) {
       setSheet(null)
       say(t("invoice.page.givenBack"))
       void qc.invalidateQueries({ queryKey: keys.me })
+      onGivingBack()
       refetch()
       return
     }
