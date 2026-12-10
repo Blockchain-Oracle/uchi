@@ -298,7 +298,16 @@ function DevicesTab({ s }: { s: SettingsView }) {
         open={!!removing}
         onClose={() => setRemoving(null)}
         locked={busy}
-        title={t("settings.devices.removeTitle", { name: removing?.name ?? t("devices.unnamed") })}
+        title={
+          removing?.name
+            ? t("settings.devices.removeTitle", {
+                name: removing.name,
+                date: shortDate(removing.createdAt),
+              })
+            : t("settings.devices.removeTitleUnnamed", {
+                date: removing ? shortDate(removing.createdAt) : "",
+              })
+        }
       >
         <div className="flex flex-col gap-4">
           <p className="text-body-md text-pretty">{t("settings.devices.removeBody")}</p>

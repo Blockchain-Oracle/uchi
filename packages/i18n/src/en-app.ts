@@ -1234,7 +1234,9 @@ export const enApp = {
   "settings.devices.addedTitle": "{name} is added",
   "settings.devices.addedLine": "It's signed in now, with its own passkey.",
   "settings.devices.newLink": "Make a new link",
-  "settings.devices.removeTitle": "Remove {name}?",
+  // with its date: two devices are often both "Mac" or "iPhone"
+  "settings.devices.removeTitle": "Remove the {name} added {date}?",
+  "settings.devices.removeTitleUnnamed": "Remove the passkey added {date}?",
   "settings.devices.removeBody":
     "Its passkey is taken off your account on Aevum and it's signed out. Your dollars and everything else stay.",
   "settings.devices.removeCta": "Remove with {method}",
