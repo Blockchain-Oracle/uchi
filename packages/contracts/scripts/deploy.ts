@@ -32,11 +32,15 @@ import {
 import { getAddress } from "viem"
 import { keyOf } from "./lib/keys.ts"
 
-const broadcast = process.argv.includes("--broadcast")
+// --record: write deployments.ts from the last broadcast again, sending nothing (a check after it failed)
+const record = process.argv.includes("--record")
+const broadcast = process.argv.includes("--broadcast") || record
 // only the three money contracts: people's accounts (the factory) and the paymaster stay where they are
 const keepAccounts = process.argv.includes("--keep-accounts")
 // only Invoices (S06b): every other contract stays where it is
 const onlyInvoices = process.argv.includes("--only-invoices")
+// only InvoiceInboxes (S07, pay an invoice by plain transfer), for the Invoices already deployed
+const onlyInboxes = process.argv.includes("--only-inboxes")
 const root = new URL("..", import.meta.url).pathname
 
 const limits = (l: HeldMoneyLimits) => ({
@@ -102,17 +106,21 @@ if (broadcast) {
     `${AEVUM_EXPLORER_URL}/api/`,
   )
 }
-const run = spawnSync("forge", args, {
-  cwd: root,
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    UCHI_DEPLOYER_KEY: keyOf("deployer"),
-    UCHI_RESERVE_KEY: keyOf(REFUND_RESERVE_KEY),
-    UCHI_KEEP_ACCOUNTS: keepAccounts ? "1" : "0",
-    UCHI_ONLY_INVOICES: onlyInvoices ? "1" : "0",
-  },
-})
+const run = record
+  ? { status: 0 }
+  : spawnSync("forge", args, {
+      cwd: root,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        UCHI_DEPLOYER_KEY: keyOf("deployer"),
+        UCHI_RESERVE_KEY: keyOf(REFUND_RESERVE_KEY),
+        UCHI_KEEP_ACCOUNTS: keepAccounts ? "1" : "0",
+        UCHI_ONLY_INVOICES: onlyInvoices ? "1" : "0",
+        UCHI_ONLY_INBOXES: onlyInboxes ? "1" : "0",
+        UCHI_INVOICES: UCHI_CONTRACTS.invoices.address,
+      },
+    })
 if (run.status !== 0) process.exit(run.status ?? 1)
 if (!broadcast) process.exit(0)
 
@@ -142,6 +150,7 @@ const names: Record<string, string> = {
   BillAccountFactory: "accountFactory",
   BillPaymaster: "paymaster",
   Invoices: "invoices",
+  InvoiceInboxes: "invoiceInboxes",
 }
 for (const t of latest.transactions) {
   if (t.transactionType !== "CREATE" || !t.contractName || !t.contractAddress) continue
@@ -156,7 +165,7 @@ for (const t of latest.transactions) {
     }
   }
 }
-const kept = onlyInvoices
+const kept = onlyInboxes
   ? ([
       "allowances",
       "billEscrow",
@@ -164,10 +173,20 @@ const kept = onlyInvoices
       "accountFactory",
       "accountImplementation",
       "paymaster",
+      "invoices",
     ] as const)
-  : keepAccounts
-    ? (["accountFactory", "accountImplementation", "paymaster"] as const)
-    : []
+  : onlyInvoices
+    ? ([
+        "allowances",
+        "billEscrow",
+        "cardHolds",
+        "accountFactory",
+        "accountImplementation",
+        "paymaster",
+      ] as const)
+    : keepAccounts
+      ? (["accountFactory", "accountImplementation", "paymaster"] as const)
+      : []
 {
   for (const k of kept) {
     const c = UCHI_CONTRACTS[k]

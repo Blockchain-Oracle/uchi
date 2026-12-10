@@ -26,16 +26,19 @@ import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { shortAddress, usd } from "@/lib/app/format"
 import { useLive } from "@/lib/app/live"
-import { signHash, useMethodName } from "@/lib/app/passkey"
+import { signHash, signIn, useMethodName } from "@/lib/app/passkey"
 import { InvoicePaper, paperDate } from "./paper"
+import { InvoiceTransferPay } from "./transfer-pay"
 import { InvoiceWalletPay } from "./wallet-pay"
 
 type Note = { id: string; values: Record<string, string> }
 
 /**
  * Pay an invoice (`/i/<id>`, DESIGN.md § Invoices): a sentence naming the sender, the paper exactly as signed and
- * checked on Aevum, and beside it the ways to pay, an Uchi account with Face ID first, then a wallet. Live: someone
- * else paying, paid, cancelled and a corrected copy show as they happen.
+ * checked on Aevum, and beside it a checkout (Abu, 10 Dec): an Uchi account with Face ID first (signing in happens
+ * right here, then the account and its balance show), then a wallet (one row with what it holds), then a plain
+ * transfer to the invoice's own address. Live: someone else paying, money arriving at the address, paid, cancelled
+ * and a corrected copy show as they happen.
  */
 export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
   const qc = useQueryClient()
@@ -46,6 +49,8 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
   const [busy, setBusy] = useState<"face" | "wallet" | null>(null)
   const [note, setNote] = useState<Note | null>(null)
   const [adding, setAdding] = useState(false)
+  const [signing, setSigning] = useState(false)
+  const [other, setOther] = useState<"wallet" | "transfer" | null>(null)
   const done = ["paid", "refunded", "cancelled"].includes(inv.state)
   const refresh = async () => setInv(await api.publicInvoice(inv.id))
   useLive(
@@ -96,6 +101,19 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
     }
     if (out?.kind === "condition") return stop(out)
     stop({ id: "system", values: {} })
+  }
+  // the checkout's sign-in: the passkey prompt here, no page change; the account and its balance show after
+  async function signInHere() {
+    setSigning(true)
+    setNote(null)
+    const r = await signIn()
+    setSigning(false)
+    if (r.ok) {
+      qc.setQueryData(keys.me, r.value)
+      void qc.invalidateQueries({ queryKey: keys.me })
+      return
+    }
+    setNote({ id: r.reason === "cancelled" ? "invoice-sign-in-none" : "system", values: {} })
   }
   function stop(n: Note) {
     setBusy(null)
@@ -256,6 +274,19 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
               ) : (
                 <div className="mt-5 grid gap-2.5">
                   {me?.signedIn ? (
+                    <AccountRow
+                      name={me.displayName || shortAddress(me.address)}
+                      balance={BigInt(me.balance ?? me.lastBalance ?? "0")}
+                      total={BigInt(inv.amount)}
+                    />
+                  ) : null}
+                  {me?.signedIn &&
+                  BigInt(me.balance ?? me.lastBalance ?? "0") < BigInt(inv.amount) &&
+                  me.starter !== "pending" ? (
+                    <Button size="lg" className="w-full" onClick={() => setAdding(true)}>
+                      {fixLabel("not-enough-dollars")}
+                    </Button>
+                  ) : me?.signedIn ? (
                     <Button
                       size="lg"
                       className="w-full"
@@ -267,17 +298,16 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
                       {t("i.pay.face", { usd: total, method })}
                     </Button>
                   ) : (
-                    <ButtonLink
+                    <Button
                       size="lg"
-                      // off while this visitor's wallet payment is on its way
-                      className={cn("w-full", busy && "pointer-events-none opacity-40")}
-                      aria-disabled={busy !== null}
-                      tabIndex={busy ? -1 : undefined}
-                      href={`${href("/sign-in")}?next=${encodeURIComponent(`/i/${inv.id}`)}`}
+                      className="w-full"
+                      busy={signing}
+                      disabled={busy !== null || signing}
+                      onClick={() => void signInHere()}
                     >
                       <ScanFace className="size-5" aria-hidden />
                       {t("i.pay.signIn", { method })}
-                    </ButtonLink>
+                    </Button>
                   )}
                   {note ? (
                     <ConditionLine
@@ -299,12 +329,34 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
                   {busy === "wallet" ? null : (
                     <p className="pt-1 text-center text-[13px] text-mute">{t("i.pay.or")}</p>
                   )}
-                  <InvoiceWalletPay
-                    invoice={inv}
-                    onPaid={() => void refresh()}
-                    onBusy={(b) => setBusy(b ? "wallet" : null)}
-                    disabled={busy === "face"}
-                  />
+                  {other === "transfer" ? null : (
+                    <InvoiceWalletPay
+                      invoice={inv}
+                      open={other === "wallet"}
+                      onToggle={() => setOther("wallet")}
+                      onPaid={() => void refresh()}
+                      onBusy={(b) => setBusy(b ? "wallet" : null)}
+                      disabled={busy === "face"}
+                    />
+                  )}
+                  {busy === "wallet" ? null : (
+                    <InvoiceTransferPay
+                      invoice={inv}
+                      open={other === "transfer"}
+                      onToggle={() => setOther("transfer")}
+                      disabled={busy === "face"}
+                    />
+                  )}
+                  {other ? (
+                    <button
+                      type="button"
+                      disabled={busy === "wallet"}
+                      onClick={() => setOther(null)}
+                      className="mx-auto inline-flex h-9 items-center rounded-full px-3 text-[13px] font-semibold text-mute hover:bg-wash hover:text-ink disabled:opacity-40"
+                    >
+                      {t("i.pay.otherWays")}
+                    </button>
+                  ) : null}
                 </div>
               )}
 
@@ -338,6 +390,32 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
         </div>
       </div>
       <AddMoney open={adding} onClose={() => setAdding(false)} />
+    </div>
+  )
+}
+
+/** The payer's own Uchi account in the checkout: who, and what it holds against the total. */
+function AccountRow({ name, balance, total }: { name: string; balance: bigint; total: bigint }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-card px-3.5 py-3 ring-1 ring-rule">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink text-on-ink">
+        <ScanFace className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12px] text-mute">{t("i.account.title")}</span>
+        <span className="block truncate text-[15px] font-semibold">{name}</span>
+      </span>
+      <span className="shrink-0 text-right">
+        <span className="block text-[12px] text-mute">{t("i.balance")}</span>
+        <span
+          className={cn(
+            "amount block text-[16px] font-semibold",
+            balance < total && "text-warning",
+          )}
+        >
+          {usd(balance)}
+        </span>
+      </span>
     </div>
   )
 }

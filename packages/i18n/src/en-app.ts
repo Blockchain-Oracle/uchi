@@ -1065,6 +1065,8 @@ export const enApp = {
   // ── pay links (acceptance/S04.md; DESIGN.md § Family pays)
   "link.ask": "Ask someone to pay",
   "condition.asked-by-missing": "Add your name, so they know who is asking",
+  "condition.invoice-sign-in-none":
+    "No Uchi account on this device? Pay from a wallet, or send to the invoice's address.",
   "condition.wallet-cancelled": "Nothing was signed · try again when you're ready",
   "link.ask.title": "Ask someone to pay",
   "link.theyPay": "They pay",
@@ -1976,6 +1978,7 @@ export const enApp = {
   "app.nav.invoices": "Invoices",
   "invoice.state.draft": "Draft",
   "invoice.state.open": "Waiting",
+  "invoice.state.toPay": "To pay",
   "invoice.state.paying": "Someone is paying",
   "invoice.state.overdue": "Overdue",
   "invoice.state.paid": "Paid",
@@ -2052,6 +2055,27 @@ export const enApp = {
   "i.wallet.step.sign": "Sign once · Uchi sends it for you",
   "i.wallet.step.send": "Paying on Aevum",
   "i.wallet.hold": "Held for you {time}",
+  "i.wallet.pay": "Pay {usd} from {wallet}",
+  "i.wallet.short": "Not enough here for {usd} · this updates by itself when more arrives",
+  "i.wallet.faucet": "Get test dollars",
+  "i.wallet.another": "Use another wallet",
+  "i.balance": "Balance",
+  "i.account.title": "Your Uchi account",
+  "i.pay.otherWays": "Other ways to pay",
+  "i.transfer.open": "Send to the invoice's address",
+  "i.transfer.title": "Send from any wallet or exchange",
+  "i.transfer.line":
+    "Send {usd} in tUSD8 on Aevum to this invoice's own address. Uchi sees it arrive and pays the invoice with it: nothing to sign in to or connect.",
+  "i.transfer.qr": "QR code: scan with a phone wallet to send this invoice's total",
+  "i.transfer.address": "This invoice's address",
+  "i.transfer.amount": "Amount",
+  "i.transfer.network": "Network",
+  "i.transfer.networkValue": "Aevum test network · chain {chain}",
+  "i.transfer.waiting": "Waiting for {usd} to arrive",
+  "i.transfer.part": "{got} arrived · send {rest} more",
+  "i.transfer.arrived": "{usd} arrived · paying the invoice now",
+  "i.transfer.fine":
+    "Only this invoice uses this address. Anything above {usd}, or sent after it's paid or cancelled, goes to {first}.",
   "i.shield":
     "Signed by {first} on Aevum. It's paid once, straight to {first}'s account, and Aevum refuses a changed invoice.",
   "i.firstTime": "First time paying {first}",
@@ -2195,6 +2219,13 @@ export const enApp = {
     "Bill a client anywhere. They pay from a wallet or with Uchi, Aevum checks your signature first, and the dollars land here, ready for bills and your card.",
   "invoices.empty.cta": "Make your first invoice",
   "print.invoice.foot": "{link} · Signed with a passkey and checked on Aevum (test network)",
+  "print.howTo.title": "How to pay",
+  "print.howTo.qr": "QR code to this invoice's payment page",
+  "print.howTo.link": "Scan the code or open {link}: pay with an Uchi account or any wallet.",
+  "print.howTo.transfer":
+    "Or send {usd} in tUSD8 on Aevum's test network (chain {chain}) to this invoice's own address:",
+  "print.howTo.fine":
+    "Uchi sees the transfer arrive and pays the invoice with it. Only this invoice uses this address; anything above the total goes to {first}.",
   "statement.card": "Card · {card}",
   "statement.send": "Sent",
   "statement.to": "To {to}",

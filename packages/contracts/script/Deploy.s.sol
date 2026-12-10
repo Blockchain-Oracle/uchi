@@ -6,6 +6,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {BillEscrow} from "../src/BillEscrow.sol";
 import {CardHolds} from "../src/CardHolds.sol";
 import {HeldMoney} from "../src/HeldMoney.sol";
+import {InvoiceInboxes} from "../src/InvoiceInboxes.sol";
 import {Invoices} from "../src/Invoices.sol";
 import {UchiDeploy} from "./UchiDeploy.sol";
 
@@ -14,7 +15,9 @@ import {UchiDeploy} from "./UchiDeploy.sol";
 ///   UCHI_DEPLOYER_KEY  deploys, holds the admin role, grants the roles, funds the paymaster and the reserve's gas
 ///   UCHI_RESERVE_KEY   the refund reserve (the settlement key on testnet): approves both escrows for a bounded amount
 ///   UCHI_KEEP_ACCOUNTS "1" redeploys only Allowances, BillEscrow and CardHolds (accounts and the paymaster stay)
-///   UCHI_ONLY_INVOICES "1" deploys only Invoices (ownerless: it needs nothing but the token); every run deploys it
+///   UCHI_ONLY_INVOICES "1" deploys only Invoices (ownerless: it needs nothing but the token) and its inboxes; every
+///                      run deploys both
+///   UCHI_ONLY_INBOXES  "1" deploys only InvoiceInboxes, for the Invoices at UCHI_INVOICES (ownerless too)
 contract Deploy is Script, UchiDeploy {
     function run() external returns (Deployed memory d) {
         string memory json = vm.readFile("deploy/params.json");
@@ -25,16 +28,29 @@ contract Deploy is Script, UchiDeploy {
         require(p.admin == deployer, "admin must be the deployer key");
         require(p.reserve == vm.addr(reserveKey), "reserve key does not match params");
 
+        if (vm.envOr("UCHI_ONLY_INBOXES", uint256(0)) == 1) {
+            Invoices invoices = Invoices(vm.envAddress("UCHI_INVOICES"));
+            require(address(invoices.TOKEN()) == address(p.token), "Invoices pays another token");
+            vm.startBroadcast(deployerKey);
+            InvoiceInboxes inboxes = new InvoiceInboxes(invoices);
+            vm.stopBroadcast();
+            console.log("InvoiceInboxes", address(inboxes));
+            return d;
+        }
         if (vm.envOr("UCHI_ONLY_INVOICES", uint256(0)) == 1) {
             vm.startBroadcast(deployerKey);
             Invoices only = new Invoices(p.token);
+            InvoiceInboxes onlyInboxes = new InvoiceInboxes(only);
             vm.stopBroadcast();
             console.log("Invoices", address(only));
+            console.log("InvoiceInboxes", address(onlyInboxes));
             return d;
         }
         bool keepAccounts = vm.envOr("UCHI_KEEP_ACCOUNTS", uint256(0)) == 1;
         vm.startBroadcast(deployerKey);
-        console.log("Invoices", address(new Invoices(p.token)));
+        Invoices invoicesAll = new Invoices(p.token);
+        console.log("Invoices", address(invoicesAll));
+        console.log("InvoiceInboxes", address(new InvoiceInboxes(invoicesAll)));
         d = keepAccounts ? _deployMoney(p, deployer) : _deployUchi(p, deployer);
         _grant(d, json);
         if (!keepAccounts) d.paymaster.deposit{value: vm.parseJsonUint(json, ".paymasterDepositWei")}();

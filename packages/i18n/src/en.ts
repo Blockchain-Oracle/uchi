@@ -299,6 +299,7 @@ export const en = {
   "health.contract.cardHolds": "Card holds",
   "health.contract.allowances": "Limits and allowances",
   "health.contract.invoices": "Invoices",
+  "health.contract.invoiceInboxes": "Invoice addresses",
   "health.contract.accountFactory": "Passkey accounts",
   "health.read": "Read {time} ago · read again every 30 s",
   "health.declined.card-limit-reached": "over the limit",

@@ -12,7 +12,7 @@ import {
   TEST_NUMBERS_WITHOUT_NAME_CHECK,
   WAEC_MAX_PINS,
 } from "@uchi/config"
-import { parseNaira, usdForKobo } from "@uchi/core"
+import { fieldDigits, localPhone, nigerianPhone, parseNaira, usdForKobo } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
 import { ArrowLeft, Minus, Plus, Search } from "lucide-react"
 import Link from "next/link"
@@ -455,9 +455,8 @@ export function PayFlow({ kind }: { kind: BillKind }) {
                 <input
                   inputMode="numeric"
                   autoComplete="tel-national"
-                  maxLength={11}
                   value={d.phone}
-                  onChange={(e) => set({ phone: e.target.value.replace(/\D/g, "").slice(0, 11) })}
+                  onChange={(e) => set({ phone: nigerianPhone(e.target.value) })}
                   className="digits h-14 rounded-md border border-input bg-card px-4 text-[17px] outline-none focus:border-ink focus:ring-3 focus:ring-ink/15"
                 />
                 <span className="text-body-sm text-mute">
@@ -698,12 +697,9 @@ function NumberStep({
               inputMode="numeric"
               autoComplete="tel-national"
               value={d.number.startsWith(prefix) ? d.number.slice(prefix.length) : ""}
-              maxLength={localLen + 1}
               onChange={(e) => {
-                const local = e.target.value
-                  .replace(/\D/g, "")
-                  .replace(/^0+/, "")
-                  .slice(0, localLen)
+                // a pasted +254 712…, 254712… or 0712… keeps 712… (no maxLength: it cut the paste first)
+                const local = localPhone(e.target.value, prefix, localLen)
                 set({ number: local ? `${prefix}${local}` : "" })
               }}
               onBlur={() => setTouched(true)}
@@ -717,10 +713,13 @@ function NumberStep({
             inputMode="numeric"
             autoComplete={spec.numberKind === "phone" ? "tel-national" : "off"}
             value={d.number}
-            maxLength={spec.digits[1]}
             onChange={(e) => {
               set({
-                number: e.target.value.replace(/\D/g, "").slice(0, spec.digits[1]),
+                // spaces, dashes and +234 come out before the length is capped (no maxLength: it cut the paste first)
+                number:
+                  spec.numberKind === "phone"
+                    ? nigerianPhone(e.target.value)
+                    : fieldDigits(e.target.value, spec.digits[1]),
                 ...(spec.numberFirst ? { biller: null } : {}),
               })
             }}

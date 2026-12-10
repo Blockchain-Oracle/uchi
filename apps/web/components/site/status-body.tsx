@@ -394,7 +394,14 @@ function ChainFacts({ s }: { s: StatusSnapshot }) {
   )
 }
 
-const CONTRACTS = ["billEscrow", "cardHolds", "allowances", "invoices", "accountFactory"] as const
+const CONTRACTS = [
+  "billEscrow",
+  "cardHolds",
+  "allowances",
+  "invoices",
+  "invoiceInboxes",
+  "accountFactory",
+] as const
 
 function Contracts() {
   return (

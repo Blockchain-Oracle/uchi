@@ -27,11 +27,15 @@ const ICON = {
 export function InvoicePill({
   state,
   className,
+  print = false,
 }: {
   state: InvoiceStateId | "broken"
   className?: string
+  /** On paper nothing moves: an unpaid invoice reads "To pay", without the live dot. */
+  print?: boolean
 }) {
-  const live = state === "open" || state === "paying"
+  const unpaid = state === "open" || state === "paying"
+  const live = unpaid && !print
   const Icon = live ? null : ICON[state as keyof typeof ICON]
   return (
     <span
@@ -49,7 +53,7 @@ export function InvoicePill({
       ) : Icon ? (
         <Icon className="size-3.5" strokeWidth={2.5} aria-hidden />
       ) : null}
-      {t(`invoice.state.${state}`)}
+      {print && unpaid ? t("invoice.state.toPay") : t(`invoice.state.${state}`)}
     </span>
   )
 }

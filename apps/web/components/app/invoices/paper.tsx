@@ -32,9 +32,12 @@ export function InvoicePaper({
   paid,
   className,
   compact = false,
+  print = false,
 }: {
   paper: Paper
   state: InvoiceStateId | "broken"
+  /** The PDF: nothing on it moves (see InvoicePill). */
+  print?: boolean
   /** A paid paper is also the receipt: "Paid $480.00 · 10 Dec · 0x12a4…9fab" and Balance due $0.00. */
   paid?: { at: string; payer: string; tx?: string | null } | null
   className?: string
@@ -53,7 +56,7 @@ export function InvoicePaper({
       <div className="px-5 pt-5 pb-4 @[480px]:px-8 @[480px]:pt-7">
         <div className="flex items-center justify-between gap-3">
           <span className="label text-mute">{t("invoice.paper.number", { number })}</span>
-          <InvoicePill state={state} />
+          <InvoicePill state={state} print={print} />
         </div>
         <p className="amount mt-5 font-display text-[44px] leading-none font-semibold tracking-[-0.055em] @[480px]:text-[56px]">
           {usd(paper.total)}

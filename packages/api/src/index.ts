@@ -1304,6 +1304,9 @@ export type InvoicePublicView = {
   paid: { at: string; payer: string; tx: string | null; byAccount: boolean } | null
   cancelled: { at: string | null; replacedBy: { id: string; number: string | null } | null } | null
   refunded: { at: string; tx: string } | null
+  /** Pay by plain transfer (S07): the invoice's own address on Aevum and what has arrived there, in tUSD8 units;
+   * null once it can't be paid, or while the chain can't be read. */
+  transfer: { address: string; received: string } | null
 }
 
 export type InvoiceListRow = {

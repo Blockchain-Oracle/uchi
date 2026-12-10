@@ -1,7 +1,7 @@
 "use client"
 import type { SavedBillView, StickerView } from "@uchi/api"
 import { STICKER_LIMITS } from "@uchi/config"
-import { parseNaira } from "@uchi/core"
+import { nigerianPhone, parseNaira } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import { Check, Lock, Nfc, Printer } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -168,7 +168,7 @@ function Form({ bill, onMade }: { bill: SavedBillView; onMade: (s: StickerView) 
           </span>
           <input
             value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
+            onChange={(e) => setPhone(nigerianPhone(e.target.value))}
             inputMode="numeric"
             autoComplete="tel-national"
             aria-label={t("sticker.phone")}

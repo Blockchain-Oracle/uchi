@@ -296,6 +296,7 @@ export const fr = {
   "health.contract.cardHolds": "Blocages de carte",
   "health.contract.allowances": "Limites et enveloppes",
   "health.contract.invoices": "Factures clients",
+  "health.contract.invoiceInboxes": "Adresses des factures",
   "health.contract.accountFactory": "Comptes à clé d'accès",
   "health.read": "Lu il y a {time} · relu toutes les 30 s",
   "health.declined.card-limit-reached": "limite dépassée",
@@ -1445,6 +1446,8 @@ export const fr = {
   "home.recent.card": "Carte · {name}",
   "link.ask": "Demander à quelqu'un de payer",
   "condition.asked-by-missing": "Ajoutez votre nom, pour qu'on sache qui demande",
+  "condition.invoice-sign-in-none":
+    "Pas de compte Uchi sur cet appareil ? Payez depuis un portefeuille, ou envoyez à l'adresse de la facture.",
   "condition.wallet-cancelled": "Rien n'a été signé · réessayez quand vous serez prêt",
   "link.ask.title": "Demander à quelqu'un de payer",
   "link.theyPay": "Cette personne paie",
@@ -2276,6 +2279,7 @@ export const fr = {
   "app.nav.invoices": "Facturation",
   "invoice.state.draft": "Brouillon",
   "invoice.state.open": "En attente",
+  "invoice.state.toPay": "À payer",
   "invoice.state.paying": "Paiement en cours",
   "invoice.state.overdue": "En retard",
   "invoice.state.paid": "Payée",
@@ -2354,6 +2358,29 @@ export const fr = {
   "i.wallet.step.sign": "Signez une fois · Uchi l'envoie pour vous",
   "i.wallet.step.send": "Paiement sur Aevum",
   "i.wallet.hold": "Réservé pour vous {time}",
+  "i.wallet.pay": "Payer {usd} depuis {wallet}",
+  "i.wallet.short":
+    "Pas assez ici pour {usd} · le solde se met à jour tout seul quand il en arrive plus",
+  "i.wallet.faucet": "Obtenir des dollars de test",
+  "i.wallet.another": "Utiliser un autre portefeuille",
+  "i.balance": "Solde",
+  "i.account.title": "Votre compte Uchi",
+  "i.pay.otherWays": "Autres façons de payer",
+  "i.transfer.open": "Envoyer à l'adresse de la facture",
+  "i.transfer.title": "Envoyer depuis n'importe quel portefeuille ou plateforme d'échange",
+  "i.transfer.line":
+    "Envoyez {usd} en tUSD8 sur Aevum à l'adresse propre à cette facture. Uchi voit l'argent arriver et paie la facture avec : rien à connecter, pas de compte à ouvrir.",
+  "i.transfer.qr":
+    "QR code : scannez-le avec un portefeuille mobile pour envoyer le total de cette facture",
+  "i.transfer.address": "L'adresse de cette facture",
+  "i.transfer.amount": "Montant",
+  "i.transfer.network": "Réseau",
+  "i.transfer.networkValue": "Réseau de test Aevum · chaîne {chain}",
+  "i.transfer.waiting": "En attente de {usd}",
+  "i.transfer.part": "{got} reçus · envoyez encore {rest}",
+  "i.transfer.arrived": "{usd} reçus · paiement de la facture en cours",
+  "i.transfer.fine":
+    "Seule cette facture utilise cette adresse. Tout montant au-delà de {usd}, ou envoyé après son paiement ou son annulation, va à {first}.",
   "i.shield":
     "Signée par {first} sur Aevum. Elle est payée une seule fois, directement sur le compte de {first}, et Aevum refuse une facture modifiée.",
   "i.firstTime": "Premier paiement à {first}",
@@ -2502,6 +2529,14 @@ export const fr = {
   "invoices.empty.cta": "Créer votre première facture",
   "print.invoice.foot":
     "{link} · Signée avec une clé d'accès et vérifiée sur Aevum (réseau de test)",
+  "print.howTo.title": "Comment payer",
+  "print.howTo.qr": "QR code vers la page de paiement de cette facture",
+  "print.howTo.link":
+    "Scannez le code ou ouvrez {link} : payez avec un compte Uchi ou n'importe quel portefeuille.",
+  "print.howTo.transfer":
+    "Ou envoyez {usd} en tUSD8 sur le réseau de test Aevum (chaîne {chain}) à l'adresse propre à cette facture :",
+  "print.howTo.fine":
+    "Uchi voit le virement arriver et paie la facture avec. Seule cette facture utilise cette adresse ; tout montant au-delà du total va à {first}.",
   "statement.card": "Carte · {card}",
   "statement.send": "Envoyé",
   "statement.to": "À {to}",

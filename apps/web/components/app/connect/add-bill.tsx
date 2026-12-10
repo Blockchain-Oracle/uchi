@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { ConnectBill, NameCheckAnswer } from "@uchi/api"
 import { type BillKind, networkFor } from "@uchi/config"
+import { fieldDigits, nigerianPhone } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import { BadgeCheck } from "lucide-react"
 import { useState } from "react"
@@ -121,9 +122,12 @@ export function AddBill({
           inputMode="numeric"
           autoComplete="off"
           value={number}
-          maxLength={spec.digits[1]}
           onChange={(e) => {
-            const n = e.target.value.replace(/\D/g, "")
+            // spaces, dashes and +234 come out before the length is capped (a maxLength cut the paste first)
+            const n =
+              spec.numberKind === "phone"
+                ? nigerianPhone(e.target.value)
+                : fieldDigits(e.target.value, spec.digits[1])
             setNumber(n)
             reset()
             if (spec.numberFirst && !biller && n.length >= 4) {

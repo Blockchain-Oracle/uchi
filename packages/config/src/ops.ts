@@ -43,6 +43,12 @@ export const BILLER_DOWN_AFTER = 3
 /** How long a read of "is VTpass's own system failing" is reused (the worker asks VTpass every minute). */
 export const PROVIDER_DOWN_READ_MS = 10_000
 
+/** How long a read of what has arrived at an invoice's own address is reused on its page. */
+export const INVOICE_INBOX_READ_MS = 5_000
+/** How many days after an invoice is paid or cancelled the worker still watches its address, to send a late transfer
+ * on to the issuer. */
+export const INVOICE_INBOX_SWEEP_DAYS = 7
+
 /** A payment still on its way after this long is on the ops queue. */
 export const OPS_QUEUE_LATE_MS = 10 * MINUTE
 /** The card's approval time on the landing and `/status`: the last this-many approved purchases. */

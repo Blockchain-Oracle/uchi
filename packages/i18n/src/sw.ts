@@ -295,6 +295,7 @@ export const sw = {
   "health.contract.cardHolds": "Vishikilio vya kadi",
   "health.contract.allowances": "Vikomo na posho",
   "health.contract.invoices": "Ankara",
+  "health.contract.invoiceInboxes": "Anwani za ankara",
   "health.contract.accountFactory": "Akaunti za passkey",
   "health.read": "Imesomwa {time} iliyopita · inasomwa tena kila sekunde 30",
   "health.declined.card-limit-reached": "zaidi ya kikomo",
@@ -1423,6 +1424,8 @@ export const sw = {
   "home.recent.card": "Kadi · {name}",
   "link.ask": "Mwombe mtu alipe",
   "condition.asked-by-missing": "Ongeza jina lako, ili wajue nani anaomba",
+  "condition.invoice-sign-in-none":
+    "Hakuna akaunti ya Uchi kwenye kifaa hiki? Lipa kutoka kwenye pochi, au tuma kwenye anwani ya ankara.",
   "condition.wallet-cancelled": "Hakuna kilichosainiwa · jaribu tena ukiwa tayari",
   "link.ask.title": "Mwombe mtu alipe",
   "link.theyPay": "Wanalipa",
@@ -2231,6 +2234,7 @@ export const sw = {
   "app.nav.invoices": "Ankara",
   "invoice.state.draft": "Rasimu",
   "invoice.state.open": "Inasubiri",
+  "invoice.state.toPay": "Ya kulipwa",
   "invoice.state.paying": "Mtu analipa",
   "invoice.state.overdue": "Imechelewa",
   "invoice.state.paid": "Imelipwa",
@@ -2308,6 +2312,27 @@ export const sw = {
   "i.wallet.step.sign": "Saini mara moja · Uchi inaituma kwa niaba yako",
   "i.wallet.step.send": "Tunalipa kwenye Aevum",
   "i.wallet.hold": "Imehifadhiwa kwa ajili yako {time}",
+  "i.wallet.pay": "Lipa {usd} kutoka {wallet}",
+  "i.wallet.short": "Haitoshi hapa kwa {usd} · salio linajisasisha lenyewe zaidi zikifika",
+  "i.wallet.faucet": "Pata dola za majaribio",
+  "i.wallet.another": "Tumia pochi nyingine",
+  "i.balance": "Salio",
+  "i.account.title": "Akaunti yako ya Uchi",
+  "i.pay.otherWays": "Njia nyingine za kulipa",
+  "i.transfer.open": "Tuma kwenye anwani ya ankara",
+  "i.transfer.title": "Tuma kutoka pochi au soko lolote la kubadilishia",
+  "i.transfer.line":
+    "Tuma {usd} kwa tUSD8 kwenye Aevum kwenda anwani ya ankara hii pekee. Uchi inaona pesa zikifika na kulipa ankara kwazo: hakuna cha kuingia wala kuunganisha.",
+  "i.transfer.qr": "Msimbo wa QR: changanua kwa pochi ya simu kutuma jumla ya ankara hii",
+  "i.transfer.address": "Anwani ya ankara hii",
+  "i.transfer.amount": "Kiasi",
+  "i.transfer.network": "Mtandao",
+  "i.transfer.networkValue": "Mtandao wa majaribio wa Aevum · mnyororo {chain}",
+  "i.transfer.waiting": "Tunasubiri {usd} zifike",
+  "i.transfer.part": "{got} zimefika · tuma {rest} zaidi",
+  "i.transfer.arrived": "{usd} zimefika · tunalipa ankara sasa",
+  "i.transfer.fine":
+    "Ni ankara hii pekee inayotumia anwani hii. Chochote zaidi ya {usd}, au kinachotumwa baada ya kulipwa au kufutwa, kinaenda kwa {first}.",
   "i.shield":
     "Imesainiwa na {first} kwenye Aevum. Inalipwa mara moja tu, moja kwa moja kwenye akaunti ya {first}, na Aevum inakataa ankara iliyobadilishwa.",
   "i.firstTime": "Mara ya kwanza kumlipa {first}",
@@ -2455,6 +2480,14 @@ export const sw = {
   "invoices.empty.cta": "Tengeneza ankara yako ya kwanza",
   "print.invoice.foot":
     "{link} · Imesainiwa kwa passkey na kukaguliwa kwenye Aevum (mtandao wa majaribio)",
+  "print.howTo.title": "Jinsi ya kulipa",
+  "print.howTo.qr": "Msimbo wa QR wa ukurasa wa malipo wa ankara hii",
+  "print.howTo.link":
+    "Changanua msimbo au fungua {link}: lipa kwa akaunti ya Uchi au pochi yoyote.",
+  "print.howTo.transfer":
+    "Au tuma {usd} kwa tUSD8 kwenye mtandao wa majaribio wa Aevum (mnyororo {chain}) kwenda anwani ya ankara hii pekee:",
+  "print.howTo.fine":
+    "Uchi inaona uhamisho ukifika na kulipa ankara nao. Ni ankara hii pekee inayotumia anwani hii; chochote zaidi ya jumla kinaenda kwa {first}.",
   "statement.card": "Kadi · {card}",
   "statement.send": "Zilizotumwa",
   "statement.to": "Kwa {to}",

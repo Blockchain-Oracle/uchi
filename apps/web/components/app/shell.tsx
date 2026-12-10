@@ -1,6 +1,6 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { AEVUM_EXPLORER_URL } from "@uchi/config"
+import { AEVUM_EXPLORER_URL, SITE_ORIGIN } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import {
   ArrowUpRight,
@@ -84,6 +84,14 @@ function useCurrent() {
     item === "/" ? path === "/" : path === item || path.startsWith(`${item}/`)
 }
 
+/**
+ * Pages for someone paying someone else (an invoice, a pay link, a tap sticker): they stand alone, like a checkout,
+ * with Uchi's mark and nothing of the app around them (Abu, 10 Dec: "it has to feel like you're an external person").
+ */
+function isPayerPage(path: string) {
+  return path.startsWith("/i/") || path.startsWith("/p/") || path.startsWith("/t/")
+}
+
 /** A payment and a bill being filled in own the whole page on a phone: no dock under them. */
 function isFocused(path: string) {
   return (
@@ -134,6 +142,37 @@ export function Shell({
       return !c
     })
   const focused = isFocused(path)
+
+  if (isPayerPage(path))
+    return (
+      <div className="min-h-dvh bg-paper text-ink">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-on-ink"
+        >
+          {t("app.skip")}
+        </a>
+        <PausedBanner initial={paused} />
+        <header className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 pt-4 sm:px-6 lg:px-10 lg:pt-6">
+          <a href={SITE_ORIGIN} aria-label={t("brand.home")} className="shrink-0">
+            <Wordmark className="text-[22px]" />
+          </a>
+          <TestNetworkChip />
+          <LangSelect className="ml-auto h-9" />
+        </header>
+        <main
+          id="main"
+          tabIndex={-1}
+          className={cn(
+            "mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-16 outline-none sm:px-6 lg:px-10 lg:pt-8",
+            "[:where(&>:not([data-wide]))]:mx-auto [:where(&>:not([data-wide]))]:max-w-2xl",
+          )}
+        >
+          {children}
+        </main>
+        <Offline />
+      </div>
+    )
 
   return (
     <div className="min-h-dvh text-ink lg:flex lg:bg-ink lg:p-2.5">

@@ -303,6 +303,8 @@ export const api = {
     call<{ cancelled: boolean }>("/api/invoices/op/cancel", { hash }),
   publicInvoice: (id: string) => call<InvoicePublicView>(`/api/i/${id}`),
   invoicePayPrepare: (id: string) => call<InvoiceOpPrepared>(`/api/i/${id}/pay`, {}),
+  invoiceWalletBalance: (id: string, address: string) =>
+    call<{ balance: string }>(`/api/i/${id}/wallet?address=${encodeURIComponent(address)}`),
   invoiceWalletPrepare: (id: string, address: string) =>
     call<InvoiceWalletPrepared>(`/api/i/${id}/wallet`, { address }),
   invoiceWalletSubmit: (id: string, signature: string) =>

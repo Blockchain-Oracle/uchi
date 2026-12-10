@@ -104,6 +104,7 @@ import {
 import type { Device } from "./device.ts"
 import { confirmedFor, queueEmail } from "./email-queue.ts"
 import { env } from "./env.ts"
+import { inboxView, payerBehind } from "./invoice-inbox.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { LaneBusy, Refused, send } from "./lanes.ts"
 import { RECEIVE_TYPES, tokenDomain } from "./links.ts"
@@ -596,6 +597,7 @@ export async function viewInvoice(
       paid: null,
       cancelled: { at: r.cancelledAt?.toISOString() ?? null, replacedBy: null },
       refunded: null,
+      transfer: null,
     }
   }
   const v = await verifyInvoice(r)
@@ -659,6 +661,7 @@ export async function viewInvoice(
       status === "cancelled" ? { at: r.cancelledAt?.toISOString() ?? null, replacedBy } : null,
     refunded:
       r.refundedAt && r.refundTx ? { at: r.refundedAt.toISOString(), tx: r.refundTx } : null,
+    transfer: v.signature === "valid" && status === "open" ? await inboxView(r.chainId) : null,
   }
 }
 
@@ -1790,7 +1793,7 @@ export async function reconcileInvoices(db: Db): Promise<number> {
         : []
       if (
         await settleInvoicePaid(db, r.id, {
-          payer: paid.payer ?? "",
+          payer: paid.payer ? await payerBehind(r.chainId as string, paid.payer) : "",
           payerAccountId: acct?.kind === "passkey" ? acct.id : null,
           tx: paid.tx,
           at: new Date(Number(paid.timestamp) * 1000),

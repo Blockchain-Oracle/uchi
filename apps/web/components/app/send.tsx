@@ -79,7 +79,9 @@ function SendBody({ onClose }: { onClose: () => void }) {
 
   async function paste() {
     const text = await navigator.clipboard.readText().catch(() => "")
-    if (text) setAddress(text)
+    if (text.trim()) return setAddress(text)
+    // the browser refused to read the clipboard (or it holds no text): the field is ready for a long-press or ⌘V
+    toRef.current?.focus()
   }
 
   function checkAddress() {

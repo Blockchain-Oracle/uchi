@@ -3,10 +3,10 @@
  * Explorer: https://explorer-test.qday.info/address/<address>
  */
 export const UCHI_CONTRACTS = {
-  invoices: {
-    address: "0x7E148e0aa10F6B6005504DD1FA186d1513a5540E",
-    creationTx: "0xa4932c2e9b5fbf3ade98c95cb3324b91641e0c78df03eed23f153fb825d0d424",
-    block: 5356387,
+  invoiceInboxes: {
+    address: "0x07b29Af25B4e9f0E3173f02F5975a64cFd50630b",
+    creationTx: "0x54a119397af747940fed00691fce25282406ecc50fb585b6253820ab8c27ff8d",
+    block: 5365777,
   },
   allowances: {
     address: "0xAee57e0277C445338fC9300D205bd1C57F7F8A5e",
@@ -37,6 +37,11 @@ export const UCHI_CONTRACTS = {
     address: "0xAa02AC45865E70052Ba9D96448d2839006438792",
     creationTx: "0x2f2d936ec5978ca3a107dfe19fb3442bc9842f0facdc060f873fe4628697859b",
     block: 5298904,
+  },
+  invoices: {
+    address: "0x7E148e0aa10F6B6005504DD1FA186d1513a5540E",
+    creationTx: "0xa4932c2e9b5fbf3ade98c95cb3324b91641e0c78df03eed23f153fb825d0d424",
+    block: 5356387,
   },
 } as const
 

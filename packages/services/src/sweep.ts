@@ -26,6 +26,7 @@ import { requeueAutoWork, settleAutoOperation } from "./autotopup.ts"
 import { cardRefundable } from "./card-follow.ts"
 import { settleCardOperation } from "./cards.ts"
 import { accountNonce, balanceOf, getUserOpReceipt, publicClient, readOrders } from "./chain.ts"
+import { followInvoiceInboxes } from "./invoice-inbox.ts"
 import {
   dropStaleInvoiceLeases,
   followInvoiceRelays,
@@ -246,6 +247,7 @@ export async function sweep(db: Db, now = Date.now()): Promise<void> {
   // invoices: the chain's paid and cancelled applied, wallet payments followed, payers' holds that ran out let go
   await reconcileInvoices(db).catch((e) => console.error("invoice reconcile", e))
   await followInvoiceWallets(db, now)
+  await followInvoiceInboxes(db, now).catch((e) => console.error("invoice inboxes", e))
   await followInvoiceRelays(db, now)
   await dropStaleInvoiceLeases(db, now)
   await readOpenOrders(db, now)

@@ -28,6 +28,7 @@ export const addresses = {
   allowances: UCHI_CONTRACTS.allowances.address as Address,
   cardHolds: UCHI_CONTRACTS.cardHolds.address as Address,
   invoices: UCHI_CONTRACTS.invoices.address as Address,
+  invoiceInboxes: UCHI_CONTRACTS.invoiceInboxes.address as Address,
 } as const
 
 /** The block the indexer starts from: the first of Uchi's contracts. */

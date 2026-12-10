@@ -11,6 +11,7 @@ import { agentPayWork } from "./agent-pay.ts"
 import { agentStopWork } from "./agents.ts"
 import { autoRunWork } from "./autotopup.ts"
 import { readOrders } from "./chain.ts"
+import { invoiceInboxWork } from "./invoice-inbox.ts"
 import { invoiceAccountWork, invoicePublishWork, invoiceWalletWork } from "./invoices.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { Refused, send } from "./lanes.ts"
@@ -28,6 +29,8 @@ export type RelayJob = {
     | "invoice-wallet"
     | "invoice-account"
     | "invoice-publish"
+    | "invoice-inbox"
+    | "invoice-inbox-sweep"
   id: string
 }
 
@@ -41,6 +44,9 @@ export async function relay(db: Db, job: RelayJob): Promise<void> {
   if (job.kind === "invoice-wallet") return invoiceWalletWork(db, job.id)
   if (job.kind === "invoice-account") return invoiceAccountWork(db, job.id)
   if (job.kind === "invoice-publish") return invoicePublishWork(db, job.id)
+  // an invoice paid by plain transfer to its own address, and what arrived after it couldn't be paid (S07)
+  if (job.kind === "invoice-inbox") return invoiceInboxWork(db, job.id, "pay")
+  if (job.kind === "invoice-inbox-sweep") return invoiceInboxWork(db, job.id, "sweep")
   return reclaimPurchase(db, job.id)
 }
 
