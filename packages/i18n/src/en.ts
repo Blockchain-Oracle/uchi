@@ -14,10 +14,10 @@ export const en = {
   "nav.newTab": "(opens in a new tab)",
 
   "holding.status": "Opening soon",
-  "holding.site.titleStart": "Pay bills back home,",
-  "holding.site.titleEnd": "spend with a card.",
+  "holding.site.titleStart": "A digital dollar account and card",
+  "holding.site.titleEnd": "for Africans.",
   "holding.site.body":
-    "One dollar balance for Nigerian light, airtime, data, TV and exam PINs, a card, and invoices that get you paid. Every payment is held on Aevum until it arrives, or comes back by itself.",
+    "Get paid by invoice, pay bills, and spend with the card. An AI assistant like Claude can pay the bills you allow.",
   "holding.site.short": "Held on Aevum until it arrives, or back by itself.",
   "holding.app.titleStart": "Your bills,",
   "holding.app.titleEnd": "paid from anywhere.",
