@@ -267,7 +267,7 @@ function Row({ r }: { r: InvoiceListRow }) {
     <li>
       <Link
         href={href(to)}
-        className="flex items-center gap-3 rounded-lg px-3 py-3.5 transition-colors hover:bg-paper sm:gap-4 sm:px-4"
+        className="flex items-start gap-3 rounded-lg px-3 py-3.5 transition-colors hover:bg-paper sm:items-center sm:gap-4 sm:px-4"
       >
         <span
           aria-hidden
@@ -281,6 +281,10 @@ function Row({ r }: { r: InvoiceListRow }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{name}</span>
           <span className="block text-body-sm text-pretty text-mute sm:truncate">{rowLine(r)}</span>
+          {/* on a phone the state sits under the line, so the name keeps the row's width */}
+          <span className="mt-1.5 block sm:hidden">
+            <InvoicePill state={r.state} />
+          </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1.5">
           <span
@@ -291,7 +295,9 @@ function Row({ r }: { r: InvoiceListRow }) {
           >
             {usd(r.amount)}
           </span>
-          <InvoicePill state={r.state} />
+          <span className="hidden sm:block">
+            <InvoicePill state={r.state} />
+          </span>
         </span>
       </Link>
     </li>

@@ -21,8 +21,8 @@ import {
   CHAIN_SEND_STUCK_AFTER_MS,
   UCHI_ADDRESSES,
 } from "@uchi/config"
-import { chainSend, type Db, lane } from "@uchi/db"
-import { and, eq, inArray, sql } from "drizzle-orm"
+import { alarm, chainSend, type Db, lane } from "@uchi/db"
+import { and, eq, inArray, isNull, sql } from "drizzle-orm"
 import type postgres from "postgres"
 import {
   type Abi,
@@ -310,7 +310,7 @@ export function send(
   return serial(name, async () => {
     if (!(await owner?.ensure(name))) throw new LaneBusy(name)
     const row = await laneRow(db, name)
-    if (row.stopped) throw new LaneStopped(name)
+    if (row.stopped && !(await resumeIfClear(db, name))) throw new LaneStopped(name)
     const from = addressOf(name)
     // finish whatever this lane left in flight before (a crash, a restart)
     const open = await db
@@ -377,6 +377,46 @@ export function send(
 /** The lane's key's address (public). */
 /** A lane's public address, from config: any process may read it, only the lane's owner holds the key. */
 export const laneAddress = (name: LaneName): Address => UCHI_ADDRESSES[name]
+
+/**
+ * A lane stopped while Aevum wasn't mining resumes once the chain shows its stuck nonce was used and nothing of its is
+ * pending: the stop guards against raising the gas price without end, not against a network that came back (10 Dec:
+ * a stall of minutes stopped cardSettler after three bumps, its send mined later, and late card holds waited on it).
+ */
+async function resumeIfClear(db: Db, name: LaneName): Promise<boolean> {
+  const client = publicClient()
+  const from = addressOf(name)
+  const [latest, pending] = await Promise.all([
+    client.getTransactionCount({ address: from, blockTag: "latest" }),
+    client.getTransactionCount({ address: from, blockTag: "pending" }),
+  ]).catch(() => [0, 1] as const)
+  if (pending !== latest) return false
+  const open = await db
+    .select({ nonce: chainSend.nonce })
+    .from(chainSend)
+    .where(and(eq(chainSend.lane, name), inArray(chainSend.status, ["signed", "sent"])))
+  if (open.some((o) => o.nonce >= BigInt(latest))) return false
+  await db.update(lane).set({ stopped: false, updatedAt: new Date() }).where(eq(lane.name, name))
+  await db
+    .update(alarm)
+    .set({ resolvedAt: new Date() })
+    .where(
+      and(
+        eq(alarm.kind, "lane-stopped"),
+        isNull(alarm.resolvedAt),
+        sql`${alarm.data}->>'lane' = ${name}`,
+      ),
+    )
+  console.log(
+    JSON.stringify({
+      at: new Date().toISOString(),
+      msg: "lane resumed",
+      lane: name,
+      nonce: latest,
+    }),
+  )
+  return true
+}
 
 /** For the alarms: lanes stopped right now. */
 export async function stoppedLanes(db: Db): Promise<string[]> {

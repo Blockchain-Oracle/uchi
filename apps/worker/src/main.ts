@@ -280,7 +280,18 @@ await boss.work<PurchaseJob>(
   { localConcurrency: 4, pollingIntervalSeconds: 0.5 },
   async ([job]) => {
     if (!job) return
-    const next = await followPurchase(db, job.data.purchaseId)
+    // a failure is retried by the queue; it's logged so a stuck give-back is seen, not just retried
+    const next = await followPurchase(db, job.data.purchaseId).catch((e: unknown) => {
+      console.error(
+        JSON.stringify({
+          at: new Date().toISOString(),
+          msg: "card follow failed",
+          purchase: job.data.purchaseId,
+          error: e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : "unknown",
+        }),
+      )
+      throw e
+    })
     if (next.afterMs !== null) {
       await boss.send(QUEUES.cardFollow, job.data, {
         singletonKey: job.data.purchaseId,
