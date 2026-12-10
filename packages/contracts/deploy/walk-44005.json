@@ -1,8 +1,8 @@
 {
   "contracts": {
-    "allowances": "0xC6ad828b818b79f2F6082FE723B65e5059FA8f17",
-    "escrow": "0xEA870E9982597E6313A85513aa51fB9Fa79dB276",
-    "holds": "0x4Cea343c72A3e48B18d165c337e5691CcF3d3e3D",
+    "allowances": "0xAee57e0277C445338fC9300D205bd1C57F7F8A5e",
+    "escrow": "0x7ADA31F4106163F15916d0F814b45972050c5e61",
+    "holds": "0x1a99Df105382B56faB7d8FBfDF1c83363429Ca48",
     "factory": "0x2b79d634F523ec211356DEf8740aA433ea37E8F5",
     "paymaster": "0xAa02AC45865E70052Ba9D96448d2839006438792",
     "tusd8": "0x456569838f1d43009A91ebA4263147Afd7233483"
@@ -11,300 +11,139 @@
     "gas:card-settler": {
       "check": "34",
       "what": "0.01 tQDAY to card-settler",
-      "tx": "0x3e66ddc038f357b6970fce1b185a71e625a0bab8f281920d34a70026be5c0f3c"
+      "note": "already held 0.022667316"
     },
     "gas:card-relayer-1": {
       "check": "34",
       "what": "0.02 tQDAY to card-relayer-1",
-      "tx": "0x73fe425777fbe019e7d1cdad1ae6ecc858121aee2affc15693e6b726cdd4b004"
+      "note": "already held 0.026453773"
     },
     "gas:card-relayer-2": {
       "check": "34",
       "what": "0.003 tQDAY to card-relayer-2",
-      "tx": "0x38e63c0ad3d02e09ca6d63976d3975777fdaa52c28f6505224972a94d73e491c"
+      "note": "already held 0.02"
     },
     "gas:card-relayer-3": {
       "check": "34",
       "what": "0.003 tQDAY to card-relayer-3",
-      "tx": "0xfd8d5ed5cd322c0256cf228aac7308402671897a08054107d73bd4f827f5531b"
+      "note": "already held 0.02"
     },
     "gas:card-relayer-4": {
       "check": "34",
       "what": "0.003 tQDAY to card-relayer-4",
-      "tx": "0x9b636547ff70ddaade6fc98d40975130098ba6be78b331ba7c0a23516b994c26"
+      "note": "already held 0.02"
     },
     "gas:walk payer": {
       "check": "34",
       "what": "0.003 tQDAY to walk payer",
-      "tx": "0x39cf8d9b396413aa82bd39f77f553eef106206afd146a371aba57a1ab9192951"
+      "tx": "0x9495dbef45283718cb8c48c2f850c6ceb6d4e4015d4fa62ba7eb97ec9e267e3d"
     },
     "op1": {
       "check": "36",
       "what": "account made by its first operation (initCode, paymaster, passkey), granting two allowances",
-      "tx": "0x595028096d033d6e0e434d429040201e9aa24bee6b112ee0fa4b2ae8ee796b38",
-      "userOp": "0xcf1566620a3f7ba727fc589dec453cbdb59612e504c8c5f5f35de2cf38e23ce4",
-      "note": "gas paid by the paymaster: 0.00139080479894636 tQDAY"
+      "tx": "0x366447bab9212428c4bb54b74791605729225cc3c89ddcf6ad49ca9f4cb5d0e9",
+      "userOp": "0x2d691c8607be77d1dd341e39af7511091b474a6ec64de8b1710b2f78dc7dedcc",
+      "note": "gas paid by the paymaster: 0.001742170648944139 tQDAY"
     },
     "grantBySignature": {
       "check": "22",
       "what": "allowance granted with the passkey's ERC-7739 signature, sent by the relayer",
-      "tx": "0x14e8b4dd1a9579f25df66a0e2b3ede78699ee730f900da9c39781c2babc329f2"
+      "tx": "0x2c68e6740ded96fcba1648e022d3a0705affec14972a02401d2a1f923fd44ef0"
     },
     "revokeAsSpender": {
       "check": "27",
       "what": "allowance stopped by its spender's signature (Stop on a chat card)",
-      "tx": "0xcfbba0255f495501fb4c916c1ac50eef2b4abfa494699512ece7ff4a9efca790"
+      "tx": "0x619f91b318852df4ffc248595b9169ca42db5e5e4dceaad7da009d3ee75b4d96"
     },
     "op2": {
       "check": "36",
       "what": "second operation, no initCode: the account stops an allowance and lowers its approval",
-      "tx": "0x748267af32085473e3d4d0b763015516b3880a310956d55f1b85dff05dc13cd6",
-      "userOp": "0x38bf7f4970f0f725d79b82794da061ad518434d909c913d4d6d4afdee6f635ef",
-      "note": "gas paid by the paymaster: 0.000808853759387232 tQDAY"
+      "tx": "0x0c38663ba8504314509dce9d1ea6067f2bfa79506fc5ca1ce2d8e256da192b00",
+      "userOp": "0x464bb0578a0510068ef4a39ea591d3208944b6c9fae1f0ee675d37f23cca2182",
+      "note": "gas paid by the paymaster: 0.001007503199389392 tQDAY"
     },
     "refusedUnknownMeter": {
       "check": "36",
       "what": "bill to a meter the allowance doesn't list, refused",
-      "tx": "0xcea3075f94270ac9af4914a2438b2093e4a2e2ccd4cf6d87284d2c8d0c546648",
-      "refusal": "RecipientNotAllowed(0x813eae69dfe656d2503a8f79967dbd1b2e4f2d5802282d25a0bcf75a1ab6ccdc, 0x662eaa2473e9f1b5e3ade7bf5b62a4e712ed8aa427cad122d69062f5a41f4cc2)"
+      "tx": "0x810603b1f21f57e551696b435a488ed6402b64fdb8487d6d958637b2e8d46de0",
+      "refusal": "RecipientNotAllowed(0x47c4df96175dcde9943f414807bd747fcf467b1163e45c9f44daf76c33e4ab10, 0x708bfe0dea05c4c45e9d4b7793054680c4f218f61cb74e9bd93320549043510c)"
     },
     "refusedOverMost": {
       "check": "36",
       "what": "bill over the most per bill, refused",
-      "tx": "0xaff5ff4b98c05ad41c51a39c5286175e90ba6a8ff62ff718ee29cd076e3e45c6",
-      "refusal": "OverMaxPerSpend(0x813eae69dfe656d2503a8f79967dbd1b2e4f2d5802282d25a0bcf75a1ab6ccdc, 400000, 300000)"
+      "tx": "0x16ab2f8d54ca8d7276761a6c94b94858ca2f5a57878037a820587034edc1a774",
+      "refusal": "OverMaxPerSpend(0x47c4df96175dcde9943f414807bd747fcf467b1163e45c9f44daf76c33e4ab10, 400000, 300000)"
     },
     "refusedShopKind": {
       "check": "36",
       "what": "card purchase at a kind of shop that's off (travel), refused",
-      "tx": "0xbf32b172d91d4eaddeb54a7499b3d50a5e415c12eff93d05423a3b77ee5af3c0",
-      "refusal": "ShopKindNotAllowed(0x813eae69dfe656d2503a8f79967dbd1b2e4f2d5802282d25a0bcf75a1ab6ccdc, 3)"
-    },
-    "dollarsToAccount": {
-      "check": "36",
-      "what": "test dollars to the passkey account",
-      "tx": "0xaf178f51bb17848cf8cb017bfe27b5862b27e667d9a5f0a71118e67a82d77d60"
-    },
-    "dollarsToPayer": {
-      "check": "36",
-      "what": "test dollars to an outside wallet",
-      "tx": "0xe3db35713b491b72581ce7fb2039525a6069d28ab837bc0437d42ef9d2ff3f9e"
-    },
-    "op3PayBill": {
-      "check": "36",
-      "what": "bill paid in one operation: approve and fund ($0.05)",
-      "tx": "0xf92b30a73e9785381253e7c55f34474f8bbc9ead5b8f65ac6c111b556eb9f41e",
-      "userOp": "0x80918e4366331d645f640654996340a838c2fd5d7b363bfe5395a2095c016b5e",
-      "note": "gas paid by the paymaster: 0.001228096649255699 tQDAY"
-    },
-    "release": {
-      "check": "36",
-      "what": "delivered: released to settlement",
-      "tx": "0x5ad03fd60135a476ceb8073dd07d4370908d19d95ba73f37746da387255cd3eb"
-    },
-    "refundDelivered": {
-      "check": "36",
-      "what": "refund after delivery ($0.01), from the reserve",
-      "tx": "0x316d56d5c7527d367bc9f86785a446a80275be894bd0d72e8786c925a372cd7b"
-    },
-    "payByAuthorization": {
-      "check": "36",
-      "what": "bill paid by an outside wallet's signed authorization, sent by the relayer ($0.05)",
-      "tx": "0x85f8ff3fdcde7dd7ce36e6fecd7bb0dbe975bdaa468014d6d895db00c3e31d6d"
-    },
-    "refusedSecondFunding": {
-      "check": "36",
-      "what": "the same bill funded a second time, refused",
-      "tx": "0x885e28dd427fac27a9cc930dd71e84c3f1fac3c86a9b6c677443cad03d461c34",
-      "refusal": "OrderAlreadyFunded(0x8a9272e7e1f8b58254cc8d303468ea8134e6788f7443350b3e5edceba015da81, 1)"
-    },
-    "refund": {
-      "check": "36",
-      "what": "bill failed: refunded to the wallet",
-      "tx": "0x88e1bb2cdd27c31ca7f2999cecffb931145340919f321912b6b1ff0d9760986d"
-    },
-    "payFromAllowance": {
-      "check": "36",
-      "what": "bill paid from the allowance with the spender's signature ($0.10, 2-minute window)",
-      "tx": "0xf0fdd6499878006e4911250eb6c9bb5065c70a976410f31f7973814d9fcb6e3e"
-    },
-    "holdShort": {
-      "check": "36",
-      "what": "card hold that lapses in about a minute ($0.05)",
-      "tx": "0xbfbbba4586c095828461a7703189837f4e6b20c7136bc813171ff9a12476afe6"
-    },
-    "hold": {
-      "check": "36",
-      "what": "card hold: food and drink ($0.20, 8 days)",
-      "tx": "0x500bad6a33bbb805913fb98fade8bad5d8203fbcc8b738980be67fa995bcdc41"
-    },
-    "refusedOverCapBill": {
-      "check": "36",
-      "what": "bill over what's left this period ($0.30), refused",
-      "tx": "0xa34aafd6edea8c8ee3061a7c02978540287d4118976c1b3623981477e7cdca64",
-      "refusal": "AllowanceExceeded(0x813eae69dfe656d2503a8f79967dbd1b2e4f2d5802282d25a0bcf75a1ab6ccdc, 300000, 350000, 600000, 1799429235)"
-    },
-    "refusedOverCapHold": {
-      "check": "36",
-      "what": "card purchase over what's left this period ($0.30), refused",
-      "tx": "0x6c97b70c73116248f575ee537430a92649e44f501e8a5ec87c3c6a68cc158226",
-      "refusal": "AllowanceExceeded(0x813eae69dfe656d2503a8f79967dbd1b2e4f2d5802282d25a0bcf75a1ab6ccdc, 300000, 350000, 600000, 1799429235)"
-    },
-    "partCharge": {
-      "check": "36",
-      "what": "the shop charged part of the hold ($0.08)",
-      "tx": "0x9d2c3980d46abee41bf0367068f38791515b7dab576a8d36fe79245f595f4b5f"
-    },
-    "restReturned": {
-      "check": "36",
-      "what": "the rest came back ($0.12)",
-      "tx": "0x755aaaabd2eb111a7b6ceabeca28f6d4f02bb0cc638abf68c253bd927dffccf7"
-    },
-    "refundCaptured": {
-      "check": "36",
-      "what": "the shop refunded the charge ($0.08), from the reserve",
-      "tx": "0x9abddba6c1acbb6f3625510661c1ae18db873139720b38d469d971926ff479db"
-    },
-    "refundExpired": {
-      "check": "36",
-      "what": "bill past its deadline sent back by a stranger",
-      "tx": "0x7ea2e27f3e3eb0e3d072f6ad5b8595c4e88a830aedd19cc33fc6d4e27fa16295"
-    },
-    "releaseExpired": {
-      "check": "36",
-      "what": "card hold past its life sent back by a stranger",
-      "tx": "0x2f84cda05e14d176e49aab58888dcd189a721852093e5dbfe85111bc741b6477"
-    },
-    "recordOwed": {
-      "check": "36",
-      "what": "a charge with no approval recorded as owed ($0.03)",
-      "tx": "0x99639ba74dbd13e891687d2b80fb85e89df30c5b77101d7089cbb4ba51f33a86"
-    },
-    "refusedWhileOwed": {
-      "check": "36",
-      "what": "card purchase while something is owed, refused",
-      "tx": "0x02bebf2a1920e8c7947ea976e78c39d7da92a18056d59595f8e0a9023f70c2a4",
-      "refusal": "OwedOpen(0x2dC3607567C8E320fD215711A72746cfaeCac86B, 30000)"
-    },
-    "op4PayOwed": {
-      "check": "36",
-      "what": "owed paid in one operation: approve and pay",
-      "tx": "0x8b78cf279c2738e295dc197494efd249718e49391ec5e4a4c63278f5b2c62032",
-      "userOp": "0x387a42205ccf5ffe2fed0ec61f69a9810858304bdc85f270469014abde8ed4de",
-      "note": "gas paid by the paymaster: 0.001086368249341595 tQDAY"
+      "tx": "0xd765d2a326c82e57f1e1ac79036e3c12204209ab97067b0e20dc60123ff47512",
+      "refusal": "ShopKindNotAllowed(0x47c4df96175dcde9943f414807bd747fcf467b1163e45c9f44daf76c33e4ab10, 3)"
     }
   },
   "data": {
-    "personSalt": "0xbfd29ec2552a975f8f89e8e77833d67d4fd59bde53cdfdd31dcc8abded97b2b9",
+    "personSalt": "0xf1ada24856cd96b72e04d806109ec5c8bc9bfcc51bfc60f53249c99e972c3236",
     "allow1": {
-      "account": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
+      "account": "0xa1e3ebD7529bCe451c6C83d605338EDa9a84C0D0",
       "spender": "0x5B0FA8bdFB82C95C8718eF6EC74B56121665B32F",
       "cardKey": "0x3732D5272F9318D736F47FC449516C50D3067742",
       "capPerPeriod": "600000n",
       "maxPerSpend": "300000n",
       "lifetimeCap": "5000000n",
       "period": 2592000,
-      "start": 1796837235,
-      "end": 1804613295,
-      "billsRoot": "0x1c6c193ef644e9c421712ef3cd22aa76ac73b280d2973675a1b23c8de7f1ff1c",
+      "start": 1796862507,
+      "end": 1804638567,
+      "billsRoot": "0x5a3521c604083dfb7eadd9bd5728dce7328ed790ac7bbcf65dba0ea41695a8af",
       "shopKinds": "7n",
-      "salt": "80596912028278966877158091919480531158843439369324526132281284648392609232443n"
+      "salt": "57859075641545650632280312334867392853180095590279487084217181290743167357056n"
     },
     "allow2": {
-      "account": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
+      "account": "0xa1e3ebD7529bCe451c6C83d605338EDa9a84C0D0",
       "spender": "0x5B0FA8bdFB82C95C8718eF6EC74B56121665B32F",
       "cardKey": "0x0000000000000000000000000000000000000000",
       "capPerPeriod": "200000n",
       "maxPerSpend": "100000n",
       "lifetimeCap": "1000000n",
       "period": 604800,
-      "start": 1796837235,
-      "end": 1804613295,
-      "billsRoot": "0x1c6c193ef644e9c421712ef3cd22aa76ac73b280d2973675a1b23c8de7f1ff1c",
+      "start": 1796862507,
+      "end": 1804638567,
+      "billsRoot": "0x5a3521c604083dfb7eadd9bd5728dce7328ed790ac7bbcf65dba0ea41695a8af",
       "shopKinds": "0n",
-      "salt": "43904569086408856109000474607432770790031853600270397324658908315563170475291n"
+      "salt": "52691055264253516854021009886981704149900157689074937170035703928714933214261n"
     },
     "allow3": {
-      "account": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
+      "account": "0xa1e3ebD7529bCe451c6C83d605338EDa9a84C0D0",
       "spender": "0x5B0FA8bdFB82C95C8718eF6EC74B56121665B32F",
       "cardKey": "0x0000000000000000000000000000000000000000",
       "capPerPeriod": "100000n",
       "maxPerSpend": "100000n",
       "lifetimeCap": "500000n",
       "period": 86400,
-      "start": 1796837235,
-      "end": 1804613295,
-      "billsRoot": "0x1c6c193ef644e9c421712ef3cd22aa76ac73b280d2973675a1b23c8de7f1ff1c",
+      "start": 1796862507,
+      "end": 1804638567,
+      "billsRoot": "0x5a3521c604083dfb7eadd9bd5728dce7328ed790ac7bbcf65dba0ea41695a8af",
       "shopKinds": "0n",
-      "salt": "17388559568287683835477005764342609884158409806237127945647058066257144693424n"
+      "salt": "15042746303677699396894310895908749479147408167291508219228197402265015319010n"
     },
     "oUnknown": {
-      "payer": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
+      "payer": "0xa1e3ebD7529bCe451c6C83d605338EDa9a84C0D0",
       "amount": "100000n",
-      "payBy": 1796838271,
+      "payBy": 1796863547,
       "deliverWindow": 1800,
-      "recipientHash": "0x662eaa2473e9f1b5e3ade7bf5b62a4e712ed8aa427cad122d69062f5a41f4cc2",
+      "recipientHash": "0x708bfe0dea05c4c45e9d4b7793054680c4f218f61cb74e9bd93320549043510c",
       "billHash": "0x060356f72174e827e5056a06ffe37269f675d2afb776093b2959cdfaee8e2551",
       "linkId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "salt": "108320892694616989609830315124145640866655687636033413579431233586537858149520n"
+      "salt": "64793630122474466239224024114159472049768427780270032085676678165820959876637n"
     },
     "oTooBig": {
-      "payer": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
+      "payer": "0xa1e3ebD7529bCe451c6C83d605338EDa9a84C0D0",
       "amount": "400000n",
-      "payBy": 1796838274,
+      "payBy": 1796863550,
       "deliverWindow": 1800,
-      "recipientHash": "0x699ccf8f40e82cdfdf0ddf392ffbbeade3c20812386332986005113590e22d56",
+      "recipientHash": "0x68442d4ed8e3d9d24c5ff6bebf3a8ed3334095f8671e3ea5e2879c6b750c390c",
       "billHash": "0x92b1522fb7a93d20364a2dbf5e63890bff2a30faabced5d416f6396f9c5edacb",
       "linkId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "salt": "83701653214719141546876846207670247003276681332338959848564227043540040687373n"
-    },
-    "o1": {
-      "payer": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
-      "amount": "50000n",
-      "payBy": 1796838729,
-      "deliverWindow": 1800,
-      "recipientHash": "0x699ccf8f40e82cdfdf0ddf392ffbbeade3c20812386332986005113590e22d56",
-      "billHash": "0xd63d4fb82b5743971466885770a293d6fb8a9a8e8b0ef934cfc2d4f0aeb96d6f",
-      "linkId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "salt": "69518753081820500150486837727266918668864169613060491602660786554578272829302n"
-    },
-    "o1:used": true,
-    "o2": {
-      "payer": "0x89b0B46aCe2486208B31255A70EaA780960549d5",
-      "amount": "50000n",
-      "payBy": 1796838760,
-      "deliverWindow": 1800,
-      "recipientHash": "0x699ccf8f40e82cdfdf0ddf392ffbbeade3c20812386332986005113590e22d56",
-      "billHash": "0x1e9aab5b6f45b1fe46a2f97c8958c85cafc858d7823a5e7972bfc14d7415f5cf",
-      "linkId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "salt": "47882666161443826089865688200152433691411028344867497268297457576929222127289n"
-    },
-    "o2:used": true,
-    "o3": {
-      "payer": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
-      "amount": "100000n",
-      "payBy": 1796838770,
-      "deliverWindow": 120,
-      "recipientHash": "0x699ccf8f40e82cdfdf0ddf392ffbbeade3c20812386332986005113590e22d56",
-      "billHash": "0x9a166a2a3928185e27bbeed1bc71b02b1e7bc4071d24ebdc41a6e6617e8e47b7",
-      "linkId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "salt": "112637657896914035447607748545594515994718207055719108408705322036742642573403n"
-    },
-    "o3:used": true,
-    "h2": {
-      "id": "0xac1934f0bdc13a0d5fba8d57f1f520cd703fd166cb44aa9e5639925bbfd4fffc",
-      "expiresAt": 1796837948
-    },
-    "h1": "0xa805b7298781030e46c6893d8641a3e399623bc0706a75710038593e1d889234",
-    "oOverCap": {
-      "payer": "0x2dC3607567C8E320fD215711A72746cfaeCac86B",
-      "amount": "300000n",
-      "payBy": 1796838782,
-      "deliverWindow": 1800,
-      "recipientHash": "0x699ccf8f40e82cdfdf0ddf392ffbbeade3c20812386332986005113590e22d56",
-      "billHash": "0xfb72b079628fac9f301faca50d1e6d40a28abdd4d6bfff704681537dc479472c",
-      "linkId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "salt": "14801915706689500704929926666709442462502659508160019175632499511901269000466n"
+      "salt": "85492124619824948645612264413014148346311014013155200554706835873666132450932n"
     }
   }
 }

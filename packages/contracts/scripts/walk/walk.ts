@@ -151,10 +151,13 @@ const signHash = (hash: Hex, privateKey: Hex) => sign({ hash, privateKey, to: "h
 
 // ------------------------------------------------------------------ the people and the things they pay
 
+// each set of contracts is walked by a new account (the factory is kept across redeploys, so the passkey alone would
+// give the account an earlier walk already made); a re-run on the same contracts finds the same account
+const accountSalt = BigInt(keccak256(stringToHex(`walk:${C.allowances.toLowerCase()}`)))
 const account = (await read<Address>(C.factory, abi.factory, "getAddress", [
   passkey.qx,
   passkey.qy,
-  0n,
+  accountSalt,
 ])) as Address
 const personSalt = remember("personSalt", random32)
 const recipient = (service: string, number: string) =>
@@ -304,16 +307,19 @@ async function payBillCall(o: Order, id: Hex, quote: Hex, allowanceId: Hex): Pro
   }
 }
 
+/** A card hold signed by the card key: `asked` is what the shop asked, `amount` what to hold (asked plus any margin). */
 async function holdCall(
   holdId: Hex,
   amount: bigint,
   kind: number,
   expiresAt: number,
+  asked = amount,
 ): Promise<Call> {
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 120)
   const digest = await read<Hex>(C.allowances, abi.allowances, "hashHold", [
     id1,
     holdId,
+    asked,
     amount,
     kind,
     expiresAt,
@@ -323,7 +329,16 @@ async function holdCall(
     to: C.allowances,
     abi: abi.allowances,
     functionName: "holdWithSig",
-    args: [id1, holdId, amount, kind, expiresAt, deadline, await signHash(digest, walk.cardKey)],
+    args: [
+      id1,
+      holdId,
+      asked,
+      amount,
+      kind,
+      expiresAt,
+      deadline,
+      await signHash(digest, walk.cardKey),
+    ],
   }
 }
 
@@ -348,7 +363,7 @@ const userOp = (calls: Call[], create = false) =>
             abi: abi.factory,
             qx: passkey.qx,
             qy: passkey.qy,
-            salt: 0n,
+            salt: accountSalt,
           },
         }
       : {}),
