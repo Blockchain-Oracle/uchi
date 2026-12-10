@@ -36,7 +36,7 @@ export function InvoicePaper({
   paper: Paper
   state: InvoiceStateId | "broken"
   /** A paid paper is also the receipt: "Paid $480.00 · 10 Dec · 0x12a4…9fab" and Balance due $0.00. */
-  paid?: { at: string; payer: string } | null
+  paid?: { at: string; payer: string; tx?: string | null } | null
   className?: string
   /** The live preview's narrower column: the lines fold as on a phone. */
   compact?: boolean
@@ -165,7 +165,22 @@ export function InvoicePaper({
                 usd: usd(paper.total),
                 at: paperDate(paid.at.slice(0, 10), { weekday: false, year: false }),
               })}
-              value={shortAddress(paid.payer)}
+              value={
+                paid.tx ? (
+                  // the receipt's proof: the payment itself on Aevum (C18), in the PDF too
+                  <a
+                    href={`${AEVUM_EXPLORER_URL}/tx/${paid.tx}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 underline decoration-current/30 underline-offset-2 hover:decoration-current"
+                  >
+                    {t("invoice.paper.paidFrom", { address: shortAddress(paid.payer) })}
+                    <ArrowUpRight className="size-3.5" aria-hidden />
+                  </a>
+                ) : (
+                  t("invoice.paper.paidFrom", { address: shortAddress(paid.payer) })
+                )
+              }
               tone="paid"
             />
             <Total label={t("invoice.paper.balanceDue")} value={usd(0n)} strong />
@@ -217,7 +232,7 @@ function Total({
   strong = false,
 }: {
   label: ReactNode
-  value: string
+  value: ReactNode
   tone?: "paid"
   strong?: boolean
 }) {

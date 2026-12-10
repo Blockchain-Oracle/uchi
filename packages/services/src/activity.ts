@@ -114,7 +114,7 @@ function paymentWhere(v: Viewer, f: ActivityFilter, since: Date | null, tab: Act
   const parts: SQL[] = [
     sql`${payment.status} <> 'not_funded'`,
     sql`(${payment.accountId} = ${v.accountId} or ${mineLinks})`,
-    ...(since ? [sql`${payment.createdAt} >= ${since}`] : []),
+    ...(since ? [sql`${payment.createdAt} >= ${since.toISOString()}::timestamptz`] : []),
     ...dates(at, f),
   ]
   if (f.kind) parts.push(BILLISH.has(f.kind) ? sql`${payment.kind} = ${f.kind}` : NEVER)
@@ -156,7 +156,7 @@ function purchaseWhere(v: Viewer, f: ActivityFilter, since: Date | null, tab: Ac
   const shared = sql`exists (select 1 from app.card_share s where s.card_id = ${purchase.cardId} and s.claimed_at is not null and s.claimed_at <= ${purchase.createdAt} and (s.ended_at is null or ${purchase.createdAt} <= s.ended_at))`
   const parts: SQL[] = [
     eq(purchase.accountId, v.accountId),
-    ...(since ? [sql`${purchase.createdAt} >= ${since}`] : []),
+    ...(since ? [sql`${purchase.createdAt} >= ${since.toISOString()}::timestamptz`] : []),
     ...dates(at, f),
   ]
   if (f.kind && f.kind !== "card") parts.push(NEVER)
@@ -180,7 +180,7 @@ function sendWhere(v: Viewer, f: ActivityFilter, since: Date | null, tab: Activi
     // an invoice paid with Face ID is dollars out to its sender, like a send (S06b)
     inArray(userOp.purpose, ["send", "invoice-pay"]),
     inArray(userOp.status, ["sending", "included", "failed"]),
-    ...(since ? [sql`${userOp.createdAt} >= ${since}`] : []),
+    ...(since ? [sql`${userOp.createdAt} >= ${since.toISOString()}::timestamptz`] : []),
     ...dates(at, f),
   ]
   if (f.kind && f.kind !== "send") parts.push(NEVER)
@@ -201,7 +201,7 @@ function inWhere(v: Viewer, f: ActivityFilter, since: Date | null, tab: Activity
   const parts: SQL[] = [
     eq(tokenTransfer.to, v.address.toLowerCase() as `0x${string}`),
     notInArray(tokenTransfer.from, ours()),
-    ...(since ? [sql`${at} >= ${since}`] : []),
+    ...(since ? [sql`${at} >= ${since.toISOString()}::timestamptz`] : []),
     ...dates(at, f),
   ]
   if (f.kind && f.kind !== "in") parts.push(NEVER)
@@ -218,7 +218,7 @@ function refusalWhere(v: Viewer, f: ActivityFilter, since: Date | null, tab: Act
     // a refused card purchase is already its own Declined row
     eq(agentRefusal.kind, "bill"),
     sql`${agentRefusal.errorName} <> 'aevum-late'`,
-    ...(since ? [sql`${agentRefusal.createdAt} >= ${since}`] : []),
+    ...(since ? [sql`${agentRefusal.createdAt} >= ${since.toISOString()}::timestamptz`] : []),
     ...dates(at, f),
   ]
   if (f.kind && !BILLISH.has(f.kind)) parts.push(NEVER)
