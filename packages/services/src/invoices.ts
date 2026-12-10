@@ -732,9 +732,14 @@ export async function myInvoices(db: Db, viewer: Viewer, now = Date.now()): Prom
     drafts: list.filter((x) => x.state === "draft").length,
     cancelled: list.filter((x) => x.state === "cancelled").length,
   }
+  const last = rows.find((r) => r.status !== "draft" && r.snapshot && r.draft?.from.name)?.draft
+    ?.from
   return {
     rows: list,
     counts,
+    lastFrom: last
+      ? { name: last.name, business: last.business ?? "", address: last.address ?? "" }
+      : null,
     owed: { total: sum(owed), count: owed.length },
     overdue: { total: sum(overdue), count: overdue.length },
     paidThisMonth: { total: sum(paidMonth), count: paidMonth.length },

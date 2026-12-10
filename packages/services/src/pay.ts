@@ -64,6 +64,13 @@ import { starterState } from "./starter.ts"
 
 /** Margins that held on QDay's bundler in S01's walk: pre-verification +10%, verification +25%, call +20%. */
 const PAYMASTER_VERIFICATION_MIN = 150_000n
+/**
+ * The call gas the estimate runs with: QDay's bundler simulates the call inside it, so it must fit the costliest
+ * operation. An invoice paid with Face ID checks the issuer's passkey (P-256 in Solidity) inside the call: about
+ * 540,000 gas measured on Aevum (10 Dec), which ran out of gas under the old 500,000 and reverted empty. The operation
+ * then carries the estimate plus 20%, not this.
+ */
+const ESTIMATE_CALL_GAS = 1_500_000n
 
 const OPEN_PAYMENT = [
   "signing",
@@ -97,7 +104,7 @@ export async function buildOperation(
     nonce: hexInt(nonce),
     ...(deploy ? createAccountData(deploy.qx, deploy.qy, deploy.salt) : {}),
     callData: batchCallData(calls),
-    callGasLimit: hexInt(500_000),
+    callGasLimit: hexInt(ESTIMATE_CALL_GAS),
     verificationGasLimit: hexInt(1_500_000),
     preVerificationGas: hexInt(100_000),
     maxFeePerGas: hexInt(maxFee),

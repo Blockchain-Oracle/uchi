@@ -28,8 +28,12 @@ export const newLine = (): FormLine => ({
   price: "",
 })
 
-export const emptyForm = (name: string): FormState => ({
-  from: { name, business: "", address: "" },
+/** A new invoice: the sender's details as on their last one, else their name. */
+export const emptyForm = (
+  name: string,
+  last: { name: string; business: string; address: string } | null = null,
+): FormState => ({
+  from: last ?? { name, business: "", address: "" },
   client: { name: "", email: "", address: "" },
   lines: [newLine()],
   due: { kind: "14", date: "" },

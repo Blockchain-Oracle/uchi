@@ -45,6 +45,12 @@ type Problem = { id: string; values: Record<string, string> } | null
  */
 export function NewInvoice({ draftId }: { draftId: string | null }) {
   const me = useMe().data
+  const list = useQuery({
+    queryKey: keys.invoices,
+    queryFn: api.invoices,
+    staleTime: 30_000,
+    enabled: me?.signedIn === true,
+  })
   const [loaded, setLoaded] = useState<InvoiceSenderView | null | "new">(draftId ? null : "new")
   useEffect(() => {
     if (!draftId) return
@@ -53,7 +59,8 @@ export function NewInvoice({ draftId }: { draftId: string | null }) {
       .then((v) => setLoaded(v.status === "draft" ? v : "new"))
       .catch(() => setLoaded("new"))
   }, [draftId])
-  if (!me || loaded === null)
+  // a new invoice waits for the last one's sender details (a draft has its own)
+  if (!me || loaded === null || (loaded === "new" && me.signedIn && list.isPending))
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <Skeleton className="h-10 w-56" />
@@ -65,6 +72,7 @@ export function NewInvoice({ draftId }: { draftId: string | null }) {
     <Form
       address={me.address}
       displayName={me.displayName ?? ""}
+      lastFrom={list.data?.lastFrom ?? null}
       saved={loaded === "new" ? null : loaded}
     />
   )
@@ -73,10 +81,12 @@ export function NewInvoice({ draftId }: { draftId: string | null }) {
 function Form({
   address,
   displayName,
+  lastFrom,
   saved,
 }: {
   address: string
   displayName: string
+  lastFrom: { name: string; business: string; address: string } | null
   saved: InvoiceSenderView | null
 }) {
   const qc = useQueryClient()
@@ -85,7 +95,7 @@ function Form({
   const method = useMethodName()
   const uid = useId()
   const [form, setForm] = useState<FormState>(() =>
-    saved ? formOfDraft(saved.draft) : emptyForm(displayName),
+    saved ? formOfDraft(saved.draft) : emptyForm(displayName, lastFrom),
   )
   const [id, setId] = useState<string | null>(saved?.id ?? null)
   const replaces = saved?.replaces ?? null

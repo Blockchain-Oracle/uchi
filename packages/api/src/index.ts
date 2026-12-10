@@ -1324,6 +1324,8 @@ export type InvoicesView = {
   owed: { total: string; count: number }
   overdue: { total: string; count: number }
   paidThisMonth: { total: string; count: number }
+  /** Who the last signed invoice was from: a new one starts with it. */
+  lastFrom: { name: string; business: string; address: string } | null
 }
 
 export type InvoiceTimelineKind =
