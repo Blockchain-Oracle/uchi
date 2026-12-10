@@ -144,7 +144,7 @@ export function CardPage({ id }: { id: string }) {
       </header>
 
       {/* on a phone the columns open up (contents) so the card, Try and the purchases come before the limit and Stop */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
         <div className="flex flex-col gap-5 max-lg:contents">
           <section
             aria-labelledby="card-name"
@@ -199,15 +199,24 @@ export function CardPage({ id }: { id: string }) {
             {c.state === "stopped" || c.state === "ended" || c.state === "failed" ? (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-3">
                 <p className="text-body-sm">
-                  {c.state === "ended"
-                    ? t("card.ended.banner", { date: shortDate(c.endsAt) })
-                    : c.state === "stopped"
-                      ? t("card.stopped.banner", { date: shortDate(c.stoppedAt ?? c.endsAt) })
-                      : t("condition.issuer-down")}
+                  {c.agentGrantId && c.state !== "failed"
+                    ? // an AI app's card ends with its allowance; the way back is that allowance
+                      t("card.agents.over", { date: shortDate(c.stoppedAt ?? c.endsAt) })
+                    : c.state === "ended"
+                      ? t("card.ended.banner", { date: shortDate(c.endsAt) })
+                      : c.state === "stopped"
+                        ? t("card.stopped.banner", { date: shortDate(c.stoppedAt ?? c.endsAt) })
+                        : t("condition.issuer-down")}
                 </p>
-                <Button size="sm" onClick={() => setMaking(true)}>
-                  {t("card.getNew")}
-                </Button>
+                {c.agentGrantId ? (
+                  <ButtonLink size="sm" href={href(`/autopay/${c.agentGrantId}`)}>
+                    {t("card.agents.open")}
+                  </ButtonLink>
+                ) : (
+                  <Button size="sm" onClick={() => setMaking(true)}>
+                    {t("card.getNew")}
+                  </Button>
+                )}
               </div>
             ) : null}
 

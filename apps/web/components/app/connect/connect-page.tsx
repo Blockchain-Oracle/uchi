@@ -426,7 +426,7 @@ function Chooser({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start lg:gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start lg:gap-8">
       <div className="flex flex-col gap-6">
         {/* the bills it may pay */}
         <section className="rounded-xl border border-rule bg-card p-5 sm:p-6">

@@ -35,6 +35,8 @@ export function AutopayPage() {
         : 30_000,
   })
   const grants = q.data?.grants ?? []
+  const connected = grants.filter((g) => !g.revokedAt)
+  const disconnected = grants.filter((g) => g.revokedAt)
   return (
     <div className="flex w-full flex-col gap-6">
       <div>
@@ -58,11 +60,26 @@ export function AutopayPage() {
       ) : grants.length === 0 ? (
         <Empty />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {grants.map((g) => (
-            <GrantRow key={g.id} g={g} />
-          ))}
-        </ul>
+        <>
+          {connected.length > 0 ? (
+            <ul className="flex flex-col gap-3">
+              {connected.map((g) => (
+                <GrantRow key={g.id} g={g} />
+              ))}
+            </ul>
+          ) : null}
+          {/* apps that were disconnected keep their page (what they paid, what was refused), below the rest */}
+          {disconnected.length > 0 ? (
+            <section className="flex flex-col gap-3">
+              <Label className="px-1 text-mute">{t("autopay.ai.disconnectedList")}</Label>
+              <ul className="flex flex-col gap-3">
+                {disconnected.map((g) => (
+                  <GrantRow key={g.id} g={g} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
       )}
       {grants.length > 0 ? <Address /> : null}
     </div>
@@ -79,9 +96,11 @@ function GrantRow({ g }: { g: AgentGrantView }) {
       ? a.left !== null && a.periodEndsAt
         ? t("card.left", { left: usd(a.left), date: shortDate(a.periodEndsAt) })
         : t("card.ends", { date: shortDate(a.endsAt) })
-      : a && (a.state === "stopped" || a.state === "stopping")
-        ? t(`allowance.state.${a.state}`)
-        : t("autopay.ai.readOnly")
+      : a?.state === "stopped" && a.stoppedBy
+        ? t(`allowance.stoppedBy.${a.stoppedBy}`, { date: shortDate(a.stoppedAt ?? a.endsAt) })
+        : a && (a.state === "stopped" || a.state === "stopping")
+          ? t(`allowance.state.${a.state}`)
+          : t("autopay.ai.readOnly")
   return (
     <li>
       <Link

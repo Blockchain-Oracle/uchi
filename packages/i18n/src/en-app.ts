@@ -1231,6 +1231,8 @@ export const enApp = {
   "mcp.payments.none": "No payments yet",
   "card.agents.line": "This is an AI app's own card. Its limit and Stop are that app's allowance.",
   "card.agents.open": "Open its allowance",
+  "card.agents.over":
+    "This AI app's card ended with its allowance on {date}. Holds still open finish or come back.",
   "refused.title": "{app} was refused",
   "refused.pill": "Refused",
   "payment.by": "by {app}",
@@ -1247,6 +1249,7 @@ export const enApp = {
   "autopay.ai.address": "Uchi's address for AI apps",
   "autopay.ai.readOnly": "Read only · can't pay",
   "autopay.ai.disconnected": "Disconnected {date}",
+  "autopay.ai.disconnectedList": "Disconnected",
   "autopay.ai.lastUsed": "Last used {date}",
   "autopay.ai.never": "Not used yet",
   "allowance.meta": "AI app",
