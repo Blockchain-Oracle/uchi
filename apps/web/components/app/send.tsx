@@ -43,6 +43,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [sent, setSent] = useState<SendView | null>(null)
+  const [tried, setTried] = useState(false)
   const canPaste = typeof navigator !== "undefined" && "clipboard" in navigator
 
   if (!me?.signedIn) return <p className="text-body-md">{t("send.none")}</p>
@@ -51,6 +52,8 @@ function SendBody({ onClose }: { onClose: () => void }) {
   const amount = all ? balance : (parseUsd(typed) ?? 0n)
   const address = to.trim()
   const badAddress = address.length > 0 && !ADDRESS.test(address)
+  // said once the address is whole or Send was pressed, never while it is still being typed
+  const showBad = badAddress && (tried || address.length >= 42)
   const missing = !address ? "send.missing.to" : amount <= 0n ? "send.missing.amount" : null
 
   async function paste() {
@@ -60,6 +63,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
+    setTried(true)
     if (missing || badAddress) return
     setBusy(true)
     setProblem(null)
@@ -107,7 +111,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
             autoCapitalize="off"
             spellCheck={false}
             inputMode="text"
-            aria-invalid={badAddress}
+            aria-invalid={showBad}
           />
           {canPaste ? (
             <button
@@ -120,7 +124,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
             </button>
           ) : null}
         </div>
-        {badAddress ? <ConditionLine id="send-address-invalid" field /> : null}
+        {showBad ? <ConditionLine id="send-address-invalid" field /> : null}
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-[14px] font-semibold">{t("send.amount")}</span>
@@ -175,7 +179,9 @@ function SendBody({ onClose }: { onClose: () => void }) {
           aria-busy={busy}
           disabled={missing !== null || badAddress}
         >
-          {t("send.button", { usd: usd(amount.toString()), method })}
+          {amount > 0n
+            ? t("send.button", { usd: usd(amount.toString()), method })
+            : t("send.buttonEmpty", { method })}
         </Button>
         {missing ? <p className="text-center text-body-sm text-mute">{t(missing)}</p> : null}
       </div>
@@ -220,8 +226,8 @@ function Sent({ first, onDone }: { first: SendView; onDone: () => void }) {
                 ? t("send.sent", { usd: usd(s.amount) })
                 : t("send.sending", { usd: usd(s.amount) })}
           </p>
-          <p className="digits text-body-sm text-mute">
-            {t("send.sentTo", { to: shortAddress(s.to) })}
+          <p className="text-body-sm text-mute">
+            {t("send.sentTo")} <span className="digits">{shortAddress(s.to)}</span>
           </p>
         </div>
       </div>

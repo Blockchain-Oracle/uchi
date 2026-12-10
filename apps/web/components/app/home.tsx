@@ -283,7 +283,7 @@ function Balance({
         <ButtonLink
           href={href("/activity")}
           variant="onInk"
-          className={cn(action, "hidden xl:inline-flex")}
+          className={cn(action, "max-xl:hidden")}
         >
           <History className="size-5 sm:size-4" aria-hidden />
           {t("home.action.activity")}

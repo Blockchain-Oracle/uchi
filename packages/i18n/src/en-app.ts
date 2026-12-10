@@ -631,11 +631,12 @@ export const enApp = {
   "send.network":
     "This sends tUSD8 on the Aevum test network. Check the address: a send can't be undone.",
   "send.button": "Send {usd} with {method}",
+  "send.buttonEmpty": "Send with {method}",
   "send.missing.to": "Add the address to send to",
   "send.missing.amount": "Choose how much to send",
   "send.sending": "Sending {usd}…",
   "send.sent": "Sent {usd}",
-  "send.sentTo": "to {to}",
+  "send.sentTo": "to",
   "send.view": "View on Aevum",
   "send.failed": "It didn't go through · your dollars are still here",
   "send.cancelled": "Nothing was sent",
