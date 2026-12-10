@@ -1,7 +1,7 @@
 import "server-only"
 import type { McpAllowance, McpBill, McpPurchase, McpRefusal, McpStrip } from "@uchi/api"
-import { AEVUM_EXPLORER_URL } from "@uchi/config"
-import { formatNaira, formatUsd } from "@uchi/core"
+import { AEVUM_EXPLORER_URL, currencyOf } from "@uchi/config"
+import { formatBillAmount, formatUsd } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
 import { env } from "@uchi/services"
 
@@ -60,7 +60,7 @@ function refusalLines(r: McpRefusal | null): string[] {
 export function billText(b: McpBill, appName: string): string {
   const who = b.holder ? ` · ${clip(b.holder)}` : ""
   const lines = [
-    `${clip(b.serviceName)} •••• ${b.numberLast4}${who} · ${formatNaira(BigInt(b.kobo))} (${usd(b.usd)})${b.plan ? ` · ${clip(b.plan)}` : ""}`,
+    `${clip(b.serviceName)} •••• ${b.numberLast4}${who} · ${formatBillAmount(BigInt(b.kobo), currencyOf(b.serviceId))} (${usd(b.usd)})${b.plan ? ` · ${clip(b.plan)}` : ""}`,
     t(`mcp.stage.${b.stage}`),
   ]
   if (b.reason) lines.push(`“${clip(b.reason, 80)}”`)

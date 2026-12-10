@@ -5,8 +5,8 @@
  * through the host. Built by scripts/build-mcp-card.mjs into one inlined page.
  */
 import type { McpAllowance, McpBill, McpPurchase, McpStrip } from "@uchi/api"
-import { AEVUM_EXPLORER_URL } from "@uchi/config"
-import { formatNaira, formatUsd } from "@uchi/core"
+import { AEVUM_EXPLORER_URL, currencyOf } from "@uchi/config"
+import { formatBillAmount, formatUsd } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
 import { BILLER_LOGO } from "../lib/biller-logos"
 import { callTool, connect, openLink, type ToolResult, updateModelContext } from "./bridge"
@@ -206,7 +206,7 @@ function billView(b: McpBill): string {
     <header class="row">${logo(b.serviceId)}<div class="grow"><p class="title">${esc(b.serviceName)}${
       b.plan ? ` · ${esc(b.plan)}` : ""
     }</p><p class="sub">${who}</p></div>${pill(b.stage)}</header>
-    <div class="amount"><span class="naira">${esc(formatNaira(BigInt(b.kobo)))}</span><span class="usd">${esc(usd(b.usd))}</span></div>
+    <div class="amount"><span class="naira">${esc(formatBillAmount(BigInt(b.kobo), currencyOf(b.serviceId)))}</span><span class="usd">${esc(usd(b.usd))}</span></div>
     ${steps(b.stage)}
     ${lines.join("")}
     ${secretsBox()}

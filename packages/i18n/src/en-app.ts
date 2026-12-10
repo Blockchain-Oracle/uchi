@@ -506,7 +506,6 @@ export const enApp = {
   "pay.review.youPay": "You pay",
   "pay.review.held": "Price held {time}",
   "pay.review.rate": "{rate} per $",
-  "pay.review.rateFrom": "{source} · {time}",
   "pay.review.promise": "Held until it arrives. Back to you by itself at {time} if it doesn't.",
   "pay.review.sms": "VTpass texts it to {phone}",
   "pay.review.sms.token": "VTpass texts the token to {phone}",

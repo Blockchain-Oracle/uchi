@@ -25,9 +25,10 @@ import { TestNetworkChip } from "@/components/ui/qday"
 import { Sheet } from "@/components/ui/sheet"
 import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody, keys } from "@/lib/app/client"
-import { billAmount, clock, countdown, phoneGroups, rateSource, usd } from "@/lib/app/format"
+import { billAmount, clock, countdown, phoneGroups, usd } from "@/lib/app/format"
 import { createAccount, signHash, signIn, useMethodKind, useMethodName } from "@/lib/app/passkey"
 import { AskSheet } from "../links/ask-sheet"
+import { RateSource } from "../rate-source"
 import { numberValues } from "./spec"
 
 type Ready = Extract<Prepared, { kind: "ready" }>
@@ -344,10 +345,9 @@ export function Review({
                     <dd className="amount text-right font-semibold">
                       {t("pay.review.rate", { rate: preview.rate.text })}
                       <span className="block text-[13px] font-normal text-mute">
-                        {t("pay.review.rateFrom", {
-                          source: rateSource(preview.rate.source),
-                          time: clock(preview.rate.at),
-                        })}
+                        <RateSource source={preview.rate.source} />
+                        {" · "}
+                        {clock(preview.rate.at)}
                       </span>
                     </dd>
                   </div>

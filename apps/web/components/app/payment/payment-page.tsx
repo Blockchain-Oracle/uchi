@@ -10,7 +10,7 @@ import {
 import { t } from "@uchi/i18n"
 import { ArrowLeft, BadgeCheck, CalendarClock, LifeBuoy, RefreshCw, Share2 } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import { AutoSetup } from "@/components/app/autopay/auto-setup"
 import { planName } from "@/components/app/pay/spec"
 import { useMe } from "@/components/app/providers"
@@ -23,10 +23,11 @@ import { StatusPill } from "@/components/ui/status-pill"
 import { ClockChip, Field, Progress, Tear } from "@/components/ui/stub"
 import { useHref } from "@/lib/app/base"
 import { ApiError, api, keys } from "@/lib/app/client"
-import { billAmount, countdown, dateTime, rateSource, usd } from "@/lib/app/format"
+import { billAmount, countdown, dateTime, usd } from "@/lib/app/format"
 import { useLive } from "@/lib/app/live"
 import { signHash, useMethodName } from "@/lib/app/passkey"
 import { receiptUrl } from "@/lib/app/receipt-url"
+import { RateSource } from "../rate-source"
 import { Delivered } from "./secrets"
 import { headline, isOpen, Timeline } from "./timeline"
 
@@ -403,9 +404,16 @@ function Actions({ p }: { p: PrivatePayment }) {
 }
 
 function Details({ p }: { p: PrivatePayment }) {
-  const rows: [string, string | null][] = [
+  const rows: [string, ReactNode][] = [
     [t("payment.details.number"), p.number],
-    [t("payment.details.rate"), `${p.rate.text} · ${rateSource(p.rate.source)}`],
+    [
+      t("payment.details.rate"),
+      <>
+        {p.rate.text}
+        {" · "}
+        <RateSource source={p.rate.source} />
+      </>,
+    ],
     [t("payment.details.quoted"), dateTime(p.rate.at)],
     [t("payment.details.reference"), p.providerReference],
     [t("payment.details.proof"), p.proofHash],
@@ -423,7 +431,7 @@ function Details({ p }: { p: PrivatePayment }) {
       </summary>
       <dl className="mt-4 flex flex-col gap-3">
         {rows
-          .filter((r): r is [string, string] => !!r[1])
+          .filter((r) => !!r[1])
           .map(([k, v]) => (
             <div key={k}>
               <dt className="label text-mute">{k}</dt>

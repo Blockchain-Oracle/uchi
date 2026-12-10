@@ -7,6 +7,7 @@ import {
   AGENT_SHOP_MAX,
   BILL_KINDS,
   type BillKind,
+  currencyOf,
   MCP_ORIGIN,
 } from "@uchi/config"
 import { maskName } from "@uchi/core"
@@ -44,7 +45,7 @@ import { CARD_HTML, CARD_URI } from "./card-html.generated"
 const INSTRUCTIONS = [
   "Uchi pays bills back home in Nigeria (electricity, airtime, data, TV, exam PINs) and buys online with a card, from one account of digital dollars on the Aevum test network.",
   "An AI app pays only inside an allowance the person set with Face ID: the saved bills it may pay, how much each period, until when, and optionally a card of its own and the kinds of shop it may use. The allowance is enforced on chain: a payment outside it is refused on Aevum, with the numbers.",
-  "Paying a saved bill: my_bills → quote { savedBillId, amountNaira } (the card says whether the allowance covers it) → pay_bill { quoteId, reason } → order_status until Delivered. The money is held on Aevum until the biller delivers, and comes back by itself if not.",
+  "Paying a saved bill: my_bills → quote { savedBillId, amount } (the card says whether the allowance covers it) → pay_bill { quoteId, reason } → order_status until Delivered. The money is held on Aevum until the biller delivers, and comes back by itself if not.",
   "A bill that isn't saved, or without an allowance: quote { kind, serviceId, number, … } returns a pay link a person opens and pays. Check meters and smartcards first with verify_recipient.",
   "Buying with the AI app's own card: card_purchase { shop, amountUsd, kind, reason }. On the test network the purchase goes through the card issuer's simulator. You never see the card number.",
   "Hosts that draw MCP Apps show quote, pay_bill, order_status, card_purchase and my_allowance as Uchi's card, which follows the payment and has Stop. When it shows, point the person to it instead of repeating it.",
@@ -166,7 +167,7 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
     {
       title: "List billers",
       description:
-        "What Uchi can pay in Nigeria, by kind (electricity, airtime, data, tv, exam). With serviceId, that biller's plans (data bundles, TV bouquets, exam PIN types) and their codes, priced in naira.",
+        "What Uchi can pay, by kind: Nigerian bills (electricity, airtime, data, tv, exam), priced in naira, and airtime abroad (airtime-abroad: Ghana, Cameroon, Rwanda, Eswatini, Kenya, Uganda, Tanzania, South Africa, Zambia, Malawi), priced in whole units of that country's currency (each biller's `currency`). With serviceId, that biller's plans (data bundles, TV bouquets, exam PIN types) and their codes.",
       inputSchema: z.object({
         kind: z.enum(BILL_KINDS).optional(),
         serviceId: z.string().max(40).optional(),
@@ -188,8 +189,9 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
         name: s.name,
         kind: s.kind,
         up: s.up,
-        minimumNaira: s.minKobo === null ? null : Number(s.minKobo) / 100,
-        maximumNaira: s.maxKobo === null ? null : Number(s.maxKobo) / 100,
+        currency: currencyOf(s.serviceId),
+        minimum: s.minKobo === null ? null : Number(s.minKobo) / 100,
+        maximum: s.maxKobo === null ? null : Number(s.maxKobo) / 100,
       }))
       if (!serviceId) return text(JSON.stringify({ services: list }, null, 2), { services: list })
       const plans = await db()
@@ -203,7 +205,7 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
         plans: plans.map((p) => ({
           plan: p.code,
           name: p.name.slice(0, 80),
-          naira: Number(p.kobo) / 100,
+          amount: Number(p.kobo) / 100,
         })),
       }
       return text(JSON.stringify(data, null, 2), data)
@@ -248,7 +250,7 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
     {
       title: "Price a bill",
       description:
-        "Price a bill. With a connection that has an allowance and a savedBillId (from my_bills): a quote this app may pay with pay_bill for 10 minutes, saying whether the allowance covers it. Otherwise: a pay link a person opens and pays. Amounts in naira; plan codes from list_services.",
+        "Price a bill. With a connection that has an allowance and a savedBillId (from my_bills): a quote this app may pay with pay_bill for 10 minutes, saying whether the allowance covers it. Otherwise: a pay link a person opens and pays. `amount` is in the biller's currency (naira for Nigerian bills; whole units of the country's currency for airtime abroad, as list_services says); plan codes from list_services.",
       inputSchema: z.object({
         savedBillId: z
           .string()
@@ -261,8 +263,21 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
           .string()
           .regex(/^\d{10,13}$/)
           .optional()
-          .describe("Meter, smartcard, phone or JAMB profile"),
-        amountNaira: z.number().positive().max(1_000_000).optional(),
+          .describe(
+            "Meter, smartcard, phone or JAMB profile; airtime abroad: the number with its country code, digits only",
+          ),
+        amount: z
+          .number()
+          .positive()
+          .max(1_000_000)
+          .optional()
+          .describe("In the biller's currency (list_services' `currency`)"),
+        amountNaira: z
+          .number()
+          .positive()
+          .max(1_000_000)
+          .optional()
+          .describe("The same as amount, kept for Nigerian bills"),
         plan: z.string().max(60).optional().describe("A plan code from list_services"),
         meterType: z.enum(["prepaid", "postpaid"]).optional(),
         tv: z
@@ -308,11 +323,12 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
           : base.kind === "tv"
             ? (input.tv ?? (input.plan ? "change" : "renew"))
             : base.variant
+      const amount = input.amount ?? input.amountNaira
       const parsed = BillAsk.safeParse({
         ...base,
         variant,
         plan: input.plan,
-        kobo: input.amountNaira ? String(Math.round(input.amountNaira * 100)) : undefined,
+        kobo: amount ? String(Math.round(amount * 100)) : undefined,
         quantity: input.quantity,
         phone: input.phone ?? ctx?.viewer.contactPhone ?? undefined,
       })
