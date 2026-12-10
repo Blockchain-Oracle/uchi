@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import type { Metadata, Viewport } from "next"
 import { Funnel_Display, Funnel_Sans, Geist_Mono } from "next/font/google"
@@ -23,6 +24,8 @@ const funnelDisplay = Funnel_Display({
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" })
 
 export const metadata: Metadata = {
+  // share images need absolute addresses: the site's own origin (localhost in development)
+  metadataBase: new URL(process.env.SITE_ORIGIN ?? SITE_ORIGIN),
   title: t("brand.name"),
   description: t("holding.site.body"),
 }

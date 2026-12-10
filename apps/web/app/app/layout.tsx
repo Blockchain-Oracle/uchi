@@ -1,5 +1,5 @@
 import type { Me } from "@uchi/api"
-import { hostRole } from "@uchi/config"
+import { APP_ORIGIN, hostRole } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
@@ -10,6 +10,7 @@ import { meOf } from "@/lib/server/me"
 import { viewer } from "@/lib/server/session"
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_ORIGIN ?? APP_ORIGIN),
   title: { default: t("app.title"), template: `%s · ${t("app.title")}` },
 }
 
