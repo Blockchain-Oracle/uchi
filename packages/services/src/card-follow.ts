@@ -60,13 +60,14 @@ async function readHold(holdId: Hex): Promise<Hold> {
 const refOf = (s: string): Hex => keccak256(stringToHex(`lithic:${s}`))
 
 /**
- * What card purchases may still be refunded from the reserve: charged (and owed) less what was paid back, for every
- * purchase still inside the refund window. The money loop keeps at least this in settlement.
+ * What card purchases may still be refunded from the reserve: what was held and charged less what was paid back, for
+ * every purchase still inside the refund window. The money loop keeps at least this in settlement.
  */
 export async function cardRefundable(db: Db, now = Date.now()): Promise<bigint> {
   const [r] = await db
     .select({
-      total: sql<string>`coalesce(sum(${purchase.captured} + ${purchase.owed} - ${purchase.refunded}), 0)`,
+      // only what CardHolds can refund: a refund stops at what was held (captured); owed was paid on top of it
+      total: sql<string>`coalesce(sum(greatest(${purchase.captured} - ${purchase.refunded}, 0)), 0)`,
     })
     .from(purchase)
     .where(gt(purchase.createdAt, new Date(now - CARD_REFUND_WINDOW_S * 1000)))
