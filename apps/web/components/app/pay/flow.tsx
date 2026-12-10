@@ -304,7 +304,9 @@ export function PayFlow({ kind }: { kind: BillKind }) {
               ) : null}
               <span className="min-w-0">
                 <span className="digits block truncate text-body-md">
-                  {spec.prefix && d.number.startsWith(spec.prefix) ? `+${d.number}` : d.number}
+                  {spec.prefix && d.number.startsWith(spec.prefix)
+                    ? abroadNumber(d.number, spec.prefix)
+                    : d.number}
                 </span>
                 {/* what the number is: the meter's type, JAMB's plan, or else the kind of number */}
                 <span className="block truncate text-body-sm text-mute">
@@ -889,7 +891,9 @@ export function AmountInput({
   return (
     <div className="flex flex-col gap-3">
       <label className="flex flex-col items-center gap-1.5 rounded-2xl bg-paper px-4 py-7">
-        <span className="sr-only">{t("pay.amount.label")}</span>
+        <span className="sr-only">
+          {local ? t("pay.amount.labelIn", { currency: local.currency }) : t("pay.amount.label")}
+        </span>
         <span className="amount flex items-baseline justify-center font-display text-money-xl">
           <span aria-hidden className={cn("text-second", local && "mr-2 text-[0.5em]")}>
             {local ? local.currency : "₦"}
@@ -1136,4 +1140,10 @@ function PlanCard({
       </span>
     </Radio>
   )
+}
+
+/** A number abroad as people read it: "+233 240 000 000". */
+function abroadNumber(number: string, prefix: string): string {
+  const local = number.slice(prefix.length).replace(/(\d{3})(?=\d)/g, "$1 ")
+  return `+${prefix} ${local}`
 }
