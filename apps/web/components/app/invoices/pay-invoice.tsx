@@ -103,10 +103,13 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
     void refresh().catch(() => undefined)
   }
 
+  // the sender opening their own link reads it as theirs, not as a bill sent to them
   const heading =
-    inv.state === "paid" || inv.state === "refunded"
-      ? t("i.heading.paid", { name })
-      : t("i.heading.open", { name })
+    inv.own && inv.paper?.to.name
+      ? t("i.heading.own", { client: inv.paper.to.name })
+      : inv.state === "paid" || inv.state === "refunded"
+        ? t("i.heading.paid", { name })
+        : t("i.heading.open", { name })
 
   return (
     <div data-wide className="mx-auto flex w-full max-w-6xl flex-col gap-5">

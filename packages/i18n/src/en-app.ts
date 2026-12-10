@@ -1987,6 +1987,7 @@ export const enApp = {
     "Signed with {first}'s passkey. Pay it from a wallet or an Uchi account; Aevum checks the signature first.",
   "i.heading.open": "{name} sent you an invoice",
   "i.heading.paid": "You paid {name}",
+  "i.heading.own": "Your invoice to {client}",
   "i.signed.ok": "Signed with {first}'s passkey",
   "i.signed.pending": "Signed with {first}'s passkey · Aevum is opening their account",
   "i.signed.broken": "The signature doesn't match its sender",
