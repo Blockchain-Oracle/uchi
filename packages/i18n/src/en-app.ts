@@ -516,6 +516,8 @@ export const enApp = {
   "pay.review.held": "Price held {time}",
   "pay.review.rate": "{rate} per $",
   "pay.review.promise": "Held until it arrives. Back to you by itself at {time} if it doesn't.",
+  "pay.review.abroadTest":
+    "On the test network this country's provider never confirms delivery, so your money comes back by itself at {time}.",
   "pay.review.sms": "VTpass texts it to {phone}",
   "pay.review.sms.token": "VTpass texts the token to {phone}",
   "pay.review.sms.pins": "VTpass texts the PINs to {phone}",

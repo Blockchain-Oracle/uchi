@@ -1,11 +1,12 @@
 "use client"
 import { useQueryClient } from "@tanstack/react-query"
 import type { Prepared, Preview } from "@uchi/api"
-import { STARTER_USD } from "@uchi/config"
+import { abroadOf, STARTER_USD } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import {
   BadgeCheck,
   Fingerprint,
+  FlaskConical,
   KeyRound,
   MessageSquareText,
   ScanFace,
@@ -422,6 +423,13 @@ export function Review({
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
                 {t("pay.review.promise", { time: clock(deliverAt) })}
               </p>
+              {/* Africa's Talking's test system has no mobile operator behind it, so it never confirms (10 Dec) */}
+              {abroadOf(ask.serviceId)?.provider === "africastalking" ? (
+                <p className="flex gap-2.5 text-[14px] text-mute">
+                  <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {t("pay.review.abroadTest", { time: clock(deliverAt) })}
+                </p>
+              ) : null}
               {sms ? (
                 <p className="flex gap-2.5 text-[14px] text-mute">
                   <MessageSquareText className="mt-0.5 size-4 shrink-0" aria-hidden />
