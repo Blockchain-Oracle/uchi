@@ -12,8 +12,8 @@ import {
   type PaymentStatus,
   statusForChain,
 } from "@uchi/core"
-import { type Db, payLink, payment, quote } from "@uchi/db"
-import { and, eq } from "drizzle-orm"
+import { type Db, payLink, payment, quote, userOp } from "@uchi/db"
+import { and, eq, inArray, sql } from "drizzle-orm"
 import { openJson } from "./crypto.ts"
 import { queuePaymentEmails } from "./email-queue.ts"
 import { notify, topics } from "./notify.ts"
@@ -97,7 +97,7 @@ export async function applyChain(
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null)
 
 /** The receipt anyone may see. Built field by field: nothing private can slip in. */
-export function publicPayment(p: PaymentRow, q: QuoteRow): PublicPayment {
+export function publicPayment(p: PaymentRow, q: QuoteRow, signed = false): PublicPayment {
   return {
     id: p.id,
     autoTopupId: p.autoTopupId,
@@ -105,6 +105,7 @@ export function publicPayment(p: PaymentRow, q: QuoteRow): PublicPayment {
     version: p.version,
     status: p.status,
     settling: isSettling(p.status, p.chain),
+    signed: p.status === "signing" && signed,
     kind: p.kind,
     serviceId: p.serviceId,
     variant: (q.ask as { variant?: string } | null)?.variant ?? null,
@@ -136,9 +137,9 @@ export function publicPayment(p: PaymentRow, q: QuoteRow): PublicPayment {
 }
 
 /** The payer's own view: the public one plus the name, the number and the secrets. */
-export function privatePayment(p: PaymentRow, q: QuoteRow): PrivatePayment {
+export function privatePayment(p: PaymentRow, q: QuoteRow, signed = false): PrivatePayment {
   return {
-    ...publicPayment(p, q),
+    ...publicPayment(p, q, signed),
     verifiedName: p.verifiedName,
     number: p.number,
     providerReference: p.providerReference,
@@ -153,5 +154,22 @@ export async function loadPayment(db: Db, where: { id: string } | { slug: string
     .from(payment)
     .innerJoin(quote, eq(quote.id, payment.quoteId))
     .where("id" in where ? eq(payment.id, where.id) : eq(payment.receiptSlug, where.slug))
-  return row ?? null
+  if (!row) return null
+  // between the passkey and Aevum including it, the payment is still "signing": its operation says it was signed
+  let signed = false
+  if (row.p.status === "signing") {
+    const [op] = await db
+      .select({ n: sql<number>`1` })
+      .from(userOp)
+      .where(
+        and(
+          eq(userOp.paymentId, row.p.id),
+          eq(userOp.purpose, "fund"),
+          inArray(userOp.status, ["sending", "included"]),
+        ),
+      )
+      .limit(1)
+    signed = !!op
+  }
+  return { ...row, signed }
 }

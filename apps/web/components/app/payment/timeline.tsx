@@ -184,7 +184,10 @@ export function headline(
   const time = p.deliverBy && hydrated ? clock(p.deliverBy) : "—"
   switch (p.status) {
     case "signing":
-      return { line: t("payment.line.signing", { method }), sub: null }
+      // signed already: Aevum is including it, nothing is asked of the person
+      return p.signed
+        ? { line: t("payment.line.signed"), sub: t("payment.sub.signed") }
+        : { line: t("payment.line.signing", { method }), sub: null }
     case "not_funded":
       return { line: t("payment.line.not_funded"), sub: t("payment.sub.not_funded") }
     case "held":

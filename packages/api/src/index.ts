@@ -161,6 +161,8 @@ export type PublicPayment = {
   version: number
   status: PaymentStatus
   settling: boolean
+  /** Still "signing", but the passkey has signed and Aevum is including it (not a question for the person any more). */
+  signed?: boolean
   kind: string
   serviceId: string
   /** Electricity: prepaid or postpaid; TV: renew or change. Not private (Pay again uses it). */

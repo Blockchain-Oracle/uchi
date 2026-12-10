@@ -11,5 +11,5 @@ export async function GET(
   const row = await loadPayment(db(), { slug })
   if (!row || row.p.status === "signing" || row.p.status === "not_funded")
     return problem(404, "receipt")
-  return json(publicPayment(row.p, row.q))
+  return json(publicPayment(row.p, row.q, row.signed))
 }

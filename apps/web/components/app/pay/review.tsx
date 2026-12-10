@@ -182,7 +182,12 @@ export function Review({
       return
     }
     setPhase("sending")
-    const out = await api.submit(r.paymentId, s.value).catch(() => null)
+    // a lost answer is asked again with the same signed bytes: the server counts the first one only
+    let out: Awaited<ReturnType<typeof api.submit>> | null = null
+    for (let i = 0; i < 3 && !out; i++) {
+      out = await api.submit(r.paymentId, s.value).catch(() => null)
+      if (!out) await new Promise((res) => setTimeout(res, 1_500))
+    }
     if (out && out.kind === "condition" && "id" in out) {
       onCondition({ id: out.id, values: out.values })
       return

@@ -551,6 +551,8 @@ export const enApp = {
   "status.reclaimed": "Back to you",
   "status.delivered_after_refund": "Delivered",
   "payment.line.signing": "Confirm with {method}",
+  "payment.line.signed": "Holding it on Aevum",
+  "payment.sub.signed": "Signed with your passkey · Aevum is adding it to a block",
   "payment.line.not_funded": "Nothing was taken",
   "payment.sub.not_funded": "This payment didn't go through, so your dollars never moved.",
   "payment.line.held": "Held safely",

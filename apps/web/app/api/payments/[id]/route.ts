@@ -13,5 +13,5 @@ export async function GET(
   if (!v) return problem(401, "signed-out")
   const row = await loadPayment(db(), { id })
   if (!row || row.p.accountId !== v.accountId) return problem(404, "payment")
-  return json(privatePayment(row.p, row.q))
+  return json(privatePayment(row.p, row.q, row.signed))
 }

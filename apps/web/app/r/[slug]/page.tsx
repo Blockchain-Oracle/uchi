@@ -17,7 +17,7 @@ type Props = { params: Promise<{ slug: string }> }
 const load = cache(async (slug: string) => {
   const row = await loadPayment(db(), { slug })
   if (!row || row.p.status === "signing" || row.p.status === "not_funded") return null
-  return publicPayment(row.p, row.q)
+  return publicPayment(row.p, row.q, row.signed)
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

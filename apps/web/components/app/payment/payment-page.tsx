@@ -249,7 +249,11 @@ function TakeBack({ p }: { p: PrivatePayment }) {
               setPhase("idle")
               return
             }
-            await api.submit(p.id, s.value).catch(() => null)
+            // a lost answer is asked again with the same signed bytes: the server counts the first one only
+            for (let i = 0; i < 3; i++) {
+              if (await api.submit(p.id, s.value).catch(() => null)) break
+              await new Promise((res) => setTimeout(res, 1_500))
+            }
             setPhase("sent")
           }}
         >

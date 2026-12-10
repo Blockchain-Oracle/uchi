@@ -29,7 +29,7 @@ export async function GET(req: Request): Promise<Response> {
     topic = topics.payment(id)
     snapshot = async () => {
       const r = await loadPayment(db(), { id })
-      return r ? { type: "payment", payment: privatePayment(r.p, r.q) } : null
+      return r ? { type: "payment", payment: privatePayment(r.p, r.q, r.signed) } : null
     }
   } else if (q.get("receipt")) {
     const slug = q.get("receipt") ?? ""
@@ -38,7 +38,7 @@ export async function GET(req: Request): Promise<Response> {
     topic = topics.payment(first.p.id)
     snapshot = async () => {
       const r = await loadPayment(db(), { slug })
-      return r ? { type: "payment", payment: publicPayment(r.p, r.q) } : null
+      return r ? { type: "payment", payment: publicPayment(r.p, r.q, r.signed) } : null
     }
   } else if (q.get("link")) {
     const id = q.get("link") ?? ""
