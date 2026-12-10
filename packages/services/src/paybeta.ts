@@ -60,6 +60,18 @@ export function paybetaFloatKobo(answer: Answer | null): bigint | null {
   }
 }
 
+/**
+ * A biller's smallest amount as people see it (the Pay screen's list, the MCP service list): its own, raised to
+ * Paybeta's floor when Paybeta sells it, so no list promises an amount the quote then refuses.
+ */
+export function shownMinKobo(serviceId: string, own: bigint | null): bigint | null {
+  if (viaForBiller(serviceId) !== "paybeta") return own
+  const floor = (NIGERIA_BILLERS.electricity as readonly string[]).includes(serviceId)
+    ? PAYBETA_MIN_KOBO.electricity
+    : PAYBETA_MIN_KOBO.airtime
+  return own === null || floor > own ? floor : own
+}
+
 /** Paybeta's smallest purchase for this bill, in kobo, when it sells it. */
 export function paybetaMinKobo(r: BillRequest): bigint | null {
   if (viaFor(r) !== "paybeta") return null

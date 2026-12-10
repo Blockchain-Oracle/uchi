@@ -889,6 +889,8 @@ export const sw = {
   "pay.test.pins": "Inatuma PIN",
   "pay.test.pending": "Inabaki ikisubiri · zinarudi zenyewe baada ya dakika 3",
   "pay.test.timeout": "Hakuna jibu mwanzoni, kisha hapana · zimerudishwa",
+  "pay.test.timeoutPending":
+    "Hakuna jibu kwa sekunde 30, kisha inasubiri · zinarudi zenyewe baada ya dakika 3",
   "pay.test.fails": "Mtoa huduma anasema hapana · zimerudishwa",
   "pay.phone.title": "Simu ya kupokea ujumbe",
   "pay.phone.help": "VTpass inatuma tokeni kwa ujumbe hapa pia",

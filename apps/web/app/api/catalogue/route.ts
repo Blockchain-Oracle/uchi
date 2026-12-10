@@ -1,5 +1,6 @@
 import { BILL_KINDS, type BillKind } from "@uchi/config"
 import { catalogueService, catalogueVariation } from "@uchi/db"
+import { shownMinKobo } from "@uchi/services"
 import { asc, eq, inArray } from "drizzle-orm"
 import { json, problem } from "@/lib/server/api"
 import { db } from "@/lib/server/db"
@@ -22,7 +23,7 @@ export async function GET(req: Request): Promise<Response> {
     services: services.map((s) => ({
       serviceId: s.serviceId,
       name: s.name,
-      minKobo: s.minKobo?.toString() ?? null,
+      minKobo: shownMinKobo(s.serviceId, s.minKobo)?.toString() ?? null,
       maxKobo: s.maxKobo?.toString() ?? null,
       up: s.up,
       on: s.on,

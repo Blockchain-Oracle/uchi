@@ -31,6 +31,7 @@ import {
   mcpStop,
   nameCheckAnswer,
   savedBillAsk,
+  shownMinKobo,
 } from "@uchi/services"
 import { and, asc, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
@@ -190,15 +191,18 @@ export function createUchiServer(opts: { ctx: AgentCtx | null; caller: string })
         .select()
         .from(catalogueService)
         .where(where ? and(where, eq(catalogueService.on, true)) : eq(catalogueService.on, true))
-      const list = services.map((s) => ({
-        serviceId: s.serviceId,
-        name: s.name,
-        kind: s.kind,
-        up: s.up,
-        currency: currencyOf(s.serviceId),
-        minimum: s.minKobo === null ? null : Number(s.minKobo) / 100,
-        maximum: s.maxKobo === null ? null : Number(s.maxKobo) / 100,
-      }))
+      const list = services.map((s) => {
+        const min = shownMinKobo(s.serviceId, s.minKobo)
+        return {
+          serviceId: s.serviceId,
+          name: s.name,
+          kind: s.kind,
+          up: s.up,
+          currency: currencyOf(s.serviceId),
+          minimum: min === null ? null : Number(min) / 100,
+          maximum: s.maxKobo === null ? null : Number(s.maxKobo) / 100,
+        }
+      })
       if (!serviceId) return text(JSON.stringify({ services: list }, null, 2), { services: list })
       const plans = await db()
         .select()

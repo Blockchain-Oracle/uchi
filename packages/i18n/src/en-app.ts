@@ -502,6 +502,7 @@ export const enApp = {
   "pay.test.pins": "Sends the PINs",
   "pay.test.pending": "Stays pending · back by itself in 3 min",
   "pay.test.timeout": "No answer at first, then a no · refunded",
+  "pay.test.timeoutPending": "No answer for 30 s, then pending · back by itself in 3 min",
   "pay.test.fails": "The biller says no · refunded",
   "pay.phone.title": "Phone for the text message",
   "pay.phone.help": "VTpass texts the token here too",

@@ -30,6 +30,11 @@ const never = [
   { number: TEST_NUMBERS.pending, line: "pay.test.pending" },
   { number: TEST_NUMBERS.timeout, line: "pay.test.timeout" },
 ] as const
+/** Paybeta's sandbox answers its timeout number "pending" after about 30 s, and it stays pending (10 Dec). */
+const neverVia = (kind: "electricity" | "airtime") =>
+  ngBillVia(kind) === "paybeta"
+    ? ([never[0], { number: TEST_NUMBERS.timeout, line: "pay.test.timeoutPending" }] as const)
+    : never
 
 export function specFor(kind: BillKind, biller: string | null): Spec {
   switch (kind) {
@@ -71,7 +76,7 @@ export function specFor(kind: BillKind, biller: string | null): Spec {
           { number: TEST_NUMBERS.meterPrepaid, line: "pay.test.meter", meterType: "prepaid" },
           { number: TEST_NUMBERS.meterPostpaid, line: "pay.test.postpaid", meterType: "postpaid" },
           { number: TEST_NUMBERS.meterFails, line: "pay.test.fails", meterType: "prepaid" },
-          ...never.map((n) => ({ ...n, meterType: "prepaid" as const })),
+          ...neverVia("electricity").map((n) => ({ ...n, meterType: "prepaid" as const })),
         ],
       }
     case "airtime":
@@ -86,7 +91,7 @@ export function specFor(kind: BillKind, biller: string | null): Spec {
         tests: [
           { number: TEST_NUMBERS.phoneSucceeds, line: "pay.test.phone" },
           { number: TEST_NUMBERS.phoneFails, line: "pay.test.fails" },
-          ...never,
+          ...neverVia("airtime"),
         ],
       }
     case "data":

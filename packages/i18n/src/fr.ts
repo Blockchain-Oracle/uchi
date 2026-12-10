@@ -900,6 +900,8 @@ export const fr = {
   "pay.test.pins": "Envoie les codes PIN",
   "pay.test.pending": "Reste en attente · rendu tout seul en 3 min",
   "pay.test.timeout": "Pas de réponse d'abord, puis un refus · remboursé",
+  "pay.test.timeoutPending":
+    "Pas de réponse pendant 30 s, puis en attente · rendu tout seul en 3 min",
   "pay.test.fails": "Le fournisseur refuse · remboursé",
   "pay.phone.title": "Téléphone pour le SMS",
   "pay.phone.help": "VTpass envoie aussi le jeton par SMS à ce numéro",
