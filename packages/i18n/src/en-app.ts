@@ -1303,6 +1303,10 @@ export const enApp = {
   "settings.delete.stays": "Stays at your address on Aevum",
   "settings.delete.staysLine":
     "Dollars are never deleted: they stay at your address, which your passkey still controls. Send them out first if you'd like.",
+  "settings.delete.staysLineEmpty":
+    "Dollars are never deleted: any that reach your address later stay there, and your passkey still controls them.",
+  "settings.delete.signed":
+    "Signed with your passkey · Aevum is stopping every allowance, then your records go",
   "settings.delete.sendOut": "Send out",
   "settings.delete.goes": "What goes",
   "settings.delete.allowances": "{n} allowances stopped on Aevum (AI apps, auto top-ups, cards)",

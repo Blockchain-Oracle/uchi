@@ -52,6 +52,8 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
   const [tab, setTab] = useState<SettingsTab>(initial)
   // set once a deletion is through: its confirmation stays though the session it ended is gone
   const [deleted, setDeleted] = useState(false)
+  // a deletion signed and on its way: its sheet stays though the erase ends the session before its answer comes
+  const [holding, setHolding] = useState(false)
   const member = me.data?.signedIn === true
   const q = useQuery({ queryKey: keys.settings, queryFn: api.settings, enabled: member })
   const pick = (next: SettingsTab) => {
@@ -76,7 +78,7 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
         <Deleted />
       ) : me.isPending ? (
         <Skeleton className="h-40 w-full rounded-[30px]" />
-      ) : !member ? (
+      ) : !member && !holding ? (
         <Panel className="flex flex-col items-start gap-3">
           <p className="text-[15px] text-body">{t("settings.signedOut")}</p>
           <ButtonLink href={href("/sign-in?next=/settings")}>
@@ -117,7 +119,7 @@ export function SettingsPage({ tab: initial }: { tab: SettingsTab }) {
           ) : tab === "notifications" ? (
             <NotificationsTab s={q.data} />
           ) : (
-            <DataTab onDeleted={() => setDeleted(true)} />
+            <DataTab onDeleted={() => setDeleted(true)} onHolding={setHolding} />
           )}
         </>
       )}
@@ -651,7 +653,13 @@ function Deleted() {
   )
 }
 
-function DataTab({ onDeleted }: { onDeleted: () => void }) {
+function DataTab({
+  onDeleted,
+  onHolding,
+}: {
+  onDeleted: () => void
+  onHolding: (on: boolean) => void
+}) {
   const [deleting, setDeleting] = useState(false)
   return (
     <div className="flex flex-col gap-5">
@@ -675,7 +683,12 @@ function DataTab({ onDeleted }: { onDeleted: () => void }) {
           {t("settings.data.deleteCta")}
         </Button>
       </Panel>
-      <DeleteAccount open={deleting} onClose={() => setDeleting(false)} onDeleted={onDeleted} />
+      <DeleteAccount
+        open={deleting}
+        onClose={() => setDeleting(false)}
+        onDeleted={onDeleted}
+        onHolding={onHolding}
+      />
     </div>
   )
 }
@@ -688,16 +701,19 @@ function DeleteAccount({
   open,
   onClose,
   onDeleted,
+  onHolding,
 }: {
   open: boolean
   onClose: () => void
   onDeleted: () => void
+  onHolding: (on: boolean) => void
 }) {
   const qc = useQueryClient()
   const href = useHref()
   const method = useMethodName()
   const [sending, setSending] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [signed, setSigned] = useState(false)
   const [note, setNote] = useState<Condition | { kind: "text"; text: string } | null>(null)
   const rb = useQuery({
     queryKey: ["delete-read-back"],
@@ -709,15 +725,29 @@ function DeleteAccount({
     setBusy(true)
     setNote(null)
     const prepared = await api.deletePrepare().catch(() => null)
-    const out = prepared ? await signAccountOp(prepared) : ({ kind: "failed" } as const)
+    let wasSigned = false
+    const out = prepared
+      ? await signAccountOp(prepared, () => {
+          wasSigned = true
+          setSigned(true)
+          onHolding(true)
+        })
+      : ({ kind: "failed" } as const)
     setBusy(false)
-    if (out.kind === "done" || out.kind === "slow") {
+    setSigned(false)
+    // once signed, a session that ended can only be the erase's doing: the account is deleted
+    const erased =
+      out.kind === "done" ||
+      out.kind === "slow" ||
+      (wasSigned && out.kind === "condition" && out.id === "session-expired")
+    if (erased) {
       // this browser signs out now rather than at the next check, and the page says what happened
       await api.signOut().catch(() => undefined)
       qc.setQueryData(keys.me, { signedIn: false })
       onDeleted()
       return
     }
+    onHolding(false)
     setNote(
       out.kind === "condition"
         ? out
@@ -768,7 +798,11 @@ function DeleteAccount({
             <p className="amount font-display text-[28px] font-semibold tracking-[-0.03em]">
               {usd(r.balance)}
             </p>
-            <p className="text-body-sm text-pretty text-mute">{t("settings.delete.staysLine")}</p>
+            <p className="text-body-sm text-pretty text-mute">
+              {BigInt(r.balance) > 0n
+                ? t("settings.delete.staysLine")
+                : t("settings.delete.staysLineEmpty")}
+            </p>
             {BigInt(r.balance) > 0n ? (
               <Button variant="secondary" className="w-fit" onClick={() => setSending(true)}>
                 {t("settings.delete.sendOut")}
@@ -793,18 +827,9 @@ function DeleteAccount({
                     : t("settings.delete.cards", { n: String(r.cards) })}
                 </li>
               ) : null}
-              <li>
-                {t("settings.delete.records", {
-                  bills:
-                    r.savedBills === 1
-                      ? t("settings.delete.bills.one")
-                      : t("settings.delete.bills", { n: String(r.savedBills) }),
-                  payments:
-                    r.payments === 1
-                      ? t("settings.delete.payments.one")
-                      : t("settings.delete.payments", { n: String(r.payments) }),
-                })}
-              </li>
+              {records(r.savedBills, r.payments) ? (
+                <li>{records(r.savedBills, r.payments)}</li>
+              ) : null}
               <li>{t("settings.delete.rest")}</li>
             </ul>
           </div>
@@ -813,6 +838,11 @@ function DeleteAccount({
           <Button size="lg" busy={busy} onClick={() => void go()}>
             {t("settings.delete.cta", { method })}
           </Button>
+          {signed ? (
+            <p role="status" className="-mt-2 text-center text-body-sm text-pretty text-mute">
+              {t("settings.delete.signed")}
+            </p>
+          ) : null}
         </div>
       )}
       <Send
@@ -824,6 +854,23 @@ function DeleteAccount({
       />
     </Sheet>
   )
+}
+
+/** "3 saved bills and 24 payment records", one of them alone, or nothing for an empty account. */
+function records(bills: number, payments: number): string | null {
+  const b =
+    bills === 0
+      ? null
+      : bills === 1
+        ? t("settings.delete.bills.one")
+        : t("settings.delete.bills", { n: String(bills) })
+  const p =
+    payments === 0
+      ? null
+      : payments === 1
+        ? t("settings.delete.payments.one")
+        : t("settings.delete.payments", { n: String(payments) })
+  return b && p ? t("settings.delete.records", { bills: b, payments: p }) : (b ?? p)
 }
 
 function Note({ note }: { note: Condition | { kind: "text"; text: string } }) {
