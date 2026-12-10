@@ -71,6 +71,17 @@ Your job becomes: sign once. Sign an invoice and your client pays it. Sign a bil
   <br><sub><a href="https://uchipay.xyz/demo">Try it on a test meter</a> · <a href=".github/diagrams/bill-flow.mmd">Edit the Mermaid source</a></sub>
 </p>
 
+<table>
+  <tr>
+    <td width="50%"><a href="https://app.uchipay.xyz/pay/electricity"><img src=".github/assets/screen-name-check.jpg" alt="Pay, step 3: Is this them? The holder's name read from Ikeja Electric's own record, before any money moves."></a><br><sub><b>Confirmation of payee:</b> the holder's name from the biller's record, before any money moves</sub></td>
+    <td width="50%"><a href="https://mcp.uchipay.xyz"><img src=".github/assets/screen-ai.jpg" alt="AI apps pay within your allowance: add Uchi to Claude or ChatGPT; Aevum refuses anything past the allowance."></a><br><sub><b>AI apps</b> pay only inside the allowance you sign on Aevum</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="https://uchipay.xyz/demo"><img src=".github/assets/screen-demo.jpg" alt="Try Uchi in two minutes: pay a test meter, buy with the card, send an invoice, give an AI app an allowance."></a><br><sub><b>Try it in two minutes:</b> four real things on Aevum's test network</sub></td>
+    <td width="50%"><a href="https://uchipay.xyz/status"><img src=".github/assets/screen-status.jpg" alt="Status, from the last 30 minutes of real payments: held now, delivered today, refunded, median time to deliver, each biller's answers, the card's approval time."></a><br><sub><b>Live status</b> from real payments, down to each biller's last answers</sub></td>
+  </tr>
+</table>
+
 **Who can see and do what.** The theme of this challenge is safe payments, so here is the whole permission table:
 
 | Who | Can | Can't |
@@ -300,7 +311,7 @@ Uchi's complete flow: quote a bill with the holder's name → fund `BillEscrow` 
 | **Comprehensive documentation (10)** | This README: architecture diagrams, every contract and transaction, environment variables, limits | [Run it locally](#run-it-locally), [Honest limits](#honest-limits) |
 | **Innovation and originality (20)** | An escrow that refunds itself and that anyone can trigger; pay-for-me set up at home with the name check; a card whose every purchase is a hold on chain; AI apps paying inside a contract's allowance | [Under the hood](#under-the-hood) |
 | **Technical quality and platform integration (15)** | Uchi's own ERC-4337 passkey account built for Shanghai, a signer paymaster, scoped allowances with caps and expiry, idempotent fulfilment, send lanes, 118 contract tests and 8 fork tests on real tUSD8 | [Tests](#tests-and-ci) |
-| **Real-world utility and market potential (15)** | Real billers and a real card issuer in their test systems; a person pays $0 to Uchi; billers pay agents a commission per sale and card programmes earn interchange, the path to mainnet | [The problem](#the-problem) |
+| **Real-world utility and market potential (15)** | Real billers and a real card issuer in their test systems; a person pays $0 to Uchi; on mainnet the revenue is biller commission (VTpass pays API resellers a commission on every sale) and card interchange | [The problem](#the-problem) |
 | **Safety, trust and controls (15)** | Held money has two ways out; refunds can't be paused; allowances with caps, allowed bills, shop kinds and end dates; Stop in one tap; refusals mined on chain; card numbers only in the issuer's frame | [Who can see and do what](#the-idea) |
 
 ### The tracks Uchi enters

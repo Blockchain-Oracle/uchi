@@ -1,0 +1,85 @@
+![Uchi: a digital dollar account and card for Africans](https://raw.githubusercontent.com/Blockchain-Oracle/uchi/main/.github/assets/banner-light.png)
+
+# Uchi
+
+**A digital dollar account and card for Africans.** Get paid by invoice, pay bills back home, and spend with a virtual card, all from one passkey account on Aevum. Every bill and every card purchase is held on chain until it lands, or comes back by itself.
+
+**Try it:** [uchipay.xyz/demo](https://uchipay.xyz/demo) · **App:** [app.uchipay.xyz](https://app.uchipay.xyz) · **Live status:** [uchipay.xyz/status](https://uchipay.xyz/status) · **AI apps:** [mcp.uchipay.xyz](https://mcp.uchipay.xyz) · **Code:** [github.com/Blockchain-Oracle/uchi](https://github.com/Blockchain-Oracle/uchi) · **For AI reviewers:** the [README](https://github.com/Blockchain-Oracle/uchi#readme) and [uchipay.xyz/llms.txt](https://uchipay.xyz/llms.txt)
+
+Tracks: **Invoice Payments · Confirmation of Payee · Decentralized Payments · Native AI Assistants**
+
+## The problem
+
+Millions of Africans now hold dollars: freelancers paid by clients in Europe and America, and the families abroad who send money home. Spending those dollars on ordinary life back home is still a chain of hand-offs, and every link can lose the money.
+
+Take Amaka, a designer in Lagos with a client in Berlin. She emails a PDF invoice, the client wires money through a payments service, she waits days, converts to naira in another app, then opens a bank app to buy her mother's electricity token. She types a 13-digit meter number. If one digit is wrong the money is gone: the electricity company won't move it. If the payment fails, the refund is a support ticket that takes a week or more. When her brother in London pays the same bill, he sends money home first (8.78% on average to send $200 into Sub-Saharan Africa) so someone there can buy the token.
+
+What exists stops short. A stablecoin wallet holds dollars but can't pay a light bill. Bill apps move naira, check the name at best, and refund by hand; Nigeria's regulators have drafted a rule asking for failed airtime and data to be refunded within 30 seconds with no action from the customer. African dollar cards are prepaid: the card company holds your balance. And an AI assistant has no safe way to pay a bill within a limit you set.
+
+## What Uchi does
+
+Uchi keeps the dollars (tUSD8) in one passkey account and makes every payment out of it safe by construction:
+
+- **Get paid.** Sign an invoice with Face ID (EIP-712, checked on Aevum through ERC-1271). The client pays it once: with Uchi, from any wallet with one signature, or by plain transfer to the invoice's own address. A second payment, or a payment after a cancel, is refused and nothing moves.
+- **Pay bills back home.** Nigeria's 12 electricity companies, 4 airtime and 4 data networks, 4 TV services, WAEC and JAMB PINs, plus airtime in 10 more African countries. **Before** money moves you see whose meter it is, read from the biller's own record. **While** the bill is on its way, the dollars wait in `BillEscrow`. **After**, the escrow pays out only on delivery, and the money comes back by itself when it doesn't arrive.
+- **Spend with a card.** A Lithic virtual card with no balance of its own: each purchase is a hold in `CardHolds`, inside a limit a contract enforces, mined before the issuer hears "approve" (2.0 s median, 3.0 s worst over 20 timed holds, inside Lithic's 6 s). A hold that is never charged comes back by itself.
+- **Let others pay.** Someone at home sets up the bill with the name checked and shares a link; family abroad pays it from any wallet (one EIP-3009 signature, relayed, no gas). Auto top-ups pay on a schedule. Claude, ChatGPT and other MCP apps pay only inside an allowance signed on Aevum: a new meter or an amount over the cap is a mined, refused transaction, and Stop in the chat revokes it in one tap.
+
+## One bill, end to end
+
+Our first test payment, 9 Dec: Ikeja Electric, meter `1111111111111` (a test number). Uchi shows the holder's name from Ikeja Electric's record and the price in dollars, signed for 60 seconds. One Face ID funds the order on Aevum; the gas is paid by Uchi's paymaster. The worker buys the token under its own request id (saved before the call), checks the answer matches what was paid for, and releases the escrow: **Delivered, ₦1,000 · 79.9 kWh, token 2636 …7802.** Test meter `1234567890123` makes the biller say no and the money is refunded; `201000000000` stays pending and comes back by itself at its deadline.
+
+![A bill's life on Aevum](https://raw.githubusercontent.com/Blockchain-Oracle/uchi/main/.github/assets/bill-flow-light.png)
+
+## Who can do what (safety)
+
+| Who | Can | Can't |
+|---|---|---|
+| You | Pay, sign invoices, set limits, stop any allowance or card in one transaction | Spend past a limit you signed |
+| Uchi's worker | Release a funded bill to the one settlement address after delivery, or refund it to you | Send held money anywhere else |
+| Anyone | Call `refundExpired` after the deadline: the money goes back to the payer | Take it themselves |
+| An AI app | Pay saved bills and buy with its own card inside its allowance | Pay a new meter, exceed its cap, shop where it's not allowed; each refusal is mined |
+| Someone holding your shared card | Buy inside its limit | See your balance or change the limit |
+| The admin | Pause new money in | Pause a refund, or touch held money |
+
+## Architecture
+
+![System](https://raw.githubusercontent.com/Blockchain-Oracle/uchi/main/.github/assets/system-light.png)
+
+- **On Aevum (8 contracts, deployed fresh 9–10 Dec, verified):** `BillAccount` (ERC-4337 v0.7 passkey account: WebAuthn P-256, ERC-7739, ERC-7821) and its factory; `BillPaymaster` (sponsors only operations Uchi signed); `BillEscrow` and `CardHolds` (held money has two ways out: the payer, or one settlement address fixed at deploy; pausing never blocks a refund); `Allowances` (cap per period, most per spend, lifetime cap, start and end, a Merkle root of allowed bills, allowed shop kinds); `Invoices` and `InvoiceInboxes` (signature checked first, paid once, a CREATE2 address per invoice).
+- **QDay infrastructure:** Aevum testnet (chain 44005), tUSD8 (EIP-3009 `receiveWithAuthorization`, EIP-2612, ERC-1271), QDay's bundler and EntryPoint v0.7, the explorer linked from every status and receipt.
+- **Off chain:** a Next.js web app with the MCP server and its own OAuth 2.1; a worker (pg-boss) that buys, requeries, releases, refunds and relays, never paying a biller twice; a card gateway that answers Lithic only after the hold is mined; a Ponder indexer. Real providers in their test systems: Paybeta and VTpass (Nigeria), Africa's Talking (six countries), Lithic (card). English, French and Swahili.
+
+## Proof on Aevum testnet
+
+| What | Transaction |
+|---|---|
+| A bill delivered, the escrow released | [0x5ad03fd6…](https://explorer-test.qday.info/tx/0x5ad03fd60135a476ceb8073dd07d4370908d19d95ba73f37746da387255cd3eb) |
+| A bill nobody answered, sent back by `refundExpired` | [0x7ea2e27f…](https://explorer-test.qday.info/tx/0x7ea2e27f3e3eb0e3d072f6ad5b8595c4e88a830aedd19cc33fc6d4e27fa16295) |
+| A card purchase held on chain before approval | [0x500bad6a…](https://explorer-test.qday.info/tx/0x500bad6a33bbb805913fb98fade8bad5d8203fbcc8b738980be67fa995bcdc41) |
+| A wallet paid a family member's pay link with one relayed signature | [0x919a8528…](https://explorer-test.qday.info/tx/0x919a8528ea9ecb935ce7c505d71bed2a5135d897e6e048c1e305096a5b0ffdf5) |
+| An AI app tried a meter its allowance doesn't list: refused by Aevum | [0xddaa3513…](https://explorer-test.qday.info/tx/0xddaa35133b242508de256700790f74fde202f7bdd32993ed37e90e3b42d3c61c) |
+| An AI app went over its allowance: refused | [0x0d5674ce…](https://explorer-test.qday.info/tx/0x0d5674ce83471b9006674bf35afcc9282c8aef1d79677e16ab93d2b53c9260b5) |
+| Stop pressed in the chat: allowance revoked | [0xbc11b400…](https://explorer-test.qday.info/tx/0xbc11b400ea49f5420f673da04b62584e0c08c91f80681115a95cb01d3480ebf2) |
+| An invoice paid once; paid again: refused | [0xb22ef405…](https://explorer-test.qday.info/tx/0xb22ef40567573f0d657a560981f8b25faf266b948f4733a497bd23d9cc6776c0) · [0x3d9ac9c7…](https://explorer-test.qday.info/tx/0x3d9ac9c748b158106ff73a47012b48de4dc119211b6c895559df4f1648ea6245) |
+
+Contracts: BillEscrow [0x7ADA…5e61](https://explorer-test.qday.info/address/0x7ADA31F4106163F15916d0F814b45972050c5e61) · CardHolds [0x1a99…Ca48](https://explorer-test.qday.info/address/0x1a99Df105382B56faB7d8FBfDF1c83363429Ca48) · Allowances [0xAee5…8A5e](https://explorer-test.qday.info/address/0xAee57e0277C445338fC9300D205bd1C57F7F8A5e) · Invoices [0x7E14…540E](https://explorer-test.qday.info/address/0x7E148e0aa10F6B6005504DD1FA186d1513a5540E) · InvoiceInboxes [0x07b2…630b](https://explorer-test.qday.info/address/0x07b29Af25B4e9f0E3173f02F5975a64cFd50630b) · Account factory [0x2b79…E8F5](https://explorer-test.qday.info/address/0x2b79d634F523ec211356DEf8740aA433ea37E8F5) · Paymaster [0xAa02…8792](https://explorer-test.qday.info/address/0xAa02AC45865E70052Ba9D96448d2839006438792). Every address, transaction and test is in the [README](https://github.com/Blockchain-Oracle/uchi#proof).
+
+**Tests:** 118 contract tests (unit, fuzz and 5 invariants), 8 fork tests against Aevum with the real tUSD8 and EntryPoint, 72 TypeScript tests; CI runs them all, a Docker build with a health check, and gitleaks over the whole history.
+
+## How to try it (two minutes)
+
+1. Open [uchipay.xyz/demo](https://uchipay.xyz/demo) and pick **Pay a test meter**: see whose meter it is, pay with Face ID (your first payment makes your account, gas is on Uchi), and watch it go from Held to Delivered with the token.
+2. **Buy with the card:** make a card with a limit, then play the shop: the purchase is approved only once its hold is mined on Aevum.
+3. **Send an invoice** and pay it from another browser or a wallet; pay it again and see the refusal.
+4. **Connect Claude or ChatGPT** at [mcp.uchipay.xyz](https://mcp.uchipay.xyz), let it pay a saved meter, then ask for a new one: Aevum refuses.
+
+New accounts get $0.35 of test dollars once; QDay's faucet (Discord `#faucet`) gives 5 tUSD8 per account.
+
+## Honest limits
+
+Everything runs on Aevum testnet with tUSD8, and every provider is in its sandbox: nothing real is bought. VTpass's sandbox has been answering with system errors since 10 Dec afternoon, so Nigerian electricity and airtime run through Paybeta and `/status` names what is down. Africa's Talking's sandbox never confirms a top-up, so in its six countries a test payment comes back by itself. Aevum's public RPC can lag and the chain sometimes pauses; Uchi then refuses new payments up front instead of letting them wait.
+
+## What's next
+
+Mainnet when Aevum's opens: live biller accounts (VTpass, for one, pays API resellers a commission on every sale), a card programme with Lithic, and a $0 fee to the person, with revenue from biller commissions and card interchange. Then more countries' bills, a phone app, and payroll paid straight into Uchi accounts.
