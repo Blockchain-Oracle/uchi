@@ -41,11 +41,19 @@ type Filter = Omit<ActivityQueryInput, "cursor">
  * of its digits or a bill by its label; the filters narrow by kind, who paid and dates; pages of 30 load on demand;
  * Export CSV uses the very same filter.
  */
-export function ActivityPage() {
+export function ActivityPage({ tab: initial = "all" }: { tab?: ActivityTab }) {
   const me = useMe().data
   const href = useHref()
   const member = me?.signedIn === true
-  const [tab, setTab] = useState<ActivityTab>("all")
+  const [tab, setTab] = useState<ActivityTab>(initial)
+  // the tab lives in the address too, so a reload, a shared link or Back keeps it
+  const pick = (next: ActivityTab) => {
+    setTab(next)
+    const url = new URL(window.location.href)
+    if (next === "all") url.searchParams.delete("tab")
+    else url.searchParams.set("tab", next)
+    window.history.replaceState(null, "", url)
+  }
   const [typed, setTyped] = useState("")
   const [q, setQ] = useState("")
   const [kind, setKind] = useState("")
@@ -119,7 +127,7 @@ export function ActivityPage() {
                 type="button"
                 role="tab"
                 aria-selected={tab === id}
-                onClick={() => setTab(id)}
+                onClick={() => pick(id)}
                 className={cn(
                   "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap transition-colors",
                   tab === id ? "bg-ink text-on-ink" : "bg-wash text-ink hover:bg-rule",

@@ -8,5 +8,7 @@ const TABS: SettingsTab[] = ["account", "devices", "notifications", "data"]
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams
-  return <SettingsPage tab={TABS.includes(tab as SettingsTab) ? (tab as SettingsTab) : "account"} />
+  const initial = TABS.includes(tab as SettingsTab) ? (tab as SettingsTab) : "account"
+  // keyed by the tab: a link to another tab (a notice's "Review devices") opens on it even from this page
+  return <SettingsPage key={initial} tab={initial} />
 }
