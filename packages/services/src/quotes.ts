@@ -12,7 +12,7 @@ import {
   TEST_DELIVERY_WINDOW_MS,
   TEST_NUMBERS_NEVER_DELIVER,
 } from "@uchi/config"
-import { can, formatRate, usdForKobo } from "@uchi/core"
+import { can, formatRate, sameName, usdForKobo } from "@uchi/core"
 import { type Db, quote } from "@uchi/db"
 import { and, eq, isNull } from "drizzle-orm"
 import { type Hex, zeroHash } from "viem"
@@ -221,7 +221,7 @@ export async function signQuote(
   if (link && !sameAsk(seen.ask as BillAsk, link.ask)) return { kind: "missing" }
   const p = await price(db, seen.ask as BillAsk, now)
   if ("kind" in p) return p
-  if (link?.expectName && p.verifiedName !== link.expectName) {
+  if (link?.expectName && !sameName(p.verifiedName, link.expectName)) {
     return { kind: "condition", id: "name-changed", values: {} }
   }
   if (p.usd !== seen.usd) {

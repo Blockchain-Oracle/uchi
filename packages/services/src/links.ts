@@ -23,6 +23,7 @@ import {
   maskName,
   mayChange,
   mayLease,
+  sameName,
 } from "@uchi/core"
 import { account, chainSend, type Db, payLink, payment, quote, sticker } from "@uchi/db"
 import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql } from "drizzle-orm"
@@ -799,7 +800,7 @@ export async function linkPreview(
   if (state === "paid") return condition("link-paid")
   const r = await makePreview(db, link.ask as BillAsk, viewer?.accountId ?? null, now)
   if (r.kind !== "preview") return r
-  if (link.verifiedName && r.preview.verifiedName !== link.verifiedName) {
+  if (link.verifiedName && !sameName(r.preview.verifiedName, link.verifiedName)) {
     return condition("name-changed", { asker: link.askedBy })
   }
   return r

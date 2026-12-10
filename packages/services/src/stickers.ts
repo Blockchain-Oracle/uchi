@@ -13,7 +13,7 @@ import {
   STICKER_LINK_TTL_MS,
   TEST_NUMBERS_WITHOUT_NAME_CHECK,
 } from "@uchi/config"
-import { type ConditionId, maskName } from "@uchi/core"
+import { type ConditionId, maskName, sameName } from "@uchi/core"
 import { account, type Db, payLink, savedBill, sticker } from "@uchi/db"
 import { and, desc, eq, gt, isNull, lt, or, sql } from "drizzle-orm"
 import { raiseAlarm } from "./alarms.ts"
@@ -153,7 +153,7 @@ async function liveName(db: Db, bill: Bill) {
   return {
     name: r.name,
     checked: true,
-    changed: bill.verifiedName !== null && r.name !== bill.verifiedName,
+    changed: bill.verifiedName !== null && !sameName(r.name, bill.verifiedName),
     renewKobo: r.renewalKobo,
   }
 }
@@ -230,7 +230,11 @@ export async function tapLink(
   }
   const p = await price(db, ask, now)
   if ("kind" in p) return p
-  if (bill.verifiedName !== null && p.verifiedName !== null && p.verifiedName !== bill.verifiedName)
+  if (
+    bill.verifiedName !== null &&
+    p.verifiedName !== null &&
+    !sameName(p.verifiedName, bill.verifiedName)
+  )
     return condition("name-changed", { asker: s.madeBy })
 
   const [open] = await db

@@ -3,6 +3,7 @@
  * the name checked again with the time it was checked, and rename, Confirm a new name, and delete.
  */
 import type { LinkView, PrivatePayment, SavedBillView } from "@uchi/api"
+import { sameName } from "@uchi/core"
 import { type Db, nameCheck, payLink, payment, quote, savedBill, sticker } from "@uchi/db"
 import { and, desc, eq, inArray, or } from "drizzle-orm"
 import { type Actor, myLinks } from "./links.ts"
@@ -103,7 +104,7 @@ export async function recheckSavedBill(
   if (r.kind !== "found") return { name: null, changed: false, condition: null }
   return {
     name: r.name,
-    changed: b.verifiedName !== null && r.name !== b.verifiedName,
+    changed: b.verifiedName !== null && !sameName(r.name, b.verifiedName),
     condition: null,
   }
 }

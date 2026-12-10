@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { type LinkFacts, linkState, maskName, mayChange, mayLease } from "./links.ts"
+import { type LinkFacts, linkState, maskName, mayChange, mayLease, sameName } from "./links.ts"
 
 const now = 1_000_000
 const open: LinkFacts = { status: "open", expiresAt: now + 1000, leaseUntil: null, payment: null }
@@ -50,4 +50,14 @@ test("public pages show the first name and initials", () => {
   assert.equal(maskName("MRS ADEBAYO FOLASADE O"), "MRS ADEBAYO F. O.")
   assert.equal(maskName("Testmeter1"), "Testmeter1")
   assert.equal(maskName(null), null)
+})
+
+test("a name checked again matches through case, spacing and dots, never across people", () => {
+  assert.equal(sameName("TESTMETER1", "Testmeter1"), true)
+  assert.equal(sameName("ADA  OKAFOR.", "Ada Okafor"), true)
+  assert.equal(sameName(" Adébáyọ Folasade ", "ADEBAYO FOLASADE"), true)
+  assert.equal(sameName("ADA OKAFOR", "ADA OKONKWO"), false)
+  assert.equal(sameName("TESTMETER1", "TESTMETER2"), false)
+  assert.equal(sameName(null, "Testmeter1"), false)
+  assert.equal(sameName("Testmeter1", ""), false)
 })

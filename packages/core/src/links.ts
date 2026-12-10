@@ -64,6 +64,23 @@ const TITLES = new Set([
 ])
 
 /**
+ * Whether a name checked again is the one seen before (D-S04-6). Billers send the same holder in different cases and
+ * spacings ("TESTMETER1", "Testmeter1", "ADA  OKAFOR."), and that mustn't stop a payer as "the name changed"; a
+ * different person still reads as different. A missing name is never the same as a name.
+ */
+export function sameName(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false
+  const key = (n: string) =>
+    n
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "")
+      .toUpperCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim()
+  return key(a) === key(b)
+}
+
+/**
  * A name as public pages show it (D-S04-5): titles and the first name whole, every other word as its initial.
  * "ADEBAYO FOLASADE" → "ADEBAYO F."; "MRS ADEBAYO FOLASADE O" → "MRS ADEBAYO F. O."
  */
