@@ -4,7 +4,9 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
+import { fr } from "../src/fr.ts"
 import { messages } from "../src/index.ts"
+import { sw } from "../src/sw.ts"
 
 const BANNED: readonly string[] = [
   "USDC",
@@ -73,6 +75,45 @@ for (const [key, text] of Object.entries(messages) as [keyof typeof messages, st
 }
 
 /*
+ * French and Swahili (acceptance/S07.md D-S07-11): each message keeps exactly the English one's {placeholders} (a
+ * dropped one loses a value, an invented one shows its braces), and the names that read the same in every language
+ * stay out of them too.
+ */
+const SAME_IN_EVERY_LANGUAGE = [
+  "USDC",
+  "stablecoin",
+  "tUSD8",
+  "testnet",
+  "sandbox",
+  "WebAuthn",
+  "nonce",
+  "MCP client",
+]
+const placeholders = (text: string) =>
+  [...text.matchAll(/\{(\w+)\}/g)]
+    .map((m) => m[1])
+    .sort()
+    .join(",")
+for (const [name, words] of [
+  ["fr", fr],
+  ["sw", sw],
+] as const) {
+  for (const [key, text] of Object.entries(words) as [keyof typeof messages, string][]) {
+    const english = messages[key]
+    if (placeholders(text) !== placeholders(english)) {
+      failures.push(
+        `${name} ${key}: {${placeholders(text)}} where English has {${placeholders(english)}}`,
+      )
+    }
+    for (const word of SAME_IN_EVERY_LANGUAGE) {
+      if (ALLOWED[key]?.includes(word)) continue
+      const pattern = new RegExp(`(^|[^\\p{L}\\p{N}])${word}($|[^\\p{L}\\p{N}])`, "iu")
+      if (pattern.test(text)) failures.push(`${name} ${key}: "${word}" in "${text}"`)
+    }
+  }
+}
+
+/*
  * Words in the web app's source that skip the messages: a text node between tags, or a label, placeholder or title
  * written as a literal. The kit gallery (`/dev`, for the team only) is left out.
  */
@@ -112,5 +153,5 @@ if (failures.length > 0) {
   process.exit(1)
 }
 console.log(
-  `Glossary: ${Object.keys(messages).length} messages, no banned words; ${files} web files, no words outside the messages`,
+  `Glossary: ${Object.keys(messages).length} messages, no banned words; French and Swahili keep every placeholder; ${files} web files, no words outside the messages`,
 )

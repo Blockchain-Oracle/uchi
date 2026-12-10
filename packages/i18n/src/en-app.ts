@@ -94,6 +94,8 @@ export const enApp = {
   "condition.bill-not-in-allowance.fix": "Add it",
   "condition.bill-not-in-allowance.alt": "Pay it yourself",
   "condition.allowance-not-active": "{app}'s allowance {startsOrEnded} on {date}",
+  "condition.allowance-not-active.starts": "starts",
+  "condition.allowance-not-active.ended": "ended",
   "condition.allowance-not-active.fix": "Renew it",
   "condition.allowance-stopped": "You stopped {app}'s allowance on {date}",
   "condition.allowance-stopped.fix": "Allow again",
@@ -560,7 +562,8 @@ export const enApp = {
     "A passkey on this device becomes your account. It comes with {usd} in test dollars.",
   "pay.review.starter": "Adding your starter dollars…",
   "pay.review.confirm": "Confirm with {method}",
-  "pay.review.confirmNote": "Your account is ready with {balance}. One more {method} to pay.",
+  "pay.review.confirmNote":
+    "Your account is ready with {balance}. Confirm once more with {method} to pay.",
   "pay.review.waiting": "Waiting for {method}…",
   "pay.review.preparing": "Getting it ready…",
   "pay.review.sending": "Sending…",
@@ -844,7 +847,7 @@ export const enApp = {
   "card.limit.onChain": "Enforced by Aevum: see the limit",
   "card.limit.change": "Change the limit",
   "card.limit.changeLine":
-    "One {method} stops the old limit and puts this one on Aevum. Its first period starts today; the end date stays.",
+    "One confirmation with {method} stops the old limit and puts this one on Aevum. Its first period starts today; the end date stays.",
   "card.limit.confirm": "Change it with {method}",
   "card.limit.changing": "Changing the limit…",
   "card.limit.cancelled": "Nothing changed",
@@ -1363,6 +1366,9 @@ export const enApp = {
     "Stops every allowance on Aevum, closes your cards and removes your records. Your dollars stay at your address.",
   "settings.data.deleteCta": "Delete account",
   "settings.data.legal": "Privacy, terms and status",
+  "settings.lang.title": "Language",
+  "settings.lang.line":
+    "Uchi reads in it on this device; your emails and notifications follow it too.",
   "settings.delete.title": "Delete your account?",
   "settings.delete.openPayment": "Open the payment",
   "settings.delete.openPurchase": "Open the purchase",

@@ -4,10 +4,12 @@ import type { Metadata } from "next"
 import { EmailAction } from "@/components/app/email-confirm"
 import { db } from "@/lib/server/db"
 
-export const metadata: Metadata = {
-  title: t("email.foot.stop"),
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
+export function generateMetadata(): Metadata {
+  return {
+    title: t("email.foot.stop"),
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  }
 }
 
 /** The stop link at the foot of every email: who it stops, then one button. */

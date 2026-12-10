@@ -1,6 +1,6 @@
 "use client"
 import type { SubscriptionView } from "@uchi/api"
-import { t } from "@uchi/i18n"
+import { localeTag, t } from "@uchi/i18n"
 import { Ban } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -10,7 +10,7 @@ import { usd, when } from "@/lib/app/format"
 import { ShopGlyph } from "./purchase-row"
 
 const day = (at: string) =>
-  new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(new Date(at))
+  new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short" }).format(new Date(at))
 
 /**
  * Shops that charge this card again and again (A26, C20), with Stop this shop: the gateway then declines that shop

@@ -4,7 +4,7 @@
  * app Uchi checked), and the one Face ID step that allows, changes or stops it.
  */
 import type { AgentAllowanceView, AgentRefusalView, AllowancePreparedAnswer } from "@uchi/api"
-import { t, tMaybe } from "@uchi/i18n"
+import { localeTag, t, tMaybe } from "@uchi/i18n"
 import { declineLine, kindShort, periodWord, shortDate } from "./card"
 import { api } from "./client"
 import { usd } from "./format"
@@ -12,7 +12,7 @@ import { signHash } from "./passkey"
 
 /** "Mum's meter, my MTN line and my decoder", in the reader's own language. */
 export function listOf(items: string[]): string {
-  return new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(items)
+  return new Intl.ListFormat(localeTag(), { style: "long", type: "conjunction" }).format(items)
 }
 
 export type Terms = {

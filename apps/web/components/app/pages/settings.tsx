@@ -22,6 +22,7 @@ import { EmailField } from "@/components/app/email-field"
 import { Identicon } from "@/components/app/identicon"
 import { useMe } from "@/components/app/providers"
 import { Send } from "@/components/app/send"
+import { LangChoices } from "@/components/lang-switch"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
 import { CopyButton } from "@/components/ui/copy"
@@ -186,6 +187,11 @@ function AccountTab({ s }: { s: SettingsView }) {
             </Button>
           </span>
         </label>
+      </Panel>
+      <Panel className="flex flex-col gap-3">
+        <Label>{t("settings.lang.title")}</Label>
+        <p className="text-body-sm text-pretty text-mute">{t("settings.lang.line")}</p>
+        <LangChoices className="-ml-1 flex-wrap" />
       </Panel>
       <Panel className="flex flex-col gap-3">
         <Label>{t("add.address")}</Label>

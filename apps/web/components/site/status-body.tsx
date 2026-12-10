@@ -7,7 +7,7 @@ import {
   UCHI_CONTRACTS,
 } from "@uchi/config"
 import { formatUsd } from "@uchi/core"
-import { type MessageKey, t, tMaybe } from "@uchi/i18n"
+import { localeTag, type MessageKey, t, tMaybe } from "@uchi/i18n"
 import type { StatusSnapshot } from "@uchi/services"
 import { ArrowUpRight, Check, Pause, TriangleAlert } from "lucide-react"
 import { LogoStack } from "@/components/coin"
@@ -295,7 +295,7 @@ function CardFacts({ s }: { s: StatusSnapshot }) {
         {timing.count && timing.since
           ? t("health.card.sample", {
               count: timing.count,
-              since: new Intl.DateTimeFormat("en-GB", {
+              since: new Intl.DateTimeFormat(localeTag(), {
                 day: "numeric",
                 month: "short",
                 timeZone: "Africa/Lagos",

@@ -3,7 +3,9 @@ import { t } from "@uchi/i18n"
 import type { Metadata } from "next"
 import { NewInvoice } from "@/components/app/invoices/new-invoice"
 
-export const metadata: Metadata = { title: t("invoice.new.title") }
+export function generateMetadata(): Metadata {
+  return { title: t("invoice.new.title") }
+}
 
 export default async function Page({
   searchParams,

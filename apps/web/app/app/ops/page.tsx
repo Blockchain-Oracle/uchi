@@ -16,7 +16,9 @@ import { OpsConsole } from "@/components/app/ops/console"
 import { db } from "@/lib/server/db"
 import { viewer } from "@/lib/server/session"
 
-export const metadata: Metadata = { title: t("ops.meta"), robots: { index: false } }
+export function generateMetadata(): Metadata {
+  return { title: t("ops.meta"), robots: { index: false } }
+}
 export const dynamic = "force-dynamic"
 
 /**

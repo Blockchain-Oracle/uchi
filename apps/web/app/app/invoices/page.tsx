@@ -3,7 +3,9 @@ import { t } from "@uchi/i18n"
 import type { Metadata } from "next"
 import { InvoicesPage } from "@/components/app/invoices/invoices-page"
 
-export const metadata: Metadata = { title: t("invoices.title") }
+export function generateMetadata(): Metadata {
+  return { title: t("invoices.title") }
+}
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams

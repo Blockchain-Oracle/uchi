@@ -4,10 +4,12 @@ import type { Metadata } from "next"
 import { EmailAction } from "@/components/app/email-confirm"
 import { db } from "@/lib/server/db"
 
-export const metadata: Metadata = {
-  title: t("email.confirm.title"),
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
+export function generateMetadata(): Metadata {
+  return {
+    title: t("email.confirm.title"),
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  }
 }
 
 /** Where a confirmation email's link lands: the address, then one button (nothing happens on opening). */

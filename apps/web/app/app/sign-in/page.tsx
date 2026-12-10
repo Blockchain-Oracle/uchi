@@ -6,7 +6,9 @@ import { Suspense } from "react"
 import { SignIn } from "@/components/app/pages/sign-in"
 import { db } from "@/lib/server/db"
 
-export const metadata: Metadata = { title: t("signin.title") }
+export function generateMetadata(): Metadata {
+  return { title: t("signin.title") }
+}
 
 export default async function SignInPage() {
   await connection()

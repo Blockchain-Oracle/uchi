@@ -1,0 +1,1 @@
+ALTER TABLE "app"."account" ADD COLUMN "lang" text DEFAULT 'en' NOT NULL;

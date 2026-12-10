@@ -5,7 +5,9 @@ import { SitePage } from "@/components/site/site-page"
 import { StatusBody } from "@/components/site/status-body"
 import { db } from "@/lib/server/db"
 
-export const metadata: Metadata = { title: t("health.meta"), description: t("health.lead") }
+export function generateMetadata(): Metadata {
+  return { title: t("health.meta"), description: t("health.lead") }
+}
 // read on every request from a 30 s snapshot kept per process (`statusSnapshot`)
 export const dynamic = "force-dynamic"
 

@@ -8,14 +8,15 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 import type { AddEmailResult, EmailView } from "@uchi/api"
 import { APEX_DOMAIN, currencyOf, EMAIL_LIMITS, MINUTE, SUPPORT_EMAIL } from "@uchi/config"
 import { formatBillAmount, formatNaira, formatUsd, maskName, numberKindOf } from "@uchi/core"
-import { card, type Db, email, emailAddress, payLink, payment } from "@uchi/db"
-import { type MessageKey, t, tMaybe } from "@uchi/i18n"
+import { account, card, type Db, email, emailAddress, invoice, payLink, payment } from "@uchi/db"
+import { localeTag, type MessageKey, t, tMaybe } from "@uchi/i18n"
 import { and, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm"
 import { raiseAlarm } from "./alarms.ts"
 import { decrypt, encrypt, openJson, randomToken, sha256Hex } from "./crypto.ts"
 import { confirmsLastHour, type EmailOwner, paymentEmailKind, queueEmail } from "./email-queue.ts"
 import { env } from "./env.ts"
 import { invoiceMailFacts } from "./invoices.ts"
+import { inLang } from "./lang.ts"
 import { type Actor, isOwner } from "./links.ts"
 import { noticeWords } from "./notices.ts"
 
@@ -352,7 +353,7 @@ function text(m: Mail): string {
 const biller = (id: string) => tMaybe(`biller.${id}`) ?? id
 const fours = (s: string) => s.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ")
 const when = (d: Date, dateOnly = false) =>
-  `${new Intl.DateTimeFormat("en-GB", {
+  `${new Intl.DateTimeFormat(localeTag(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -396,7 +397,7 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
   if (row.kind === "notice") {
     // a bell notice that also goes by email (acceptance/S06.md D-S06-16): the same words, its one button
     const kind = row.data?.kind ?? ""
-    const { kind: _k, href, ...values } = row.data ?? {}
+    const { kind: _k, href, lang: _l, ...values } = row.data ?? {}
     const subject = tMaybe(`notice.${kind}.title`, values)
     if (!subject) return null
     const body = noticeWords(kind, values).body
@@ -667,13 +668,39 @@ export async function sendAccountDeletedEmail(to: string, address: string): Prom
   return !!res?.ok
 }
 
+/**
+ * The language an email goes in (acceptance/S07.md D-S07-11): its account's, an invoice's sender's, otherwise the
+ * language of the request that queued it (a payer on a pay link), otherwise English.
+ */
+async function mailLang(db: Db, row: Row, a: Address): Promise<string | null> {
+  let accountId = a.accountId
+  if (!accountId && a.invoiceId) {
+    const [inv] = await db
+      .select({ accountId: invoice.accountId })
+      .from(invoice)
+      .where(eq(invoice.id, a.invoiceId))
+    accountId = inv?.accountId ?? null
+  }
+  if (accountId) {
+    const [acc] = await db
+      .select({ lang: account.lang })
+      .from(account)
+      .where(eq(account.id, accountId))
+    if (acc) return acc.lang
+  }
+  return row.data?.lang ?? null
+}
+
 /** A queued email as it would go out now (for checking the look locally; never sends). */
 export async function previewEmail(db: Db, emailId: string) {
   const [row] = await db.select().from(email).where(eq(email.id, emailId))
   if (!row) return null
   const [a] = await db.select().from(emailAddress).where(eq(emailAddress.id, row.addressId))
-  const m = a ? await render(db, row, a) : null
-  return m ? { subject: m.subject, html: html(m, env.siteOrigin()), text: text(m) } : null
+  if (!a) return null
+  return inLang(await mailLang(db, row, a), async () => {
+    const m = await render(db, row, a)
+    return m ? { subject: m.subject, html: html(m, env.siteOrigin()), text: text(m) } : null
+  })
 }
 
 /** A person's name in a From header: no quotes, angle brackets, commas or line breaks, at most 60 characters. */
@@ -717,11 +744,23 @@ export async function sendDueEmails(db: Db, now = Date.now()): Promise<number> {
       continue
     }
     try {
-      const m = await render(db, row, a)
-      if (!m) {
+      // rendered and addressed in the reader's language: every t() below, awaits included, reads in it
+      const out = await inLang(await mailLang(db, row, a), async () => {
+        const m = await render(db, row, a)
+        return m
+          ? {
+              m,
+              from: `${m.fromName ? t("email.invoice.from", { name: headerName(m.fromName) }) : t("email.from")} <hello@${APEX_DOMAIN}>`,
+              html: html(m, env.siteOrigin()),
+              text: text(m),
+            }
+          : null
+      })
+      if (!out) {
         await db.update(email).set({ status: "skipped" }).where(eq(email.id, row.id))
         continue
       }
+      const { m } = out
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -730,12 +769,12 @@ export async function sendDueEmails(db: Db, now = Date.now()): Promise<number> {
           "idempotency-key": row.id,
         },
         body: JSON.stringify({
-          from: `${m.fromName ? t("email.invoice.from", { name: headerName(m.fromName) }) : t("email.from")} <hello@${APEX_DOMAIN}>`,
+          from: out.from,
           to: [a.address],
           reply_to: m.replyTo ?? SUPPORT_EMAIL,
           subject: m.subject,
-          html: html(m, env.siteOrigin()),
-          text: text(m),
+          html: out.html,
+          text: out.text,
           tags: [{ name: "kind", value: row.kind }],
         }),
         signal: AbortSignal.timeout(10_000),

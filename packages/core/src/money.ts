@@ -3,6 +3,7 @@
  * Naira is held in kobo (1/100 naira). A rate is "naira per dollar" as a decimal string from the rate source.
  */
 import { DISPLAY_DECIMALS, TOKEN_DECIMALS } from "@uchi/config"
+import { lang } from "@uchi/i18n"
 
 /** Base units in one dollar. */
 export const USD = 10n ** BigInt(TOKEN_DECIMALS)
@@ -59,43 +60,73 @@ export function ceilToCent(units: bigint): bigint {
   return ceilDiv(units, CENT) * CENT
 }
 
-/** Naira typed by a person ("1,000", "500.50") → kobo; null when it isn't a money amount. */
+/**
+ * A typed amount as hundredths: "1,234.56", "1 234,56", "1.234,56" and "0,4" all read as people mean them, in every
+ * language. A comma with one or two digits after it, at the end, is the decimal point (French writes 0,40; English
+ * never groups that way); otherwise commas and dots before the last two digits group thousands.
+ */
+function hundredths(text: string, symbol: RegExp): bigint | null {
+  let s = text.replace(symbol, "").replace(/[\s\u00a0\u202f]/g, "")
+  if (/,\d{1,2}$/.test(s)) {
+    const at = s.lastIndexOf(",")
+    s = `${s.slice(0, at).replace(/[.,]/g, "")}.${s.slice(at + 1)}`
+  } else s = s.replace(/,/g, "")
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(s)
+  if (!m) return null
+  return BigInt(m[1] ?? "0") * 100n + BigInt((m[2] ?? "").padEnd(2, "0") || "0")
+}
+
+/** Naira typed by a person ("1,000", "500.50", "500,50") → kobo; null when it isn't a money amount. */
 export function parseNaira(text: string): bigint | null {
-  const clean = text.replace(/[,\s₦]/g, "")
-  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(clean)
-  if (!m) return null
-  return BigInt(m[1] ?? "0") * KOBO_PER_NAIRA + BigInt((m[2] ?? "").padEnd(2, "0") || "0")
+  return hundredths(text, /₦/g)
 }
 
-/** Dollars typed by a person ("2", "0.40") → base units; null when it isn't a money amount. */
+/** Dollars typed by a person ("2", "0.40", "0,40") → base units; null when it isn't a money amount. */
 export function parseUsd(text: string): bigint | null {
-  const clean = text.replace(/[,\s$]/g, "")
-  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(clean)
-  if (!m) return null
-  const cents = BigInt(m[1] ?? "0") * 100n + BigInt((m[2] ?? "").padEnd(2, "0") || "0")
-  return cents * CENT
+  const cents = hundredths(text, /\$/g)
+  return cents === null ? null : cents * CENT
 }
 
-const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+/**
+ * How the current language writes money: English and Swahili "$1,234.56" and "₦10,000"; French "1 234,56 $" and
+ * "10 000 ₦" (a narrow no-break space between thousands, a no-break space before the symbol).
+ */
+const style = () =>
+  lang() === "fr"
+    ? { group: "\u202f", decimal: ",", after: true }
+    : { group: ",", decimal: ".", after: false }
 
-/** "$1,234.56" from base units; amounts below a cent show as "$0.00" (they never occur in a quote). */
+const group = (digits: string, sep = style().group) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, sep)
+
+/** A positive amount in hundredths with its symbol where the language puts it, cents shown or dropped. */
+function money(minor: bigint, symbol: string, cents: "always" | "if-any", space = false): string {
+  const st = style()
+  const whole = group((minor / 100n).toString(), st.group)
+  const k = minor % 100n
+  const num =
+    cents === "if-any" && k === 0n ? whole : `${whole}${st.decimal}${k.toString().padStart(2, "0")}`
+  return st.after ? `${num}\u00a0${symbol}` : `${symbol}${space ? " " : ""}${num}`
+}
+
+/** "$1,234.56" (French "1 234,56 $") from base units; amounts below a cent show as "$0.00" (never in a quote). */
 export function formatUsd(units: bigint, opts: { sign?: boolean } = {}): string {
   const neg = units < 0n
   const abs = neg ? -units : units
-  const cents = abs / CENT
-  const whole = group((cents / 100n).toString())
-  const frac = (cents % 100n).toString().padStart(2, "0")
   const prefix = neg ? "−" : opts.sign ? "+" : ""
-  return `${prefix}$${whole}.${frac}`
+  return `${prefix}${money(abs / CENT, "$", "always")}`
 }
 
-/** "₦10,000" for whole naira, "₦500.50" otherwise. */
+/** The number alone, for an amount field ("1,234.56", French "1 234,56"): what parseUsd reads back. */
+export function formatUsdNumber(units: bigint): string {
+  const st = style()
+  const cents = (units < 0n ? -units : units) / CENT
+  return `${group((cents / 100n).toString(), st.group)}${st.decimal}${(cents % 100n).toString().padStart(2, "0")}`
+}
+
+/** "₦10,000" for whole naira, "₦500.50" otherwise (French "10 000 ₦", "500,50 ₦"). */
 export function formatNaira(kobo: bigint): string {
   const neg = kobo < 0n
-  const abs = neg ? -kobo : kobo
-  const whole = group((abs / KOBO_PER_NAIRA).toString())
-  const k = abs % KOBO_PER_NAIRA
-  return `${neg ? "−" : ""}₦${whole}${k === 0n ? "" : `.${k.toString().padStart(2, "0")}`}`
+  return `${neg ? "−" : ""}${money(neg ? -kobo : kobo, "₦", "if-any")}`
 }
 
 /**
@@ -105,10 +136,7 @@ export function formatNaira(kobo: bigint): string {
 export function formatBillAmount(minor: bigint, currency = "NGN"): string {
   if (currency === "NGN") return formatNaira(minor)
   const neg = minor < 0n
-  const abs = neg ? -minor : minor
-  const whole = group((abs / 100n).toString())
-  const k = abs % 100n
-  return `${neg ? "−" : ""}${currency} ${whole}${k === 0n ? "" : `.${k.toString().padStart(2, "0")}`}`
+  return `${neg ? "−" : ""}${money(neg ? -minor : minor, currency, "if-any", true)}`
 }
 
 /** A rate in its currency per dollar, to the hundredth: "₦1,480.67", "GHS 11.03". */

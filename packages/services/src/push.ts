@@ -6,6 +6,7 @@
  */
 import { APEX_DOMAIN, MINUTE } from "@uchi/config"
 import { account, type Db, notice, pushSubscription } from "@uchi/db"
+import { withLang } from "@uchi/i18n"
 import { and, eq, gt, inArray, isNull } from "drizzle-orm"
 import { sendNotification, setVapidDetails } from "web-push"
 import type { Viewer } from "./auth.ts"
@@ -71,7 +72,7 @@ function setUp(): boolean {
 /** Notices not yet pushed (the last 10 minutes; older ones are only in the bell), sent to every browser of theirs. */
 export async function sendDuePushes(db: Db): Promise<number> {
   const due = await db
-    .select({ n: notice, prefs: account.notifyPrefs })
+    .select({ n: notice, prefs: account.notifyPrefs, lang: account.lang })
     .from(notice)
     .innerJoin(account, eq(account.id, notice.accountId))
     .where(and(isNull(notice.pushedAt), gt(notice.createdAt, new Date(Date.now() - 10 * MINUTE))))
@@ -83,7 +84,7 @@ export async function sendDuePushes(db: Db): Promise<number> {
     ? await db.select().from(pushSubscription).where(inArray(pushSubscription.accountId, accounts))
     : []
   let sent = 0
-  for (const { n, prefs } of due) {
+  for (const { n, prefs, lang } of due) {
     // claimed first: a second worker never pushes the same notice
     const [claimed] = await db
       .update(notice)
@@ -91,7 +92,7 @@ export async function sendDuePushes(db: Db): Promise<number> {
       .where(and(eq(notice.id, n.id), isNull(notice.pushedAt)))
       .returning({ id: notice.id })
     if (!claimed || !can || !wants(prefs, n.topic)) continue
-    const words = noticeWords(n.kind, n.values)
+    const words = withLang(lang, () => noticeWords(n.kind, n.values))
     const payload = JSON.stringify({
       title: words.title,
       body: words.body,

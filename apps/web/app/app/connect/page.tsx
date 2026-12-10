@@ -7,7 +7,9 @@ import { ConnectPage } from "@/components/app/connect/connect-page"
 import { db } from "@/lib/server/db"
 import { viewer } from "@/lib/server/session"
 
-export const metadata: Metadata = { title: t("connect.meta"), robots: { index: false } }
+export function generateMetadata(): Metadata {
+  return { title: t("connect.meta"), robots: { index: false } }
+}
 
 const ERRORS = new Set(["unknown_app", "bad_redirect", "bad_request", "busy"])
 const UUID = /^[0-9a-f-]{36}$/

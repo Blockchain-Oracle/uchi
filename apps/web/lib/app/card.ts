@@ -4,7 +4,7 @@
  * with its values, and the one Face ID step that makes or stops a card.
  */
 import type { CardDetailsAnswer, CardPreparedAnswer, CardView, PurchaseView } from "@uchi/api"
-import { t, tMaybe } from "@uchi/i18n"
+import { localeTag, t, tMaybe } from "@uchi/i18n"
 import { api, type ShopAction, type TryKind } from "./client"
 import { usd } from "./format"
 import { signHash } from "./passkey"
@@ -16,7 +16,7 @@ import { signHash } from "./passkey"
 export function shortDate(at: string | number | Date): string {
   const d = new Date(at)
   const sameYear = d.getFullYear() === new Date().getFullYear()
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(localeTag(), {
     day: "numeric",
     month: "short",
     ...(sameYear ? {} : { year: "numeric" }),

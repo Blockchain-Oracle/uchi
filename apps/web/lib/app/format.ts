@@ -1,5 +1,6 @@
 import { currencyOf } from "@uchi/config"
 import { formatBillAmount, formatNaira, formatUsd } from "@uchi/core"
+import { localeTag } from "@uchi/i18n"
 import { getAddress, isAddress } from "viem"
 
 /** Dollars from base units ("$0.34"); a dash when unknown. */
@@ -20,7 +21,10 @@ export const billAmount = (kobo: string | bigint, serviceId: string | null | und
 export const rateSource = (source: string) =>
   ({
     paycrest: "Paycrest",
-    "vtpass+paycrest": "VTpass and Paycrest",
+    "vtpass+paycrest": new Intl.ListFormat(localeTag(), { type: "conjunction" }).format([
+      "VTpass",
+      "Paycrest",
+    ]),
     "exchangerate-api": "ExchangeRate-API",
   })[source] ?? source
 
@@ -28,24 +32,25 @@ export const rateSource = (source: string) =>
  * Times read the same on the server and in the browser ("9 Dec 2026", never "Dec 9"), in the viewer's own time zone;
  * a server-rendered time wraps in `When` so the browser may correct the hour.
  */
-const LOCALE = "en-GB"
 
 /** A time in the payer's own clock, 24-hour ("14:32"). */
 export const clock = (at: string | number | Date) =>
-  new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: false }).format(
-    new Date(at),
-  )
+  new Intl.DateTimeFormat(localeTag(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(at))
 
 /** A list row's time: "14:32" today, "9 Dec · 23:54" on another day, so a list says where a day changed. */
 export function when(at: string | number | Date): string {
   const d = new Date(at)
-  const day = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" })
+  const day = new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short" })
   return day.format(d) === day.format(new Date()) ? clock(d) : `${day.format(d)} · ${clock(d)}`
 }
 
 /** A date and time ("9 Dec 2026, 14:32"). */
 export const dateTime = (at: string | number | Date) =>
-  new Intl.DateTimeFormat(LOCALE, {
+  new Intl.DateTimeFormat(localeTag(), {
     day: "numeric",
     month: "short",
     year: "numeric",

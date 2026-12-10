@@ -78,6 +78,7 @@ import {
   invoiceReminder,
   userOp,
 } from "@uchi/db"
+import { localeTag } from "@uchi/i18n"
 import { and, desc, eq, gt, gte, inArray, isNotNull, lte, ne, or, sql } from "drizzle-orm"
 import {
   type Address,
@@ -842,7 +843,7 @@ async function payable(
 }
 
 const dayMonth = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat(localeTag(), {
     day: "numeric",
     month: "short",
     timeZone: "Africa/Lagos",
@@ -1575,7 +1576,7 @@ export async function remindNow(
 }
 
 const lagosTime = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat(localeTag(), {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Africa/Lagos",
@@ -1743,7 +1744,7 @@ export async function invoiceMailFacts(
 
 /** "24 Dec 2026" from a Lagos date. */
 const longDate = (ymd: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat(localeTag(), {
     day: "numeric",
     month: "short",
     year: "numeric",

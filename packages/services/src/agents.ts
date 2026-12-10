@@ -47,6 +47,7 @@ import {
   savedBill,
   userOp,
 } from "@uchi/db"
+import { localeTag, t } from "@uchi/i18n"
 import { createCard } from "@uchi/issuers"
 import { and, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm"
 import { erc20Abi, type Hex, zeroAddress } from "viem"
@@ -106,7 +107,7 @@ const DAY_MS = 86_400_000
 /** Lagos has no daylight saving: its day starts at 23:00 UTC. */
 export const lagosDay = (now = Date.now()) => new Date(now + 3_600_000).toISOString().slice(0, 10)
 const shortDate = (d: Date | number) =>
-  new Date(d).toLocaleDateString("en-GB", {
+  new Date(d).toLocaleDateString(localeTag(), {
     day: "numeric",
     month: "short",
     timeZone: "Africa/Lagos",
@@ -1105,7 +1106,11 @@ export function refusalCondition(
         condition: "allowance-not-active",
         values: {
           app: appName,
-          startsOrEnded: early ? "starts" : "ended",
+          startsOrEnded: t(
+            early
+              ? "condition.allowance-not-active.starts"
+              : "condition.allowance-not-active.ended",
+          ),
           date: when(early ? 2 : 3),
         },
       }

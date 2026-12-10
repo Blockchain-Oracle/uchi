@@ -24,6 +24,7 @@ import {
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { type ReactNode, useEffect, useRef, useState } from "react"
+import { LangChoices, LangSelect } from "@/components/lang-switch"
 import { Wordmark } from "@/components/uchi-mark"
 import { CopyButton } from "@/components/ui/copy"
 import { TestNetworkChip } from "@/components/ui/qday"
@@ -510,13 +511,18 @@ function TopBar() {
               <Identicon address={me.address} className="size-9" />
             </span>
           </AccountMenu>
-        ) : path === "/sign-in" || path.startsWith("/join/") ? null : (
-          <Link
-            href={signIn}
-            className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-on-ink"
-          >
-            {t("app.account.signIn")}
-          </Link>
+        ) : (
+          <>
+            <LangSelect className="h-9" />
+            {path === "/sign-in" || path.startsWith("/join/") ? null : (
+              <Link
+                href={signIn}
+                className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-on-ink"
+              >
+                {t("app.account.signIn")}
+              </Link>
+            )}
+          </>
         )}
       </div>
     </header>
@@ -665,6 +671,9 @@ function AccountMenu({
             <Settings className="size-4" aria-hidden />
             {t("app.nav.settings")}
           </Link>
+          <div className="px-1.5 py-1.5">
+            <LangChoices />
+          </div>
           <button
             type="button"
             role="menuitem"

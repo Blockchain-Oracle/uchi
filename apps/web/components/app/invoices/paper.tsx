@@ -1,6 +1,6 @@
 import type { InvoiceStateId, InvoicePaper as Paper } from "@uchi/api"
 import { AEVUM_EXPLORER_URL } from "@uchi/config"
-import { t } from "@uchi/i18n"
+import { localeTag, t } from "@uchi/i18n"
 import { ArrowUpRight } from "lucide-react"
 import type { ReactNode } from "react"
 import { cn } from "@/lib/app/cn"
@@ -11,7 +11,7 @@ import { InvoicePill } from "./pill"
 export function paperDate(ymd: string, opts: { weekday?: boolean; year?: boolean } = {}): string {
   const d = new Date(`${ymd}T12:00:00Z`)
   if (Number.isNaN(d.getTime())) return ymd
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(localeTag(), {
     ...(opts.weekday === false ? {} : { weekday: "short" }),
     day: "numeric",
     month: "short",

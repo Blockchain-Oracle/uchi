@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import type { SendView } from "@uchi/api"
 import { AEVUM_EXPLORER_URL } from "@uchi/config"
-import { formatUsd, parseUsd } from "@uchi/core"
+import { formatUsdNumber, parseUsd } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import { ArrowUpRight, Check, ClipboardPaste } from "lucide-react"
 import Link from "next/link"
@@ -190,7 +190,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
           </span>
           <input
             className={`${field} amount w-full pl-8`}
-            value={all ? formatUsd(balance).slice(1) : typed}
+            value={all ? formatUsdNumber(balance) : typed}
             onChange={(e) => {
               setAll(false)
               setTyped(e.target.value)

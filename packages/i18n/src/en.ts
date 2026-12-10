@@ -388,6 +388,7 @@ export const en = {
   "demo.ai.cta": "Connect an AI app",
   "demo.more": "Then see it all on {status}, from real payments.",
   "nav.status": "Status",
+  "nav.lang": "Language",
   "nav.terms": "Terms",
   "nav.privacy": "Privacy",
   "nav.demo": "Try it",

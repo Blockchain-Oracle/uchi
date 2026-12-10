@@ -9,7 +9,7 @@ import {
   type MoneyInView,
 } from "@uchi/api"
 import { AEVUM_EXPLORER_URL, BILL_KINDS } from "@uchi/config"
-import { t } from "@uchi/i18n"
+import { localeTag, t } from "@uchi/i18n"
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -348,7 +348,7 @@ function Statement() {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))
     return {
       id: d.toISOString().slice(0, 7),
-      name: new Intl.DateTimeFormat("en-GB", {
+      name: new Intl.DateTimeFormat(localeTag(), {
         month: "long",
         year: "numeric",
         timeZone: "UTC",

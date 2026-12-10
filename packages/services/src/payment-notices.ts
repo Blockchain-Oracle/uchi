@@ -6,7 +6,7 @@
 import { currencyOf } from "@uchi/config"
 import { formatBillAmount, formatUsd } from "@uchi/core"
 import { account, agentAllowance, oauthGrant, payLink, savedBill } from "@uchi/db"
-import { t, tMaybe } from "@uchi/i18n"
+import { localeTag, t, tMaybe } from "@uchi/i18n"
 import { and, eq, like } from "drizzle-orm"
 import type { Exec } from "./email-queue.ts"
 import { addNotice } from "./notices.ts"
@@ -17,7 +17,7 @@ type NoticeDb = Parameters<typeof addNotice>[0]
 const biller = (id: string) => tMaybe(`biller.${id}`) ?? id
 const time = (d: Date | null) =>
   d
-    ? new Intl.DateTimeFormat("en-GB", {
+    ? new Intl.DateTimeFormat(localeTag(), {
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,

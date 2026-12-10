@@ -49,7 +49,7 @@ import {
   quote,
   savedBill,
 } from "@uchi/db"
-import { tMaybe } from "@uchi/i18n"
+import { localeTag, t, tMaybe } from "@uchi/i18n"
 import { simulatePurchase } from "@uchi/issuers"
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm"
 import type { Hex } from "viem"
@@ -93,7 +93,7 @@ export type McpAnswer<T> = { kind: "ok"; card: T; meta?: Record<string, unknown>
 const appUrl = (path: string) => `${env.appOrigin()}${path}`
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const shortDate = (d: Date | number) =>
-  new Date(d).toLocaleDateString("en-GB", {
+  new Date(d).toLocaleDateString(localeTag(), {
     day: "numeric",
     month: "short",
     timeZone: "Africa/Lagos",
@@ -161,7 +161,7 @@ async function cannotPay(db: Db, ctx: AgentCtx): Promise<Condition | null> {
   if (live.endsAt.getTime() <= Date.now())
     return condition("allowance-not-active", {
       app,
-      startsOrEnded: "ended",
+      startsOrEnded: t("condition.allowance-not-active.ended"),
       date: shortDate(live.endsAt),
       id: ctx.grant.id,
     })

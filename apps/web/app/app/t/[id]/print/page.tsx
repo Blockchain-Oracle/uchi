@@ -6,9 +6,11 @@ import { PrintSticker } from "@/components/app/bills/print-sticker"
 import { db } from "@/lib/server/db"
 import { actor } from "@/lib/server/session"
 
-export const metadata: Metadata = {
-  title: t("sticker.print"),
-  robots: { index: false, follow: false },
+export function generateMetadata(): Metadata {
+  return {
+    title: t("sticker.print"),
+    robots: { index: false, follow: false },
+  }
 }
 
 /** The sticker's QR on an A6 card, to print and stick where a phone without NFC can scan it. */

@@ -27,9 +27,11 @@ import { CopyButton } from "@/components/ui/copy"
 import { LiveDot } from "@/components/ui/panel"
 import { BILLER_LOGO } from "@/lib/biller-logos"
 
-export const metadata: Metadata = {
-  title: t("guide.meta"),
-  description: t("holding.mcp.body"),
+export function generateMetadata(): Metadata {
+  return {
+    title: t("guide.meta"),
+    description: t("holding.mcp.body"),
+  }
 }
 
 const HERE: Role = "mcp"
@@ -37,8 +39,8 @@ const enc = encodeURIComponent
 const b64 = (s: string) => Buffer.from(s).toString("base64")
 const MARKETPLACE = `${MCP_ORIGIN}/marketplace.json`
 
-/** Each AI app: how Uchi goes in, in one click or one command, and whether it draws Uchi's card or answers in text. */
-const APPS: {
+/** Each AI app: how Uchi goes in, in one click or one command, and whether it draws Uchi's card or answers in text. Built per request: one name is words. */
+const apps = (): {
   id: string
   name: string
   logo: string
@@ -46,7 +48,7 @@ const APPS: {
   how: MessageKey
   add?: string
   command?: string
-}[] = [
+}[] => [
   {
     id: "claude",
     name: "Claude",
@@ -126,6 +128,7 @@ const CAN: { icon: typeof Zap; key: MessageKey }[] = [
  * click or one command for each other app, what it can do, why the limit holds (it's on chain), and how to stop it.
  */
 export default function GuidePage() {
+  const APPS = apps()
   const claude = APPS[0]?.add ?? MCP_ORIGIN
   return (
     <>

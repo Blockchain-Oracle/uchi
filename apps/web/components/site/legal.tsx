@@ -1,5 +1,5 @@
 import { SUPPORT_EMAIL } from "@uchi/config"
-import { type MessageKey, t } from "@uchi/i18n"
+import { localeTag, type MessageKey, t } from "@uchi/i18n"
 import type { ReactNode } from "react"
 
 /** The date the legal pages last changed, shown under the title. */
@@ -19,7 +19,7 @@ export function LegalBody({
     <article className="flex flex-col gap-8">
       <p className="font-mono text-[12px] text-mute">
         {t("legal.updated", {
-          date: new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(
+          date: new Intl.DateTimeFormat(localeTag(), { dateStyle: "long", timeZone: "UTC" }).format(
             new Date(LEGAL_UPDATED),
           ),
         })}

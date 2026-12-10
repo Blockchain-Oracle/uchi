@@ -3,7 +3,9 @@ import type { Metadata } from "next"
 import { LegalBody } from "@/components/site/legal"
 import { SitePage } from "@/components/site/site-page"
 
-export const metadata: Metadata = { title: t("terms.meta"), description: t("terms.lead") }
+export function generateMetadata(): Metadata {
+  return { title: t("terms.meta"), description: t("terms.lead") }
+}
 
 /** Terms in plain words (acceptance/S07.md D-S07-9). */
 export default function Terms() {

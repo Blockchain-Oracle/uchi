@@ -3,7 +3,7 @@
  * dates in one locale, so the server and the browser write the same words (the S05 hydration lesson).
  */
 import type { AutoSchedule, AutoTopupView } from "@uchi/api"
-import { t, tMaybe } from "@uchi/i18n"
+import { lang, localeTag, t, tMaybe } from "@uchi/i18n"
 import { naira } from "./format"
 
 const LAGOS = "Africa/Lagos"
@@ -12,9 +12,9 @@ const LAGOS = "Africa/Lagos"
 export function runDate(at: string | number): string {
   const d = new Date(at)
   const sameYear =
-    new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: LAGOS }).format(d) ===
-    new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: LAGOS }).format(new Date())
-  return new Intl.DateTimeFormat("en-GB", {
+    new Intl.DateTimeFormat(localeTag(), { year: "numeric", timeZone: LAGOS }).format(d) ===
+    new Intl.DateTimeFormat(localeTag(), { year: "numeric", timeZone: LAGOS }).format(new Date())
+  return new Intl.DateTimeFormat(localeTag(), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -29,13 +29,15 @@ export function runDate(at: string | number): string {
 /** "Monday": a weekday's name, 0 = Sunday. */
 export function weekdayName(day: number): string {
   // 4 Jan 1970 was a Sunday
-  return new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(localeTag(), { weekday: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(1970, 0, 4 + day)),
   )
 }
 
-/** "10th": a day of the month as people say it. */
+/** "10th": a day of the month as people say it, in the reader's language ("1er" and "10" in French, "10" in Swahili). */
 export function nth(day: number): string {
+  if (lang() === "fr") return day === 1 ? "1er" : String(day)
+  if (lang() === "sw") return String(day)
   const tens = day % 100
   if (tens >= 11 && tens <= 13) return `${day}th`
   return `${day}${{ 1: "st", 2: "nd", 3: "rd" }[day % 10] ?? "th"}`

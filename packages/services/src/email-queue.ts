@@ -5,6 +5,7 @@
  */
 import { EMAIL_LIMITS, HOUR } from "@uchi/config"
 import { card, type Db, email, emailAddress, payLink, sticker } from "@uchi/db"
+import { lang } from "@uchi/i18n"
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm"
 
 /** A database or a transaction: both read and write the same way. */
@@ -43,9 +44,10 @@ export async function queueEmail(
     data?: Record<string, string>
   },
 ): Promise<void> {
+  // the language of whoever caused it, when a request did (the worker's own notices read the account's at send time)
   await db
     .insert(email)
-    .values({ ...row, data: row.data ?? null })
+    .values({ ...row, data: { lang: lang(), ...row.data } })
     .onConflictDoNothing({ target: email.dedupe })
 }
 

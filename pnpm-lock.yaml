@@ -342,13 +342,13 @@ importers:
       '@uchi/config':
         specifier: workspace:*
         version: link:../config
+      '@uchi/i18n':
+        specifier: workspace:*
+        version: link:../i18n
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
-      '@uchi/i18n':
-        specifier: workspace:*
-        version: link:../i18n
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

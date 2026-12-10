@@ -3,7 +3,9 @@ import type { Metadata } from "next"
 import { LegalBody } from "@/components/site/legal"
 import { SitePage } from "@/components/site/site-page"
 
-export const metadata: Metadata = { title: t("privacy.meta"), description: t("privacy.lead") }
+export function generateMetadata(): Metadata {
+  return { title: t("privacy.meta"), description: t("privacy.lead") }
+}
 
 const KEEP = [
   "privacy.keep.1",

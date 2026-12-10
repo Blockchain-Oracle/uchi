@@ -13,7 +13,7 @@ import { cose, decodeCredentialPublicKey, isoBase64URL } from "@simplewebauthn/s
 import { addresses, billAccountFactoryAbi } from "@uchi/chain"
 import { PASSKEY_TIMEOUT_MS, SESSION_TTL_MS } from "@uchi/config"
 import { account, challenge, type Db, passkey, session } from "@uchi/db"
-import { t } from "@uchi/i18n"
+import { lang, localeTag, t } from "@uchi/i18n"
 import { and, eq, gt, isNull } from "drizzle-orm"
 import { bytesToHex, type Hex } from "viem"
 import { publicClient } from "./chain.ts"
@@ -65,7 +65,7 @@ export async function registrationOptions(db: Db) {
     rpName: t("passkey.rpName"),
     rpID: env.rpId(),
     userName: t("passkey.userName", {
-      date: new Date().toLocaleDateString("en-GB", {
+      date: new Date().toLocaleDateString(localeTag(), {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -155,7 +155,10 @@ export async function verifyRegistration(
     if (known) {
       accountId = known.accountId
     } else {
-      await tx.insert(account).values({ address, recipientSalt: random32() }).onConflictDoNothing()
+      await tx
+        .insert(account)
+        .values({ address, recipientSalt: random32(), lang: lang() })
+        .onConflictDoNothing()
       const [acct] = await tx
         .select({ id: account.id })
         .from(account)

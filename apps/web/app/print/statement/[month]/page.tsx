@@ -1,5 +1,5 @@
 import { AEVUM_EXPLORER_URL } from "@uchi/config"
-import { t } from "@uchi/i18n"
+import { localeTag, t } from "@uchi/i18n"
 import { checkPrintToken, statementOf, statementUsd, viewerOfAccount } from "@uchi/services"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -7,9 +7,11 @@ import { PrintReady } from "@/components/print/ready"
 import { Wordmark } from "@/components/uchi-mark"
 import { db } from "@/lib/server/db"
 
-export const metadata: Metadata = {
-  title: t("statement.title"),
-  robots: { index: false, follow: false },
+export function generateMetadata(): Metadata {
+  return {
+    title: t("statement.title"),
+    robots: { index: false, follow: false },
+  }
 }
 export const dynamic = "force-dynamic"
 
@@ -18,21 +20,23 @@ type Props = {
   searchParams: Promise<{ a?: string; t?: string; size?: string }>
 }
 
-const LONG = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-})
-const ROW = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "Africa/Lagos",
-})
-const date = (ymd: string) => LONG.format(new Date(`${ymd}T00:00:00Z`))
+const LONG = () =>
+  new Intl.DateTimeFormat(localeTag(), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+const ROW = () =>
+  new Intl.DateTimeFormat(localeTag(), {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Africa/Lagos",
+  })
+const date = (ymd: string) => LONG().format(new Date(`${ymd}T00:00:00Z`))
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
 
 /** A month's statement as Gotenberg prints it (A25): balances from the ledger, every row of Activity, Aevum links. */
@@ -44,7 +48,7 @@ export default async function PrintStatement({ params, searchParams }: Props) {
   if (!v) notFound()
   const s = await statementOf(db(), v, month)
   if (!s) notFound()
-  const monthName = new Intl.DateTimeFormat("en-GB", {
+  const monthName = new Intl.DateTimeFormat(localeTag(), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -112,7 +116,7 @@ export default async function PrintStatement({ params, searchParams }: Props) {
                   className="break-inside-avoid border-b border-rule align-top"
                 >
                   <td className="digits py-2 pr-2 whitespace-nowrap text-mute">
-                    {ROW.format(new Date(l.at))}
+                    {ROW().format(new Date(l.at))}
                   </td>
                   <td className="py-2 pr-2">
                     <span className="font-semibold">{l.what}</span>

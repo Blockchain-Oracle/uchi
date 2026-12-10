@@ -12,11 +12,11 @@
     "test": "node --test 'src/**/*.test.ts'"
   },
   "dependencies": {
-    "@uchi/config": "workspace:*"
+    "@uchi/config": "workspace:*",
+    "@uchi/i18n": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@uchi/i18n": "workspace:*",
     "typescript": "catalog:"
   }
 }

@@ -3,7 +3,9 @@ import { t } from "@uchi/i18n"
 import type { Metadata } from "next"
 import { ActivityPage } from "@/components/app/activity/activity-page"
 
-export const metadata: Metadata = { title: t("activity.title") }
+export function generateMetadata(): Metadata {
+  return { title: t("activity.title") }
+}
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams

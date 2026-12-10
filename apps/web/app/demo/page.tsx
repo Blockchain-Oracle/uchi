@@ -8,7 +8,9 @@ import { LogoDisc, LogoStack } from "@/components/coin"
 import { appBase, SitePage } from "@/components/site/site-page"
 import { BILLER_LOGO } from "@/lib/biller-logos"
 
-export const metadata: Metadata = { title: t("demo.meta"), description: t("demo.lead") }
+export function generateMetadata(): Metadata {
+  return { title: t("demo.meta"), description: t("demo.lead") }
+}
 
 type Try = { key: "meter" | "card" | "invoice" | "ai"; href: string; art: ReactNode }
 

@@ -1,7 +1,8 @@
 import { SITE_ORIGIN } from "@uchi/config"
-import { t } from "@uchi/i18n"
+import { isLang, LANG_COOKIE, t } from "@uchi/i18n"
 import type { Metadata, Viewport } from "next"
 import { Funnel_Display, Funnel_Sans, Geist_Mono } from "next/font/google"
+import { cookies } from "next/headers"
 import type { ReactNode } from "react"
 import { ReloadOnNewBuild } from "@/components/reload-on-new-build"
 import "./globals.css"
@@ -23,11 +24,13 @@ const funnelDisplay = Funnel_Display({
 })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" })
 
-export const metadata: Metadata = {
-  // share images need absolute addresses: the site's own origin (localhost in development)
-  metadataBase: new URL(process.env.SITE_ORIGIN ?? SITE_ORIGIN),
-  title: t("brand.name"),
-  description: t("holding.site.body"),
+export function generateMetadata(): Metadata {
+  return {
+    // share images need absolute addresses: the site's own origin (localhost in development)
+    metadataBase: new URL(process.env.SITE_ORIGIN ?? SITE_ORIGIN),
+    title: t("brand.name"),
+    description: t("holding.site.body"),
+  }
 }
 
 /** Light only: the browser's bars take the paper colour. */
@@ -39,10 +42,12 @@ export const viewport: Viewport = {
   themeColor: "#f2efe9",
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** Every page reads in the visitor's language (the `uchi_lang` cookie; instrumentation.ts gives t() the same one). */
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const chosen = (await cookies()).get(LANG_COOKIE)?.value
   return (
     <html
-      lang="en"
+      lang={isLang(chosen) ? chosen : "en"}
       className={`${funnelSans.variable} ${funnelDisplay.variable} ${geistMono.variable} antialiased`}
     >
       <body className="font-sans">

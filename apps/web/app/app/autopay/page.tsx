@@ -2,7 +2,9 @@ import { t } from "@uchi/i18n"
 import type { Metadata } from "next"
 import { AutopayPage } from "@/components/app/autopay/autopay-page"
 
-export const metadata: Metadata = { title: t("app.nav.autopay") }
+export function generateMetadata(): Metadata {
+  return { title: t("app.nav.autopay") }
+}
 
 export default async function Page({
   searchParams,

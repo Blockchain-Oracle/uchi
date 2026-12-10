@@ -64,7 +64,7 @@ import {
   savedBill,
   userOp,
 } from "@uchi/db"
-import { t } from "@uchi/i18n"
+import { localeTag, t } from "@uchi/i18n"
 import { and, desc, eq, inArray, isNull, lt, max, ne, sql } from "drizzle-orm"
 import { erc20Abi, type Hex, zeroAddress } from "viem"
 import type { z } from "zod"
@@ -124,13 +124,13 @@ const FINAL: PaymentStatus[] = [
   "not_funded",
 ]
 const shortDate = (d: Date | number) =>
-  new Date(d).toLocaleDateString("en-GB", {
+  new Date(d).toLocaleDateString(localeTag(), {
     day: "numeric",
     month: "short",
     timeZone: "Africa/Lagos",
   })
 const dayName = (d: Date | number) =>
-  new Date(d).toLocaleDateString("en-GB", {
+  new Date(d).toLocaleDateString(localeTag(), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -942,7 +942,7 @@ async function startRun(
         slot,
         condition("biller-unavailable", {
           biller: bill.label,
-          time: new Date(retryAt).toLocaleTimeString("en-GB", {
+          time: new Date(retryAt).toLocaleTimeString(localeTag(), {
             hour: "2-digit",
             minute: "2-digit",
             timeZone: "Africa/Lagos",

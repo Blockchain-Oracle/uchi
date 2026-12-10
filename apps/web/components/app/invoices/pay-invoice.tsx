@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import type { InvoicePublicView } from "@uchi/api"
 import { AEVUM_EXPLORER_URL } from "@uchi/config"
-import { t } from "@uchi/i18n"
+import { localeTag, t } from "@uchi/i18n"
 import {
   ArrowUpRight,
   Ban,
@@ -382,7 +382,7 @@ function Paid({ inv }: { inv: InvoicePublicView }) {
       {inv.paid && at ? (
         <p className="text-body-sm text-mute">
           {t("i.paid.line", {
-            at: new Intl.DateTimeFormat("en-GB", {
+            at: new Intl.DateTimeFormat(localeTag(), {
               weekday: "short",
               day: "numeric",
               month: "short",

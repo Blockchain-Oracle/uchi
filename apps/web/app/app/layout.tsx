@@ -1,7 +1,7 @@
 import type { Me } from "@uchi/api"
 import { APP_ORIGIN, hostRole } from "@uchi/config"
-import { t } from "@uchi/i18n"
-import { payingPaused } from "@uchi/services"
+import { lang, t } from "@uchi/i18n"
+import { payingPaused, rememberLang } from "@uchi/services"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import type { ReactNode } from "react"
@@ -11,12 +11,14 @@ import { db } from "@/lib/server/db"
 import { meOf } from "@/lib/server/me"
 import { viewer } from "@/lib/server/session"
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_ORIGIN ?? APP_ORIGIN),
-  title: { default: t("app.title"), template: `%s · ${t("app.title")}` },
-  // added to a Home Screen it opens on its own, which is also what lets an iPhone show its notifications
-  manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: t("app.title"), statusBarStyle: "default" },
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(process.env.APP_ORIGIN ?? APP_ORIGIN),
+    title: { default: t("app.title"), template: `%s · ${t("app.title")}` },
+    // added to a Home Screen it opens on its own, which is also what lets an iPhone show its notifications
+    manifest: "/manifest.webmanifest",
+    appleWebApp: { capable: true, title: t("app.title"), statusBarStyle: "default" },
+  }
 }
 
 const NOT_PAUSED = { paused: false, reason: null }
@@ -26,7 +28,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const host = hostRole((await headers()).get("host"))
   const [me, paused]: [Me, { paused: boolean; reason: string | null }] = await Promise.all([
     viewer()
-      .then((v) => meOf(v))
+      .then((v) => {
+        // the language chosen here goes with the account, for its emails and pushes (never waited on)
+        if (v) void rememberLang(db(), v.accountId, lang()).catch(() => undefined)
+        return meOf(v)
+      })
       .catch(() => ({ signedIn: false }) as const),
     // never hold a page for Aevum: past 1.5 s the page draws, and the banner reads it again by itself
     Promise.race([

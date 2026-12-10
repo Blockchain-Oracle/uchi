@@ -4,7 +4,9 @@ import type { Metadata } from "next"
 import { JoinPage } from "@/components/app/pages/join"
 import { db } from "@/lib/server/db"
 
-export const metadata: Metadata = { title: t("join.meta"), robots: { index: false } }
+export function generateMetadata(): Metadata {
+  return { title: t("join.meta"), robots: { index: false } }
+}
 
 /** The new device's side of Add a device: the link from the other device's QR. */
 export default async function Page({ params }: { params: Promise<{ code: string }> }) {

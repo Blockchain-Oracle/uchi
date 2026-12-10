@@ -23,7 +23,7 @@ import {
   savedBill,
   tokenTransfer,
 } from "@uchi/db"
-import { t, tMaybe } from "@uchi/i18n"
+import { localeTag, t, tMaybe } from "@uchi/i18n"
 import { and, count, desc, eq, gt, gte, inArray, isNotNull, lt, notInArray, sql } from "drizzle-orm"
 import type { Hex } from "viem"
 import { availableOf } from "./cards.ts"
@@ -32,11 +32,11 @@ import { addNotice } from "./notices.ts"
 
 const biller = (id: string) => tMaybe(`biller.${id}`) ?? id
 const dayOf = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+  new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
   )
 const dateOf = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat(localeTag(), {
     day: "numeric",
     month: "short",
     timeZone: "Africa/Lagos",

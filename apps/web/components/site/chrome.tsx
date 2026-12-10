@@ -6,8 +6,9 @@ import {
   QDAY_SITE_URL,
   SITE_ORIGIN,
 } from "@uchi/config"
-import { type MessageKey, t } from "@uchi/i18n"
+import { lang, type MessageKey, t } from "@uchi/i18n"
 import Image from "next/image"
+import { LangChoices, LangSelect } from "@/components/lang-switch"
 import { UchiMark, Wordmark } from "@/components/uchi-mark"
 import { TestNetworkChip } from "@/components/ui/qday"
 import { cn } from "@/lib/app/cn"
@@ -30,21 +31,39 @@ const MORE: readonly { href: string; label: MessageKey }[] = [
 ]
 
 /**
- * The paper notch at the top of the ink hero holds the addresses; phones fold them into a menu. A page that is none of
- * the four (Status, Terms) passes `current={false}`, so no address reads as the one you're on.
+ * Where the notch shows, per language: Swahili's addresses run about a third longer than English's, so it keeps the
+ * menu up to 1280 px. Written out whole, so Tailwind sees every class.
+ */
+const NOTCH = {
+  wide: { header: "xl:grid", nav: "xl:block", menu: "xl:hidden" },
+  normal: { header: "lg:grid", nav: "lg:block", menu: "lg:hidden" },
+} as const
+
+/**
+ * The paper notch at the top of the ink hero holds the addresses; phones fold them into a menu. The header is three
+ * columns where the notch shows, so the notch sits in the middle while both sides fit and moves aside (never under the
+ * buttons) when a language's words run long. A page that is none of the four (Status, Terms) passes `current={false}`,
+ * so no address reads as the one you're on.
  */
 export function Nav({ role, app, current = true }: { role: Role; app: string; current?: boolean }) {
+  const at = NOTCH[lang() === "sw" ? "wide" : "normal"]
   return (
-    <header className="relative z-20 flex h-[76px] items-center justify-between gap-3 px-5 sm:px-8 lg:px-12">
-      <a href={SITE_ORIGIN} aria-label={t("brand.home")} className="text-on-ink">
+    <header
+      className={cn(
+        "relative z-20 flex h-[76px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center justify-between gap-3 px-5 sm:px-8 lg:px-12",
+        at.header,
+      )}
+    >
+      <a href={SITE_ORIGIN} aria-label={t("brand.home")} className="justify-self-start text-on-ink">
         <Wordmark className="text-[26px]" />
       </a>
 
       <nav
         aria-label={t("nav.label")}
         className={cn(
-          "absolute top-0 left-1/2 hidden -translate-x-1/2 bg-paper px-10 pt-3.5 pb-4 lg:block",
+          "hidden self-start bg-paper px-10 pt-3.5 pb-4",
           "[clip-path:polygon(0_0,100%_0,calc(100%-22px)_100%,22px_100%)]",
+          at.nav,
         )}
       >
         <ul className="flex items-center gap-1">
@@ -62,16 +81,18 @@ export function Nav({ role, app, current = true }: { role: Role; app: string; cu
         </ul>
       </nav>
 
-      <div className="flex items-center gap-2">
-        <TestNetworkChip mark onInk className="mr-1 sm:mr-2" />
+      <div className="flex items-center gap-2 justify-self-end">
+        {/* Below 380 px French and Swahili's longer chip leaves no room for the mark: the menu shows it there. */}
+        <TestNetworkChip mark onInk className="mr-1 sm:mr-2" markClassName="max-[379px]:hidden" />
+        <LangSelect onInk className="max-sm:hidden" />
         <a
           href={app}
-          className="hidden h-11 items-center rounded-full bg-on-ink px-5 text-[15px] font-semibold text-ink shadow-[0_8px_30px_-8px_color-mix(in_oklab,var(--color-live)_60%,transparent)] transition-transform active:translate-y-px sm:inline-flex"
+          className="hidden h-11 items-center rounded-full bg-on-ink px-5 text-[15px] font-semibold whitespace-nowrap text-ink shadow-[0_8px_30px_-8px_color-mix(in_oklab,var(--color-live)_60%,transparent)] transition-transform active:translate-y-px sm:inline-flex"
         >
           {t("holding.cta.app")}
         </a>
-        {/* Below 1024 px the addresses fold into a menu: a native disclosure, so it works without script. */}
-        <details className="menu relative lg:hidden">
+        {/* Where the notch doesn't show, the addresses fold into a menu: a native disclosure, so it works without script. */}
+        <details className={cn("menu relative", at.menu)}>
           <summary
             aria-label={t("nav.menu")}
             className="grid size-11 cursor-pointer place-items-center rounded-full bg-on-ink/10 text-on-ink"
@@ -105,7 +126,10 @@ export function Nav({ role, app, current = true }: { role: Role; app: string; cu
                 </a>
               </li>
             ))}
-            <li className="mt-1 border-t border-rule px-4 pt-3 pb-2">
+            <li className="mt-1 border-t border-rule px-2.5 pt-2.5">
+              <LangChoices />
+            </li>
+            <li className="px-4 pt-3 pb-2">
               <TestNetworkChip mark />
             </li>
           </ul>
@@ -149,7 +173,10 @@ export function SiteFooter() {
           />
           <span className="sr-only">{t("nav.newTab")}</span>
         </a>
-        <p className="text-[14px] text-on-ink/50">{t("holding.footer")}</p>
+        <div className="flex flex-col gap-3 md:items-end">
+          <LangChoices onInk className="-ml-1 md:-mr-1 md:ml-0" />
+          <p className="text-[14px] text-on-ink/50">{t("holding.footer")}</p>
+        </div>
       </div>
     </footer>
   )

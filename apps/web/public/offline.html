@@ -34,7 +34,18 @@
 <script>
   // the page's words in the language chosen in the app (the `uchi_lang` cookie); English when there's none
   (() => {
-    var words = {}
+    var words = {
+      fr: {
+        title: "Vous êtes hors ligne",
+        body: "Ce que vous avez déjà confirmé continue sur Aevum. Rien de nouveau ne part avant votre retour en ligne.",
+        retry: "Réessayer",
+      },
+      sw: {
+        title: "Uko nje ya mtandao",
+        body: "Chochote ulichokwisha thibitisha kinaendelea kwenye Aevum. Hakuna kipya kinachotumwa hadi urudi mtandaoni.",
+        retry: "Jaribu tena",
+      },
+    }
     var m = document.cookie.match(/(?:^|; )uchi_lang=([a-z]{2})/)
     var w = m && words[m[1]]
     if (!w) return

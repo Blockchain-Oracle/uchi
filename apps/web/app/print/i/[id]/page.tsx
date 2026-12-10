@@ -8,7 +8,9 @@ import { InvoicePaper } from "@/components/app/invoices/paper"
 import { PrintReady } from "@/components/print/ready"
 import { db } from "@/lib/server/db"
 
-export const metadata: Metadata = { title: t("i.title"), robots: { index: false, follow: false } }
+export function generateMetadata(): Metadata {
+  return { title: t("i.title"), robots: { index: false, follow: false } }
+}
 export const dynamic = "force-dynamic"
 
 type Props = {

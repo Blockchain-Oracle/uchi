@@ -2,7 +2,9 @@ import { t } from "@uchi/i18n"
 import type { Metadata } from "next"
 import { SettingsPage, type SettingsTab } from "@/components/app/pages/settings"
 
-export const metadata: Metadata = { title: t("app.nav.settings") }
+export function generateMetadata(): Metadata {
+  return { title: t("app.nav.settings") }
+}
 
 const TABS: SettingsTab[] = ["account", "devices", "notifications", "data"]
 

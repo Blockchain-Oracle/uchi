@@ -3,7 +3,9 @@ import type { Metadata } from "next"
 import { Kinds, TryTestMeter } from "@/components/app/home"
 import { PageTitle } from "@/components/ui/panel"
 
-export const metadata: Metadata = { title: t("home.kinds.title") }
+export function generateMetadata(): Metadata {
+  return { title: t("home.kinds.title") }
+}
 
 /** Pay: the kinds of bill, each with its billers' logos, and the test meter for a first try. */
 export default function Pay() {

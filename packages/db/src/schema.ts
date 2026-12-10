@@ -87,6 +87,8 @@ export const account = app.table("account", {
   notifyPrefs: jsonb().$type<Partial<Record<NoticeTopic, boolean>>>().notNull().default({}),
   /** When Uchi last offered push after a delivery or a purchase (asked once, never on arrival). */
   pushAskedAt: timestamp({ withTimezone: true }),
+  /** The language its emails and pushes go in: the last one chosen on a signed-in device (S07 D-S07-11). */
+  lang: text().$type<"en" | "fr" | "sw">().notNull().default("en"),
   /**
    * Deleted and kept only as a sign-in record (acceptance/S06.md D-S06-12): nothing before this time is shown again
    * (Money in from the indexer included). Null for an account never deleted.
