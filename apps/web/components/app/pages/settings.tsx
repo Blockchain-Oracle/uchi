@@ -320,6 +320,8 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const method = useMethodName()
   const [joinId, setJoinId] = useState<string | null>(null)
+  // the link is in the start's answer only: the server keeps just its hash, so polling never returns it
+  const [link, setLink] = useState<string | null>(null)
   const [start, setStart] = useState<Condition | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<Condition | { kind: "text"; text: string } | null>(null)
@@ -348,7 +350,10 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
       .then((r) => {
         if (gone) return
         if ("kind" in r) setStart(r)
-        else setJoinId(r.id)
+        else {
+          setJoinId(r.id)
+          setLink(r.url)
+        }
       })
       .catch(() => setStart({ kind: "condition", id: "session-expired", values: {} }))
     return () => {
@@ -365,6 +370,7 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
     if (joinId && j && (j.state === "waiting" || j.state === "joined"))
       void api.joinCancel(joinId).catch(() => undefined)
     setJoinId(null)
+    setLink(null)
     void qc.invalidateQueries({ queryKey: keys.settings })
     onClose()
   }
@@ -404,9 +410,9 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
       ) : j.state === "waiting" ? (
         <div className="flex flex-col items-center gap-4 text-center">
           <p className="text-body-md text-pretty">{t("settings.devices.scan")}</p>
-          {j.url ? (
+          {link ? (
             <div className="rounded-[20px] bg-white p-3 ring-1 ring-rule">
-              <QR value={j.url} size={200} label={t("settings.devices.qrLabel")} />
+              <QR value={link} size={200} label={t("settings.devices.qrLabel")} />
             </div>
           ) : null}
           <p className="text-body-sm text-mute">
@@ -414,7 +420,7 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
               ? t("settings.devices.expires", { time: countdown(Date.parse(j.expiresAt), now) })
               : t("condition.device-join-expired")}
           </p>
-          {j.url ? <CopyButton text={j.url} label={t("settings.devices.copyLink")} /> : null}
+          {link ? <CopyButton text={link} label={t("settings.devices.copyLink")} /> : null}
           <p className="text-body-sm text-pretty text-mute">{t("settings.devices.scanNote")}</p>
         </div>
       ) : j.state === "joined" || j.state === "adding" ? (
@@ -454,10 +460,15 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
             variant="secondary"
             onClick={() => {
               setJoinId(null)
+              setLink(null)
               setNote(null)
               api
                 .joinStart()
-                .then((r) => ("kind" in r ? setStart(r) : setJoinId(r.id)))
+                .then((r) => {
+                  if ("kind" in r) return setStart(r)
+                  setJoinId(r.id)
+                  setLink(r.url)
+                })
                 .catch(() => undefined)
             }}
           >
