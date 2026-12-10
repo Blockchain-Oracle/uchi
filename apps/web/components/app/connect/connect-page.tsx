@@ -306,7 +306,9 @@ function Chooser({
   const [cap, setCap] = useState(start.cap)
   const [most, setMost] = useState(start.most)
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(live?.period ?? "30d")
-  const [days, setDays] = useState<(typeof ENDS)[number]>(30)
+  // changing an allowance keeps its end unless the person picks a new one
+  const liveEnd = live && Date.parse(live.endsAt) > Date.now() ? live.endsAt : null
+  const [days, setDays] = useState<(typeof ENDS)[number] | "keep">(liveEnd ? "keep" : 30)
   const [cardOn, setCardOn] = useState(!!live?.cardId)
   const [kinds, setKinds] = useState<number[]>(live?.cardId ? [...live.shopKinds] : [...KINDS])
   const [phase, setPhase] = useState<"idle" | "signing" | "allowing" | "allowed" | "leaving">(
@@ -317,7 +319,10 @@ function Chooser({
 
   const capUnits = parseUsd(cap)
   const mostUnits = most.trim() ? parseUsd(most) : null
-  const endsAt = new Date(Date.now() + days * 86_400_000)
+  const endsAt =
+    days === "keep" && liveEnd
+      ? new Date(liveEnd)
+      : new Date(Date.now() + (days === "keep" ? 30 : days) * 86_400_000)
   const fieldError =
     chosen.length === 0
       ? t("connect.bills.pickOne")
@@ -511,6 +516,11 @@ function Chooser({
           <fieldset className="flex flex-col gap-2">
             <legend className="label mb-1.5 text-mute">{t("newCard.until")}</legend>
             <div className="flex flex-wrap gap-2">
+              {liveEnd ? (
+                <Pick on={days === "keep"} onClick={() => setDays("keep")}>
+                  {t("connect.keepEnd", { date: shortDate(liveEnd) })}
+                </Pick>
+              ) : null}
               {ENDS.map((d) => (
                 <Pick key={d} on={days === d} onClick={() => setDays(d)}>
                   {t("newCard.days", { n: String(d) })}

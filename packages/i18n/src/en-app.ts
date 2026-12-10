@@ -1140,6 +1140,7 @@ export const enApp = {
   "connect.meta": "Connect an AI app",
   "connect.title.pay": "{app} wants to pay bills for you",
   "connect.title.change": "Change what {app} may pay",
+  "connect.keepEnd": "Keep {date}",
   "connect.checked": "{label} · checked by Uchi",
   "connect.unchecked": "{label} · this app named itself; Uchi hasn't checked it",
   "connect.signIn.lead":
