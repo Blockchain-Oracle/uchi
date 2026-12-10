@@ -9,11 +9,14 @@ import { api, type ShopAction, type TryKind } from "./client"
 import { usd } from "./format"
 import { signHash } from "./passkey"
 
-/** "8 Mar" (or "8 Mar 2027" in another year), kept on one line. */
+/**
+ * "8 Mar" (or "8 Mar 2027" in another year), kept on one line. A fixed locale, as every date here: the runtime's own
+ * would write "Mar 8" on the server and "8 Mar" in the browser, and React refuses the page it hydrates (#418).
+ */
 export function shortDate(at: string | number | Date): string {
   const d = new Date(at)
   const sameYear = d.getFullYear() === new Date().getFullYear()
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     ...(sameYear ? {} : { year: "numeric" }),
