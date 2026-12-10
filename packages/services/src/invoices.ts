@@ -92,6 +92,7 @@ import {
 import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
 import {
+  aevumStoppedSince,
   BundlerError,
   balanceOf,
   bundler,
@@ -1074,6 +1075,7 @@ async function stageOp(
       and(eq(userOp.accountId, viewer.accountId), inArray(userOp.status, ["prepared", "sending"])),
     )
   if (live.length) return condition("another-tab")
+  if (await aevumStoppedSince()) return condition("aevum-stopped")
   const blocked = await sponsorship(db, viewer)
   if (blocked) return blocked
   const deployed = await hasCode(viewer.address)

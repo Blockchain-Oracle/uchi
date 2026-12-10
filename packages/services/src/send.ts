@@ -27,6 +27,7 @@ import { erc20Abi, getAddress, type Hex, zeroAddress } from "viem"
 import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
 import {
+  aevumStoppedSince,
   BundlerError,
   balanceOf,
   bundler,
@@ -123,6 +124,7 @@ export async function prepareSend(
       toStuck: STUCK.has(to.toLowerCase()),
       paymentLive: paying ? { id: paying.id, last4: paying.last4 } : null,
       liveOperation: live.length > 0,
+      chainStopped: !!(await aevumStoppedSince()),
       starter: starter === "none" ? "none" : starter,
       sponsoredToday: sponsoredMine[0]?.n ?? 0,
       sponsoredTodayAll: sponsoredAll[0]?.n ?? 0,

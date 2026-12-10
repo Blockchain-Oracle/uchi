@@ -128,6 +128,9 @@ test("send: own address and dead ends first, then a payment on its way, then the
     return v.ok ? null : { id: v.id, values: v.values }
   }
   assert.equal(blockedBy({}), null)
+  // while Aevum makes no blocks nothing is started (10 Dec 23:04): it could only wait and block the account
+  assert.equal(blockedBy({ chainStopped: true, toSelf: true })?.id, "send-address-self")
+  assert.equal(blockedBy({ chainStopped: true })?.id, "aevum-stopped")
   assert.equal(blockedBy({ toSelf: true, toStuck: true })?.id, "send-address-self")
   assert.equal(blockedBy({ toStuck: true })?.id, "send-address-stuck")
   const paying = blockedBy({ paymentLive: { id: "pa_1", last4: "1234" }, liveOperation: true })

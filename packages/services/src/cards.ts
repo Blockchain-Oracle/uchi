@@ -52,7 +52,14 @@ import { erc20Abi, type Hex, zeroAddress, zeroHash } from "viem"
 import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
 import { cardKeyAddress } from "./card-keys.ts"
-import { BundlerError, bundler, getUserOpReceipt, headBlock, publicClient } from "./chain.ts"
+import {
+  aevumStoppedSince,
+  BundlerError,
+  bundler,
+  getUserOpReceipt,
+  headBlock,
+  publicClient,
+} from "./chain.ts"
 import { newId, random32 } from "./crypto.ts"
 import { queueCardNotice } from "./email-queue.ts"
 import { env, need } from "./env.ts"
@@ -167,6 +174,7 @@ export async function prepareCard(db: Db, viewer: Viewer, terms: CardTerms): Pro
   if (live.length >= CARDS_PER_ACCOUNT) return condition("card-max", { n: live.length })
   const days = (terms.endsAt.getTime() - now) / 86_400_000
   if (!termsOk(terms) || days < 1 || days > MAX_CARD_DAYS + 1) return condition("card-terms")
+  if (await aevumStoppedSince()) return condition("aevum-stopped")
 
   const id = newId("card")
   const [{ n: keyIndex }] = (await db.execute(

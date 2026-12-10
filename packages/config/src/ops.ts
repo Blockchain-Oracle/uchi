@@ -59,3 +59,13 @@ export const CARD_STATUS_WINDOW_MS = HOUR
 export const STATUS_REVALIDATE_S = 30
 /** Aevum's pace on `/status`: the mean gap over the last this-many blocks. */
 export const CHAIN_PACE_BLOCKS = 50
+/**
+ * Aevum counts as stopped once its newest block, by the fresher of our RPC and the explorer's own node, is this old
+ * (10 Dec: it made no block from 23:04 WAT, and a Send prepared in that time waited 11 minutes and blocked the
+ * account): payments are refused up front and the app's band says since when.
+ */
+export const AEVUM_STOPPED_MS = 120_000
+/** One reading of Aevum's newest block is reused this long, by every request on one server. */
+export const AEVUM_HEAD_READ_MS = 5_000
+/** The app's band asks this often whether paying is paused or Aevum has stopped. */
+export const APP_BAND_READ_MS = 20_000

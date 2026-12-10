@@ -25,6 +25,7 @@
   "signature-cancelled",
   "session-expired",
   "another-tab",
+  "aevum-stopped",
   "wallet-waiting",
   "wallet-wrong-network",
   "wallet-not-enough",

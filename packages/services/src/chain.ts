@@ -1,6 +1,13 @@
 /** Aevum from the server: one public client, the bundler's JSON-RPC, and reads Uchi needs often. */
 import { addresses, aevum, billEscrowAbi, cardHoldsAbi, ESCROW_STATUS } from "@uchi/chain"
-import { AEVUM_BUNDLER_URL, AEVUM_RPC_URL, BUNDLER_TIMEOUT_MS } from "@uchi/config"
+import {
+  AEVUM_BUNDLER_URL,
+  AEVUM_EXPLORER_URL,
+  AEVUM_HEAD_READ_MS,
+  AEVUM_RPC_URL,
+  AEVUM_STOPPED_MS,
+  BUNDLER_TIMEOUT_MS,
+} from "@uchi/config"
 import type { ChainStatus } from "@uchi/core"
 import { type Address, createPublicClient, erc20Abi, type Hex, http, type PublicClient } from "viem"
 import { entryPoint07Abi } from "viem/account-abstraction"
@@ -16,6 +23,57 @@ export function publicClient(): PublicClient {
     })
   }
   return client
+}
+
+const within = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
+  Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))])
+
+let headRead: { at: number; value: Promise<number | null> } | null = null
+/**
+ * When Aevum made its newest block (ms since epoch), by the fresher of our RPC and the explorer's own node: our RPC
+ * alone can lag minutes behind a running chain (10 Dec 22:55). Null when neither answers.
+ */
+export function aevumHeadAt(): Promise<number | null> {
+  const now = Date.now()
+  if (headRead && now - headRead.at < AEVUM_HEAD_READ_MS) return headRead.value
+  const value = (async () => {
+    const [rpc, explorer] = await Promise.all([
+      within(
+        publicClient()
+          .getBlock({ blockTag: "latest" })
+          .then((b) => Number(b.timestamp) * 1000),
+        4_000,
+      ),
+      within(
+        fetch(`${AEVUM_EXPLORER_URL}/api/v2/blocks?type=block`, { cache: "no-store" })
+          .then((r) => (r.ok ? (r.json() as Promise<{ items?: { timestamp?: string }[] }>) : null))
+          .then((j) => {
+            const at = Date.parse(j?.items?.[0]?.timestamp ?? "")
+            return Number.isFinite(at) ? at : null
+          }),
+        4_000,
+      ),
+    ])
+    const known = [rpc, explorer].filter((x): x is number => typeof x === "number")
+    return known.length ? Math.max(...known) : null
+  })()
+  headRead = { at: now, value }
+  return value
+}
+
+/** Since when Aevum has made no block, once that is longer than AEVUM_STOPPED_MS; null while it runs or unknown. */
+export async function aevumStoppedSince(now = Date.now()): Promise<Date | null> {
+  const at = await aevumHeadAt()
+  return at !== null && now - at > AEVUM_STOPPED_MS ? new Date(at) : null
+}
+
+/** Thrown by buildOperation while Aevum has stopped: nothing is prepared that could only wait and block the account. */
+export class AevumStopped extends Error {
+  readonly since: Date
+  constructor(since: Date) {
+    super(`Aevum has made no block since ${since.toISOString()}`)
+    this.since = since
+  }
 }
 
 export class BundlerError extends Error {

@@ -53,6 +53,8 @@ export const CONDITIONS = {
   "signature-cancelled": { fix: action("retry") },
   "session-expired": { fix: action("sign-in-here") },
   "another-tab": { fix: null },
+  // Aevum making no blocks (10 Dec 23:04): nothing on chain can go through, so nothing is started
+  "aevum-stopped": { fix: place("/status") },
   "payment-in-flight": { fix: place("/payments/{id}") },
   // Send (dollars out to any address)
   "send-address-invalid": { fix: field("to") },
@@ -170,6 +172,8 @@ export type PayFacts = {
   inFlight: { id: string; last4: string } | null
   /** An operation of this account prepared or being sent (another tab). */
   liveOperation: boolean
+  /** Aevum has made no block for AEVUM_STOPPED_MS: what is signed now could only wait. */
+  chainStopped?: boolean
   sponsoredToday: number
   sponsoredTodayAll: number
   maxSponsoredPerAccount: number
@@ -190,6 +194,8 @@ export type SendFacts = {
   paymentLive: { id: string; last4: string } | null
   /** Any other operation of this account prepared or being sent. */
   liveOperation: boolean
+  /** Aevum has made no block for AEVUM_STOPPED_MS: what is signed now could only wait. */
+  chainStopped?: boolean
   starter: "none" | "pending" | "confirmed" | "empty"
   sponsoredToday: number
   sponsoredTodayAll: number
@@ -229,6 +235,7 @@ export function can(ask: Ask): Verdict {
 function canSend(f: SendFacts): Verdict {
   if (f.toSelf) return no("send-address-self")
   if (f.toStuck) return no("send-address-stuck")
+  if (f.chainStopped) return no("aevum-stopped")
   if (f.paymentLive) return no("payment-in-flight", f.paymentLive)
   if (f.liveOperation) return no("another-tab")
   if (f.sponsorLow) return no("sponsor-low")
@@ -255,6 +262,7 @@ function canQuote(f: QuoteFacts): Verdict {
 
 function canPay(f: PayFacts): Verdict {
   if (f.paused) return no("paused")
+  if (f.chainStopped) return no("aevum-stopped")
   if (f.quoteExpired) return no("quote-expired")
   if (f.liveOperation) return no("another-tab")
   if (f.inFlight) return no("in-flight", { id: f.inFlight.id, last4: f.inFlight.last4 })

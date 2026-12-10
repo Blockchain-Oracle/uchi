@@ -35,7 +35,7 @@ import { type Address, erc20Abi, type Hex, keccak256, stringToHex } from "viem"
 import { passkeysOf, saveChallenge, type Viewer, verifyFresh } from "./auth.ts"
 import { billerLabel } from "./bills.ts"
 import { issuer, moveCard } from "./cards.ts"
-import { balanceOf, intakePaused, publicClient } from "./chain.ts"
+import { aevumStoppedSince, balanceOf, intakePaused, publicClient } from "./chain.ts"
 import { queueCardNotice } from "./email-queue.ts"
 import { env } from "./env.ts"
 import { refundFailedNow, requeryNow } from "./fulfil.ts"
@@ -89,11 +89,20 @@ export async function payingPaused(db: Db): Promise<PayingState> {
 }
 
 /** What the app's band says on every page: paying paused (the switch or the contract's), card purchases paused. */
-export type AppPauses = { paying: boolean; cards: boolean }
+/** What the app's band says: paying or card purchases paused, and since when Aevum has made no block (ISO), if it stopped. */
+export type AppPauses = { paying: boolean; cards: boolean; aevumStoppedAt: string | null }
 
 export async function appPauses(db: Db): Promise<AppPauses> {
-  const [paying, s] = await Promise.all([payingPaused(db), opsSwitches(db)])
-  return { paying: paying.paused, cards: !s["card-purchases"].on }
+  const [paying, s, stopped] = await Promise.all([
+    payingPaused(db),
+    opsSwitches(db),
+    aevumStoppedSince().catch(() => null),
+  ])
+  return {
+    paying: paying.paused,
+    cards: !s["card-purchases"].on,
+    aevumStoppedAt: stopped?.toISOString() ?? null,
+  }
 }
 
 // ------------------------------------------------------------------ prepare and act

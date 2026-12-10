@@ -519,6 +519,9 @@ export const sw = {
   "condition.session-expired": "Muda wako wa kuingia umeisha",
   "condition.session-expired.fix": "Endelea kwa Face ID",
   "condition.another-tab": "Malipo yako ya mwisho bado yanathibitishwa kwenye Aevum",
+  "condition.aevum-stopped":
+    "Aevum haitengenezi bloku mpya kwa sasa, kwa hivyo hakuna kinachoweza kupita. Hakuna kilichochukuliwa: jaribu tena itakaporudi",
+  "condition.aevum-stopped.fix": "Ona hali",
   "condition.payment-in-flight": "Subiri hadi malipo yako kwa •••• {last4} yakamilike",
   "condition.payment-in-flight.fix": "Yafungue",
   "condition.send-address-invalid":
@@ -2616,4 +2619,6 @@ export const sw = {
   "app.paused.both":
     "Malipo na manunuzi ya kadi yamesimamishwa kwa dakika chache · marejesho bado yanafanya kazi",
   "app.paused.status": "Hali",
+  "app.aevumStopped":
+    "Aevum, mtandao ambao Uchi inaendeshwa juu yake, haijatengeneza bloku mpya tangu {time} · malipo yanasubiri hadi irudi, hakuna kinachochukuliwa",
 } as const satisfies Dictionary

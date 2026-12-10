@@ -77,7 +77,15 @@ import {
   type Viewer,
 } from "./auth.ts"
 import { closeAtIssuer, owedOf } from "./cards.ts"
-import { BundlerError, balanceOf, bundler, getUserOpReceipt, hasCode, headBlock } from "./chain.ts"
+import {
+  aevumStoppedSince,
+  BundlerError,
+  balanceOf,
+  bundler,
+  getUserOpReceipt,
+  hasCode,
+  headBlock,
+} from "./chain.ts"
 import { newId, random32, randomToken, sha256Hex } from "./crypto.ts"
 import { confirmedFor } from "./email-queue.ts"
 import { emailOf, sendAccountDeletedEmail } from "./emails.ts"
@@ -804,6 +812,7 @@ async function deleteBlocker(db: Db, viewer: Viewer): Promise<Condition | null> 
     )
     .limit(1)
   if (op) return condition("another-tab")
+  if (await aevumStoppedSince()) return condition("aevum-stopped")
   return null
 }
 

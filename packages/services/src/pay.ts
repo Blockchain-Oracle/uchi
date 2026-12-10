@@ -42,7 +42,9 @@ import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
 import type { BillProblem } from "./bills.ts"
 import {
+  AevumStopped,
   accountNonce,
+  aevumStoppedSince,
   BundlerError,
   balanceOf,
   bundler,
@@ -90,6 +92,9 @@ export async function buildOperation(
   calls: readonly Call[],
   deploy: { qx: Hex; qy: Hex; salt: bigint } | null,
 ): Promise<{ op: RpcUserOp; hash: Hex }> {
+  // the backstop for every operation: while Aevum makes no blocks, one signed now could only wait and block the account
+  const stopped = await aevumStoppedSince()
+  if (stopped) throw new AevumStopped(stopped)
   const client = publicClient()
   const [nonce, block, tipHex] = await Promise.all([
     accountNonce(sender),
@@ -304,6 +309,7 @@ export async function prepare(
       maxHeldUsd: BILL_LIMITS.maxHeldPerAccount,
       inFlight: inFlight ?? null,
       liveOperation: live.length > 0,
+      chainStopped: !!(await aevumStoppedSince()),
       sponsoredToday: sponsoredMine[0]?.n ?? 0,
       sponsoredTodayAll: sponsoredAll[0]?.n ?? 0,
       maxSponsoredPerAccount: SPONSORED_OPS_PER_ACCOUNT_PER_DAY,

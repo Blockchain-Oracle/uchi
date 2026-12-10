@@ -21,7 +21,7 @@ export function generateMetadata(): Metadata {
   }
 }
 
-const NOT_PAUSED: AppPauses = { paying: false, cards: false }
+const NOT_PAUSED: AppPauses = { paying: false, cards: false, aevumStoppedAt: null }
 
 /** The app (app.uchipay.xyz): one shell around every page, the account read on the server first. */
 export default async function AppLayout({ children }: { children: ReactNode }) {

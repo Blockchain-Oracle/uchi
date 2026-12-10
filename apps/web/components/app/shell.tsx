@@ -111,10 +111,10 @@ function isFocused(path: string) {
 
 export function Shell({
   children,
-  paused = { paying: false, cards: false },
+  paused = { paying: false, cards: false, aevumStoppedAt: null },
 }: {
   children: ReactNode
-  /** Paying or card purchases paused when the page was drawn; the banner reads it again every minute. */
+  /** Paying or card purchases paused, or Aevum stopped, when the page was drawn; the banner reads it again. */
   paused?: Pauses
 }) {
   const [collapsed, setCollapsed] = useState(false)

@@ -122,6 +122,9 @@ export const enApp = {
   "condition.session-expired": "Your sign-in ended",
   "condition.session-expired.fix": "Continue with Face ID",
   "condition.another-tab": "Your last payment is still being confirmed on Aevum",
+  "condition.aevum-stopped":
+    "Aevum isn't making new blocks right now, so nothing can go through. Nothing was taken: try again once it's back",
+  "condition.aevum-stopped.fix": "See status",
   "condition.payment-in-flight": "Wait until your payment to •••• {last4} finishes",
   "condition.payment-in-flight.fix": "Open it",
   "condition.send-address-invalid":
@@ -2538,4 +2541,6 @@ export const enApp = {
     "Card purchases are paused for a few minutes · purchases already held still finish",
   "app.paused.both": "Paying and card purchases are paused for a few minutes · refunds still work",
   "app.paused.status": "Status",
+  "app.aevumStopped":
+    "Aevum, the network Uchi runs on, has made no new blocks since {time} · payments wait until it's back, nothing is taken",
 } as const

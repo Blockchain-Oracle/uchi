@@ -525,6 +525,9 @@ export const fr = {
   "condition.session-expired": "Votre connexion a expiré",
   "condition.session-expired.fix": "Continuer avec Face ID",
   "condition.another-tab": "Votre dernier paiement est encore en cours de confirmation sur Aevum",
+  "condition.aevum-stopped":
+    "Aevum ne produit plus de nouveaux blocs pour le moment, donc rien ne peut passer. Rien n'a été prélevé : réessayez dès son retour",
+  "condition.aevum-stopped.fix": "Voir l'état",
   "condition.payment-in-flight": "Attendez la fin de votre paiement vers •••• {last4}",
   "condition.payment-in-flight.fix": "L'ouvrir",
   "condition.send-address-invalid":
@@ -2666,4 +2669,6 @@ export const fr = {
   "app.paused.both":
     "Les paiements et les achats par carte sont en pause quelques minutes · les remboursements fonctionnent",
   "app.paused.status": "État",
+  "app.aevumStopped":
+    "Aevum, le réseau sur lequel fonctionne Uchi, ne produit plus de blocs depuis {time} · les paiements attendent son retour, rien n'est prélevé",
 } as const satisfies Dictionary
