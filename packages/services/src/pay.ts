@@ -34,7 +34,7 @@ import {
   SPONSORSHIP_TTL_MS,
 } from "@uchi/config"
 import { can } from "@uchi/core"
-import { account, type Db, payment, quote, testFixture, userOp } from "@uchi/db"
+import { account, type Db, payLink, payment, quote, testFixture, userOp } from "@uchi/db"
 import { and, desc, eq, gt, inArray, lt, sql } from "drizzle-orm"
 import { erc20Abi, type Hex } from "viem"
 import { sign } from "viem/accounts"
@@ -174,11 +174,27 @@ async function abandon(db: Db, hash: string, paymentId: string | null) {
       .set({ status: "abandoned", endedAt: new Date() })
       .where(and(eq(userOp.hash, hash), eq(userOp.status, "prepared")))
       .returning({ hash: userOp.hash, purpose: userOp.purpose })
-    if (op?.purpose === "fund" && paymentId)
+    if (op?.purpose === "fund" && paymentId) {
       await movePayment(tx, paymentId, "not_funded", { endedAt: new Date() })
+      await freeLink(tx, paymentId)
+    }
   })
 }
 
+/**
+ * A pay link's attempt whose operation can never take money (Face ID closed or timed out, the bundler refused it
+ * before the nonce moved, or it reverted): the lease and the payment let go of the link, so it is open again for
+ * anyone, this payer too, instead of reading "someone is paying" until the quote runs out. The attempt number stays:
+ * nothing reached the escrow under it.
+ */
+async function freeLink(tx: Tx, paymentId: string) {
+  await tx
+    .update(payLink)
+    .set({ leaseHolder: null, leaseUntil: null, paymentId: null })
+    .where(eq(payLink.paymentId, paymentId))
+}
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0]
 type Condition = Extract<Prepared, { kind: "condition" }>
 const condition = (
   id: Condition["id"],
@@ -439,6 +455,7 @@ export async function submit(
               .where(eq(userOp.hash, hash))
             if (row.op.purpose === "fund") {
               await movePayment(tx, paymentId, "not_funded", { endedAt: new Date() })
+              await freeLink(tx, paymentId)
             }
           })
           console.error(`bundler refused ${hash}: ${e.message}`)
@@ -552,6 +569,7 @@ export async function settleUserOp(
       .set({ status: "failed", success: false, txHash: outcome.txHash, endedAt: new Date() })
       .where(eq(userOp.hash, hash))
     await movePayment(tx, row.p.id, "not_funded", { endedAt: new Date() })
+    await freeLink(tx, row.p.id)
   })
 }
 

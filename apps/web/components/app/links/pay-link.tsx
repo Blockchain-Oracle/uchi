@@ -72,6 +72,8 @@ export function PayLink({ initial }: { initial: LinkView }) {
   )
 
   const payable = (link.state === "open" || link.state === "refunded") && !link.viewer.owner
+  // the payer's own attempt that took nothing (a wallet's funding refused) doesn't shut the link on them: they pay again
+  const again = payable && link.viewer.payer && pay?.status === "not_funded"
   const pv = useQuery({
     queryKey: ["link-preview", id, link.state],
     queryFn: () => api.linkPreview(id),
@@ -128,7 +130,7 @@ export function PayLink({ initial }: { initial: LinkView }) {
 
       {link.viewer.owner ? (
         <Owner link={link} onChange={(l) => qc.setQueryData(key, l)} />
-      ) : link.state === "paid" || (link.viewer.payer && pay) ? (
+      ) : link.state === "paid" || (link.viewer.payer && pay && !again) ? (
         <Paid link={link} />
       ) : payable && !stop ? (
         <Payable
@@ -214,6 +216,8 @@ function Banner({ link, stop }: { link: LinkView; stop: Stop | null }) {
   } else if (link.state === "refunded") {
     tone = "refund"
     text = t("p.state.refunded")
+  } else if (link.state === "open" && link.viewer.payer && link.payment?.status === "not_funded") {
+    text = t("p.state.tookNothing")
   } else if (stop) {
     return <ConditionLine id={stop.id} values={stop.values} />
   }

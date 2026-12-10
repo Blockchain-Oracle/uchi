@@ -984,6 +984,7 @@ export const enApp = {
   "p.state.cancelled": "This link was cancelled · nothing was paid",
   "p.state.replaced": "There's a newer link for this bill",
   "p.state.refunded": "Not delivered last time · the money went back to whoever paid",
+  "p.state.tookNothing": "Nothing was taken last time · you can pay again",
   "p.state.paid": "Paid · on its way",
   "p.manage": "This is your link",
   "p.wallet.title": "Pay from a wallet",
