@@ -339,7 +339,9 @@ function Live({
       </p>
       {!live && a.state === "stopped" ? (
         <div className="flex flex-col gap-1 text-body-sm text-on-ink/60">
-          <p className="text-pretty">{allowanceSentence(appName, termsOf(a))}</p>
+          <p className="text-pretty">
+            {t("allowance.before", { sentence: allowanceSentence(appName, termsOf(a)) })}
+          </p>
           {a.spent !== null ? (
             <p className="font-medium text-on-ink/80">
               {t("allowance.spentWas", { spent: usd(a.spent), cap: usd(a.cap) })}

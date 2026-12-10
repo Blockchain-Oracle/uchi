@@ -92,7 +92,7 @@ function GrantRow({ g }: { g: AgentGrantView }) {
   const a = g.allowance
   const live = a?.state === "active"
   const status: { word: string; on?: boolean; dot?: boolean } = g.revokedAt
-    ? { word: t("autopay.ai.pill.disconnected") }
+    ? { word: t("autopay.ai.disconnected", { date: shortDate(g.revokedAt) }) }
     : a?.state === "active"
       ? { word: t("allowance.state.active"), on: true }
       : a?.state === "stopping"
@@ -112,10 +112,9 @@ function GrantRow({ g }: { g: AgentGrantView }) {
           : t("connect.readOnly.body", { app: g.appName })
   const spent = a && a.spent !== null && !g.revokedAt ? BigInt(a.spent) : null
   const cap = a ? BigInt(a.cap) : 0n
+  // the pill already says when it was disconnected; this line says when it came and when it last acted
   const meta = [
-    g.revokedAt
-      ? t("autopay.ai.disconnected", { date: shortDate(g.revokedAt) })
-      : t("allowance.connected", { date: shortDate(g.createdAt) }),
+    t("allowance.connected", { date: shortDate(g.createdAt) }),
     g.lastUsedAt
       ? t("autopay.ai.lastUsed", { date: shortDate(g.lastUsedAt) })
       : t("autopay.ai.never"),
