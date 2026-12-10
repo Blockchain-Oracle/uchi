@@ -104,6 +104,21 @@ export type Decline = { reason: DeclineReason; values: Record<string, string> }
 const big = (v: unknown) => (typeof v === "bigint" ? v : BigInt(String(v ?? 0)))
 
 /**
+ * The declines Aevum itself gave (a mined refusal, or a simulated one when the day's mined refusals are used up).
+ * The rest are Uchi's own checks or a slow network, never listed as "refused on Aevum".
+ */
+export const REFUSED_ON_AEVUM: ReadonlySet<DeclineReason> = new Set<DeclineReason>([
+  "card-limit-reached",
+  "over-per-purchase",
+  "shop-kind-off",
+  "not-enough-dollars",
+  "card-stopped",
+  "card-ended",
+  "owed-open",
+  "card-paused",
+])
+
+/**
  * A refusal from `Allowances.holdWithSig` or `CardHolds.hold` (its custom error's name and arguments) as a
  * decline. Amounts stay base units as strings; the page formats them. Unknown errors are `aevum-late`'s cousin:
  * nothing was taken, try again.

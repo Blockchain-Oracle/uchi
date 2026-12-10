@@ -27,7 +27,7 @@ import { Wordmark } from "@/components/uchi-mark"
 import { CopyButton } from "@/components/ui/copy"
 import { TestNetworkChip } from "@/components/ui/qday"
 import { useBase, useHref } from "@/lib/app/base"
-import { faceState, isLive, leftLine } from "@/lib/app/card"
+import { faceState, leftLine, ownCard } from "@/lib/app/card"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { shortAddress, usd } from "@/lib/app/format"
@@ -402,7 +402,7 @@ function SidebarCardTeaser() {
   const href = useHref()
   const member = useMe().data?.signedIn === true
   const cards = useQuery({ queryKey: keys.cards, queryFn: api.cards, enabled: member })
-  const mine = cards.data?.cards.find(isLive) ?? cards.data?.cards[0]
+  const { mine } = ownCard(cards.data?.cards ?? [])
   if (member && cards.isPending)
     return (
       <div

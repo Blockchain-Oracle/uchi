@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react"
 import Link from "next/link"
 import { Wordmark } from "@/components/uchi-mark"
 import { useHref } from "@/lib/app/base"
-import { type FaceState, faceState, isLive, leftLine } from "@/lib/app/card"
+import { type FaceState, faceState, leftLine, ownCard } from "@/lib/app/card"
 import { cn } from "@/lib/app/cn"
 
 /**
@@ -14,7 +14,7 @@ import { cn } from "@/lib/app/cn"
  */
 export function CardTeaser({ className, cards = [] }: { className?: string; cards?: CardView[] }) {
   const href = useHref()
-  const mine = cards.find(isLive) ?? cards[0]
+  const { mine, count } = ownCard(cards)
   if (mine)
     return (
       <section
@@ -23,7 +23,7 @@ export function CardTeaser({ className, cards = [] }: { className?: string; card
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="card-teaser" className="font-display text-section-title">
-            {cards.length > 1 ? t("home.card.rows") : t("home.card.row")}
+            {count > 1 ? t("home.card.rows") : t("home.card.row")}
           </h2>
           <Link href={href("/card")} className="text-sm font-semibold text-mute hover:text-ink">
             {t("home.card.see")}

@@ -1144,7 +1144,7 @@ export async function accountRefusals(
     .from(agentRefusal)
     .innerJoin(agentAllowance, eq(agentAllowance.id, agentRefusal.agentAllowanceId))
     .innerJoin(oauthGrant, eq(oauthGrant.id, agentAllowance.grantId))
-    .where(eq(agentRefusal.accountId, accountId))
+    .where(and(eq(agentRefusal.accountId, accountId), ne(agentRefusal.errorName, "aevum-late")))
     .orderBy(desc(agentRefusal.createdAt))
     .limit(limit)
   return rows.map(({ r, appName, grantId }) => ({
@@ -1169,7 +1169,13 @@ export async function refusalViews(
   const rows = await db
     .select()
     .from(agentRefusal)
-    .where(inArray(agentRefusal.agentAllowanceId, allowanceRowIds))
+    .where(
+      and(
+        inArray(agentRefusal.agentAllowanceId, allowanceRowIds),
+        // rows from before slow-network declines stopped being written as refusals
+        ne(agentRefusal.errorName, "aevum-late"),
+      ),
+    )
     .orderBy(desc(agentRefusal.createdAt))
     .limit(limit)
   return rows.map((r) => ({

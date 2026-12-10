@@ -5,7 +5,7 @@
  */
 import type { AgentAllowanceView, AgentRefusalView, AllowancePreparedAnswer } from "@uchi/api"
 import { t, tMaybe } from "@uchi/i18n"
-import { declineText, kindShort, periodWord, shortDate } from "./card"
+import { declineLine, kindShort, periodWord, shortDate } from "./card"
 import { api } from "./client"
 import { usd } from "./format"
 import { signHash } from "./passkey"
@@ -105,6 +105,6 @@ export async function signAllowance(
 
 /** A refusal in words: a card's decline by its reason, a bill's by its condition with the numbers Aevum gave. */
 export function refusalWords(r: AgentRefusalView, appName: string): string {
-  if (r.kind === "card") return declineText({ declineReason: r.condition, declineValues: r.values })
+  if (r.kind === "card") return declineLine({ declineReason: r.condition, declineValues: r.values })
   return tMaybe(`condition.${r.condition}`, { app: appName, ...r.values }) ?? r.condition
 }

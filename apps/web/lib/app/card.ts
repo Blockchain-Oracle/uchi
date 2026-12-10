@@ -69,6 +69,12 @@ export const faceState = (c: CardView): FaceState | undefined =>
 
 /** A decline in the product's words, its amounts and dates filled in from the refusal. */
 export function declineText(p: Pick<PurchaseView, "declineReason" | "declineValues">): string {
+  const line = declineLine(p)
+  return `${t("pstatus.declined")}: ${line.charAt(0).toLowerCase()}${line.slice(1)}`
+}
+
+/** Why a purchase was declined, without the leading "Declined" (a refusal row already says it was refused). */
+export function declineLine(p: Pick<PurchaseView, "declineReason" | "declineValues">): string {
   const v = p.declineValues ?? {}
   const reason = p.declineReason ?? "aevum-late"
   const values: Record<string, string> = {}
@@ -79,8 +85,7 @@ export function declineText(p: Pick<PurchaseView, "declineReason" | "declineValu
     else values[k] = raw
   }
   values.date ??= "—"
-  const line = tMaybe(`decline.${reason}`, values) ?? t("decline.aevum-late")
-  return `${t("pstatus.declined")}: ${line.charAt(0).toLowerCase()}${line.slice(1)}`
+  return tMaybe(`decline.${reason}`, values) ?? t("decline.aevum-late")
 }
 
 export type SignOutcome =
@@ -121,3 +126,12 @@ export type TryOps = {
 /** Where a shared card's holder gets its details session (no Face ID: they have no account). */
 export type DetailsLoad = () => Promise<CardDetailsAnswer>
 export type Refresh = () => Promise<void>
+
+/**
+ * The person's own card for "Your card" (Home, the sidebar): an AI app's card is reached from its allowance and
+ * the cards list, never shown as theirs. Live first.
+ */
+export function ownCard(cards: CardView[]) {
+  const own = cards.filter((c) => !c.agentGrantId)
+  return { mine: own.find(isLive) ?? own[0], count: own.length }
+}

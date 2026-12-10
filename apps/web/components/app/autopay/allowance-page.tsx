@@ -67,6 +67,8 @@ export function AllowancePage({ grantId }: { grantId: string }) {
   const { grant: g, history, card, payments, purchases, refusals } = q.data
   const a = g.allowance
   const live = a?.state === "active"
+  // the allowance at the top is never also listed as an earlier one
+  const earlier = history.filter((h) => h.id !== a?.id)
   const ended = !!g.revokedAt
 
   async function stop(disconnect: boolean) {
@@ -151,12 +153,10 @@ export function AllowancePage({ grantId }: { grantId: string }) {
             <Panel className="flex flex-col gap-4">
               <SectionHead title={t("allowance.card")} />
               <div className="flex items-center gap-4">
-                <CardFace
-                  className="w-40 shrink-0"
-                  name={card.name}
-                  last4={card.last4}
-                  state={faceState(card)}
-                />
+                {/* the face fills its box: the box sets its width */}
+                <div className="w-36 shrink-0 sm:w-40">
+                  <CardFace name={card.name} last4={card.last4} state={faceState(card)} />
+                </div>
                 <p className="text-body-md text-pretty">
                   {t("allowance.card.line", { kinds: listOf(card.shopKinds.map(kindShort)) })}
                 </p>
@@ -189,7 +189,7 @@ export function AllowancePage({ grantId }: { grantId: string }) {
               </ul>
             </section>
           ) : null}
-          {history.length > 0 ? <History history={history} appName={g.appName} /> : null}
+          {earlier.length > 0 ? <History history={earlier} appName={g.appName} /> : null}
           <Panel className="flex flex-col gap-3">
             <Label>{t("allowance.key")}</Label>
             <a

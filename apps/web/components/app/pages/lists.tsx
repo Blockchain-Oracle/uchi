@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { t } from "@uchi/i18n"
 import { Bookmark, History } from "lucide-react"
+import { PurchaseRow } from "@/components/app/card/purchase-row"
 import { Saved } from "@/components/app/home"
 import { PaymentRow } from "@/components/app/payment-row"
 import { useMe } from "@/components/app/providers"
@@ -101,12 +102,21 @@ export function Activity() {
     queryFn: api.refusals,
     enabled: me?.signedIn === true,
   })
-  // payments, sends and AI apps' refusals together, newest first: dollars that left the account have a record here
-  // too, and so does every attempt Aevum refused
+  const cards = useQuery({
+    queryKey: keys.cards,
+    queryFn: api.cards,
+    enabled: me?.signedIn === true,
+  })
+  // bills, card purchases, sends and AI apps' refusals together, newest first: dollars that left the account have a
+  // record here, and so does every attempt Aevum refused
   const rows = [
     ...(q.data?.payments ?? []).map((p) => ({
       at: p.createdAt,
       el: <PaymentRow key={p.id} p={p} />,
+    })),
+    ...(cards.data?.purchases ?? []).map((p) => ({
+      at: p.createdAt,
+      el: <PurchaseRow key={p.id} p={p} />,
     })),
     ...(sends.data?.sends ?? []).map((s) => ({
       at: s.createdAt,

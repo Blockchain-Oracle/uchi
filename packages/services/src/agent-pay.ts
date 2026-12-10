@@ -29,7 +29,14 @@ import {
   AGENT_SHOP_CODES,
   WALLET_SEND_MARGIN_MS,
 } from "@uchi/config"
-import { type ConditionId, maskName, type PaymentStatus, sameName } from "@uchi/core"
+import {
+  type ConditionId,
+  type DeclineReason,
+  maskName,
+  type PaymentStatus,
+  REFUSED_ON_AEVUM,
+  sameName,
+} from "@uchi/core"
 import {
   account,
   agentAllowance,
@@ -765,7 +772,11 @@ export async function mcpCardPurchase(
     await sleep(500)
   }
   const reason = input.reason.trim() || null
-  if (view?.status === "declined") {
+  // a slow network or Uchi's own check is a decline, not a refusal: only what Aevum refused is listed as one
+  const refusedOnAevum =
+    view?.status === "declined" &&
+    (!!view.refusalTx || REFUSED_ON_AEVUM.has(view.declineReason as DeclineReason))
+  if (view && refusedOnAevum) {
     await db
       .insert(agentRefusal)
       .values({
