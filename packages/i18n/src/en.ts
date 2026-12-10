@@ -25,8 +25,60 @@ export const en = {
   "holding.mcp.titleStart": "AI apps pay",
   "holding.mcp.titleEnd": "within your allowance.",
   "holding.mcp.body":
-    "Claude and ChatGPT will connect to Uchi here, and pay bills only inside the allowance you set.",
+    "Add Uchi to Claude or ChatGPT. It pays bills and buys with its own card only inside the allowance you set, and Aevum refuses anything past it.",
   "holding.mcp.short": "Only inside the allowance you set.",
+  // ── the AI apps guide (mcp.<domain>)
+  "guide.meta": "Uchi for AI apps",
+  "guide.address": "Uchi's address for AI apps",
+  "guide.addClaude": "Add to Claude",
+  "guide.how": "How to add it",
+  "guide.add.title": "Add Uchi to your AI app",
+  "guide.add.line":
+    "The first time it pays, it opens Uchi: you sign in, choose what it may pay and allow it with Face ID.",
+  "guide.add.card": "Draws Uchi's card",
+  "guide.add.text": "Answers in text with the links",
+  "guide.add.oneClick": "Add in one click",
+  "guide.add.copy": "Copy the command",
+  "guide.app.claude": "On the web and the desktop app: a custom connector, prefilled.",
+  "guide.app.chatgpt":
+    "Settings → Apps → Advanced → Developer mode on, then Create app with Uchi's address. Sign in when it asks.",
+  "guide.app.vscode": "Copilot Chat, one click.",
+  "guide.app.cursor": "One click.",
+  "guide.app.claudeCode": "One command, or the plugin: /plugin marketplace add {marketplace}",
+  "guide.app.codex": "One command.",
+  "guide.app.gemini": "One command.",
+  "guide.app.other": "Any other app",
+  "guide.app.other.how":
+    "Any app that adds a remote MCP server by its address: paste this one, then sign in when it asks.",
+  "guide.can.title": "What it can do",
+  "guide.can.line":
+    "In plain words, the tools your AI app sees. Without sign-in it can look and price; paying needs your allowance.",
+  "guide.can.services":
+    "See what Uchi pays: electricity, airtime, data, TV and exam PINs, with each biller's plans.",
+  "guide.can.verify":
+    "Check a meter, smartcard or JAMB number and read whose it is before anyone pays.",
+  "guide.can.quote":
+    "Price a bill in dollars. Without an allowance it makes a pay link you open and pay yourself.",
+  "guide.can.pay": "Pay one of the bills you chose, inside your limit, and follow it to Delivered.",
+  "guide.can.card":
+    "Buy with its own card, at the kinds of shop you allowed. It never sees the card's number.",
+  "guide.can.read": "Read your allowance, your saved bills and your latest payments.",
+  "guide.can.stop": "Stop itself, from its card in the chat.",
+  "guide.chain.title": "The limit is on chain",
+  "guide.chain.1":
+    "When you allow an AI app, your account signs an allowance on Aevum: which bills, how much each period, until when, and its card's kinds of shop.",
+  "guide.chain.2":
+    "The AI app gets its own key, held by Uchi's worker. Every payment it asks for is checked by Aevum against that allowance.",
+  "guide.chain.3":
+    "A new meter or a bill over the limit is refused by Aevum itself, and the refused attempt is there for anyone to see.",
+  "guide.chain.docs": "The allowances contract on Aevum",
+  "guide.stop.title": "To stop it paying, press Stop",
+  "guide.stop.body":
+    "Removing the connector in your AI app doesn't end its allowance. Press Stop on its card in the chat, or on its page in Uchi (Autopay → AI apps): Aevum ends it at once, and its card closes.",
+  "guide.stop.cta": "Your AI apps",
+  "guide.token":
+    "A connected AI app's sign-in can pay inside your allowance, so treat it like a key: only add Uchi to apps you use.",
+  "guide.test": "Aevum test network: test dollars, test bills.",
   "holding.docs.titleStart": "How Uchi",
   "holding.docs.titleEnd": "works.",
   "holding.docs.body": "Guides for people paying bills, and for developers building on Uchi.",

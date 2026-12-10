@@ -78,5 +78,12 @@
   "card-not-yours",
   "test-card-only",
   "token-not-yours",
-  "not-yet-reclaimable"
+  "not-yet-reclaimable",
+  "no-allowance",
+  "over-max-per-spend",
+  "lifetime-exceeded",
+  "agent-no-card",
+  "card-is-agents",
+  "agent-quote-gone",
+  "connect-expired"
 ]

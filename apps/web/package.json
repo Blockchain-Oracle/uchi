@@ -5,12 +5,15 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3300",
-    "build": "next build",
+    "dev": "node scripts/build-mcp-card.mjs && next dev --port 3300",
+    "build": "node scripts/build-mcp-card.mjs && next build",
     "start": "next start --port 3300",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "card": "node scripts/build-mcp-card.mjs",
+    "plugin": "node scripts/build-claude-plugin.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
     "@simplewebauthn/browser": "14.0.0",
     "@tanstack/react-query": "5.108.6",
     "@uchi/api": "workspace:*",
@@ -37,6 +40,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/d3-geo": "3.1.0",
     "@types/geojson": "7946.0.16",
@@ -46,6 +50,7 @@
     "@types/react-dom": "catalog:",
     "@types/topojson-client": "3.1.5",
     "@types/topojson-specification": "1.0.5",
+    "esbuild": "0.28.2",
     "tailwindcss": "4.3.5",
     "typescript": "catalog:"
   }

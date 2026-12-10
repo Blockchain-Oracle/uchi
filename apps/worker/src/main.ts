@@ -19,6 +19,7 @@ import {
   need,
   openAtIssuer,
   openPurchases,
+  purgeOAuth,
   QUEUES,
   queueCardEnding,
   type RelayJob,
@@ -155,7 +156,15 @@ await boss.schedule(QUEUES.cardSweep, "*/15 * * * * *", null, {
 })
 await boss.schedule(QUEUES.upkeep, "* * * * *", null, { key: "upkeep" })
 await boss.schedule(QUEUES.emails, "*/5 * * * * *", null, { precision: "second", key: "emails" })
+await boss.createQueue(QUEUES.tidy, {
+  ...stately,
+  retryLimit: 2,
+  expireInSeconds: 600,
+  deleteAfterSeconds: 86_400,
+})
+
 await boss.schedule(QUEUES.catalogue, "7 * * * *", null, { key: "catalogue" })
+await boss.schedule(QUEUES.tidy, "17 2 * * *", null, { key: "tidy" })
 
 // lanes: owned through advisory locks; a deploy's old container may hold them for a few seconds
 const owner = new LaneOwner(sql)
@@ -276,6 +285,9 @@ await boss.work(QUEUES.upkeep, async () => {
 await boss.work(QUEUES.emails, { pollingIntervalSeconds: 1 }, async () => {
   const sent = await sendDueEmails(db)
   if (sent) log("emails", { sent })
+})
+await boss.work(QUEUES.tidy, async () => {
+  await purgeOAuth(db)
 })
 await boss.work(QUEUES.catalogue, async () => {
   log("catalogue", await refreshCatalogue(db))

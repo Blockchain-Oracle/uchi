@@ -1,6 +1,6 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
-import type { LinkView, Me, PurchaseView, SendView } from "@uchi/api"
+import type { AccountRefusalView, LinkView, Me, PurchaseView, SendView } from "@uchi/api"
 import { BILL_KINDS, type BillerId, NIGERIA_BILLERS } from "@uchi/config"
 import { nairaAbout } from "@uchi/core"
 import { t } from "@uchi/i18n"
@@ -12,6 +12,7 @@ import {
   CreditCard,
   FlaskConical,
   Link2,
+  OctagonX,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -27,6 +28,7 @@ import { BillerLogo, billerName } from "@/components/ui/biller"
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button"
 import { ConditionLine } from "@/components/ui/condition"
 import { LiveDot, Panel, SectionHead, Skeleton } from "@/components/ui/panel"
+import { refusalWords } from "@/lib/app/allowance"
 import { useHref } from "@/lib/app/base"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
@@ -70,13 +72,18 @@ export function Home() {
     ...(sends.data?.sends ?? []).map((s) => ({ type: "send" as const, at: s.createdAt, s })),
   ].sort((a, b) => b.at.localeCompare(a.at))
   const needs = list.filter((p) => p.status === "taking_longer" || p.status === "unresolved")
+  // an AI app refused on chain in the last day needs a look: change its allowance or pay it yourself
+  const refusals = useQuery({ queryKey: keys.refusals, queryFn: api.refusals, enabled: member })
+  const refused = (refusals.data?.refusals ?? [])
+    .filter((r) => Date.now() - Date.parse(r.createdAt) < 86_400_000)
+    .slice(0, 3)
   const [adding, setAdding] = useState(false)
   const [sending, setSending] = useState(false)
 
   return (
     <div className="flex flex-col gap-8" data-wide>
       <h1 className="sr-only">{t("app.nav.home")}</h1>
-      {needs.length > 0 ? (
+      {needs.length > 0 || refused.length > 0 ? (
         <section aria-labelledby="needs" className="rounded-xl border border-rule bg-card p-2">
           <p id="needs" className="flex items-center gap-2 px-4 pt-3 pb-1 text-sm font-semibold">
             <LiveDot />
@@ -91,6 +98,9 @@ export function Home() {
                 last4={p.numberLast4}
                 deliverBy={p.deliverBy}
               />
+            ))}
+            {refused.map((r) => (
+              <RefusedRow key={r.id} r={r} />
             ))}
           </ul>
         </section>
@@ -620,6 +630,26 @@ function NeedsRow({
             last4,
             time: deliverBy ? clock(deliverBy) : "—",
           })}
+        </p>
+        <span className={buttonClass("quiet", "sm")}>{t("home.needs.open")}</span>
+      </Link>
+    </li>
+  )
+}
+
+function RefusedRow({ r }: { r: AccountRefusalView }) {
+  const href = useHref()
+  return (
+    <li>
+      <Link
+        href={href(`/autopay/${r.grantId}`)}
+        className="flex items-center gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-paper"
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-danger-surface text-danger">
+          <OctagonX className="size-4" aria-hidden />
+        </span>
+        <p className="min-w-0 flex-1 text-body-sm text-pretty">
+          {t("home.needs.refused", { app: r.appName, words: refusalWords(r, r.appName) })}
         </p>
         <span className={buttonClass("quiet", "sm")}>{t("home.needs.open")}</span>
       </Link>

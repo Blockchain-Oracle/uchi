@@ -1,22 +1,29 @@
 /**
- * The relayer lane's work, all in the worker (acceptance/S04.md, Codex #1, #6): a wallet's pay-link funding, and the
- * public "take it back" for a bill or a card purchase. The web only queues these, so a web deploy never cuts a send
+ * The relayer lane's work, all in the worker (acceptance/S04.md, Codex #1, #6): a wallet's pay-link funding, the
+ * public "take it back" for a bill or a card purchase, and an AI app's pay and stop signed with its own key (S05). The web only queues these, so a web deploy never cuts a send
  * short, and the worker's sweep can pick up anything a lost answer left behind.
  */
 import { addresses, billEscrowAbi, cardHoldsAbi } from "@uchi/chain"
 import { type Db, purchase, purchaseStep } from "@uchi/db"
 import { eq } from "drizzle-orm"
 import type { Hex } from "viem"
+import { agentPayWork } from "./agent-pay.ts"
+import { agentStopWork } from "./agents.ts"
 import { readOrders } from "./chain.ts"
 import { enqueue, QUEUES } from "./jobs.ts"
 import { Refused, send } from "./lanes.ts"
 import { fundFromWallet } from "./links.ts"
 import { applyChain, loadPayment } from "./payments.ts"
 
-export type RelayJob = { kind: "fund-wallet" | "reclaim-bill" | "reclaim-card"; id: string }
+export type RelayJob = {
+  kind: "fund-wallet" | "reclaim-bill" | "reclaim-card" | "agent-pay" | "agent-stop"
+  id: string
+}
 
 export async function relay(db: Db, job: RelayJob): Promise<void> {
   if (job.kind === "fund-wallet") return fundFromWallet(db, job.id)
+  if (job.kind === "agent-pay") return agentPayWork(db, job.id)
+  if (job.kind === "agent-stop") return agentStopWork(db, job.id)
   if (job.kind === "reclaim-bill") return reclaimBill(db, job.id)
   return reclaimPurchase(db, job.id)
 }

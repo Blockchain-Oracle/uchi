@@ -303,6 +303,8 @@ export type CardView = {
   revokeTx: string | null
   createdAt: string
   stoppedAt: string | null
+  /** An AI app's own card: its limit and Stop are that app's allowance (`/autopay/<grant>`). */
+  agentGrantId: string | null
 }
 
 /** A limit the card had before: its numbers, and when it was replaced. */
@@ -596,4 +598,295 @@ export type SendView = {
   tx: string | null
   /** ISO time it was made, so Activity and Recent can place it among payments. */
   createdAt: string
+}
+
+// ------------------------------------------------------------------ AI apps (S05)
+
+const shopKindList = z.array(z.number().int().min(0).max(4)).min(1).max(5)
+
+/** The sentence an AI app pays under (acceptance/S05.md D-S05-3, D-S05-4). Amounts are base units. */
+export const AllowanceTermsRequest = z.object({
+  /** The saved bills it may pay: at least one (Codex #1). */
+  bills: z.array(z.string().uuid()).min(1).max(16),
+  cap: money,
+  /** The most per bill or purchase; null means the whole limit. */
+  most: money.nullable().default(null),
+  period: z.enum(["day", "week", "30d"]),
+  /** ISO date-time it ends (at most 90 days). */
+  endsAt: z.string().datetime(),
+  /** A card of its own, with the kinds of shop it may use; null for none. */
+  card: z.object({ shopKinds: shopKindList }).nullable().default(null),
+})
+export type AllowanceTermsRequest = z.infer<typeof AllowanceTermsRequest>
+
+/** Allow from /connect: for a sign-in request (an app waiting for its code) or an existing connection. */
+export const AllowancePrepareRequest = AllowanceTermsRequest.extend({
+  requestId: z.string().uuid().optional(),
+  grantId: z.string().uuid().optional(),
+})
+export const ConnectRequestId = z.object({ requestId: z.string().uuid() })
+export const GrantIdRequest = z.object({ grantId: z.string().uuid() })
+export const AllowanceIdRequest = z.object({ allowanceId: z.string().min(4).max(64) })
+export const AllowanceSubmitRequest = AllowanceIdRequest.extend({
+  assertion: AssertionJSON,
+  /** The sign-in this Allow answers, when an app waits for its code. */
+  requestId: z.string().uuid().optional(),
+  /** A web Stop that also ends the connection (Disconnect). */
+  disconnect: z.boolean().optional(),
+})
+export const AllowanceFinishRequest = AllowanceIdRequest.extend({
+  requestId: z.string().uuid().optional(),
+})
+export const AllowanceStopRequest = GrantIdRequest.extend({
+  disconnect: z.boolean().default(false),
+})
+
+/** One bill in an allowance, as it was chosen. */
+export type AllowedBillView = {
+  savedBillId: string
+  label: string
+  kind: string
+  serviceId: string
+  numberLast4: string
+  verifiedName: string | null
+}
+
+export type AllowanceState =
+  | "signing"
+  | "active"
+  | "stopping"
+  | "stopped"
+  | "replaced"
+  | "failed"
+  | "ended"
+
+/** One allowance (a grant has one live, and earlier ones as history). Spent and left are read on chain. */
+export type AgentAllowanceView = {
+  id: string
+  state: AllowanceState
+  /** Its id on chain. */
+  chainId: string
+  cap: string
+  most: string
+  lifetime: string
+  period: "day" | "week" | "30d"
+  startsAt: string
+  endsAt: string
+  bills: AllowedBillView[]
+  shopKinds: number[]
+  cardId: string | null
+  spent: string | null
+  left: string | null
+  periodEndsAt: string | null
+  approveTx: string | null
+  revokeTx: string | null
+  stoppedBy: "chat" | "web" | "disconnect" | "change" | null
+  stoppedAt: string | null
+  createdAt: string
+}
+
+/** A spend the chain refused: the error, its numbers, what was asked, and the failed transaction (null past the day's budget). */
+export type AgentRefusalView = {
+  id: string
+  kind: "bill" | "card"
+  /** A condition id, a card decline's reason ("shop-kind-off"), or "refused" for an error with no words. */
+  condition: string
+  values: Record<string, string>
+  asked: Record<string, string>
+  txHash: string | null
+  createdAt: string
+}
+
+/** A refusal in the account's own lists (Home's Needs you, Activity): which AI app, and its allowance page. */
+export type AccountRefusalView = AgentRefusalView & { appName: string; grantId: string }
+
+/** A connected AI app. */
+export type AgentGrantView = {
+  id: string
+  appName: string
+  label: string
+  verified: boolean
+  scopes: string[]
+  /** The key the worker signs its bills with (an address; never a secret). */
+  agentKey: string
+  createdAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+  allowance: AgentAllowanceView | null
+}
+
+/** The allowance page: the app, its live allowance and history, its card, what it paid and bought, and refusals. */
+export type AgentGrantAnswer = {
+  grant: AgentGrantView
+  history: AgentAllowanceView[]
+  card: CardView | null
+  payments: PrivatePayment[]
+  purchases: PurchaseView[]
+  refusals: AgentRefusalView[]
+}
+
+/** A saved bill /connect can put in the sentence. */
+export type ConnectBill = {
+  id: string
+  label: string
+  kind: string
+  serviceId: string
+  numberLast4: string
+  verifiedName: string | null
+}
+
+/** What /connect draws: the app asking (or the connection being changed), the account's bills, and the live allowance. */
+export type ConnectView = {
+  request: {
+    id: string
+    appName: string
+    label: string
+    verified: boolean
+    expiresAt: string
+  } | null
+  /** The connection this sign-in would continue (same app, same account) or the one being changed. */
+  grant: AgentGrantView | null
+  bills: ConnectBill[]
+}
+
+export type AllowancePreparedAnswer =
+  | {
+      kind: "ready"
+      allowanceId: string
+      userOpHash: string
+      challenge: string
+      credentialIds: string[]
+      rpId: string
+      expiresAt: string
+    }
+  | { kind: "condition"; id: ConditionId; values: Record<string, string> }
+
+/** After Face ID: allowed (with where the app is waiting, if it is), still on its way, or refused. */
+export type AllowanceSubmitAnswer =
+  | { kind: "allowed"; redirect: string | null; grantId: string }
+  | { kind: "sent"; allowanceId: string }
+  | { kind: "failed" }
+  | { kind: "refused"; reason: "signature" | "not-prepared" | "bundler" }
+
+// ------------------------------------------------------------------ what the MCP tools answer (S05 D-S05-11, D-S05-12)
+// Built field by field for the model (Codex #14): masked number, holder's first name and initials, ₦ and $, the
+// stage. A token or PIN goes only in a tool result's `_meta`, to the card, for the account's own connection.
+
+/** "Paid by Claude under your allowance · $0.06 of $0.25 used · resets 9 Jan". */
+export type McpStrip = {
+  appName: string
+  state: AllowanceState
+  spent: string | null
+  cap: string
+  left: string | null
+  resetAt: string | null
+  endsAt: string
+  allowanceUrl: string
+}
+
+/** A refusal as the card and the text say it: the graph's condition with its numbers, and the failed transaction. */
+export type McpRefusal = {
+  condition: string
+  values: Record<string, string>
+  txHash: string | null
+}
+
+export type McpBillStage =
+  | "quote"
+  | "link"
+  | "paying"
+  | "held"
+  | "delivering"
+  | "delivered"
+  | "refunding"
+  | "refunded"
+  | "refused"
+  | "expired"
+  | "cancelled"
+  | "not_funded"
+
+export type McpBill = {
+  view: "bill"
+  stage: McpBillStage
+  quoteId: string | null
+  paymentId: string | null
+  linkId: string | null
+  billKind: string
+  serviceId: string
+  serviceName: string
+  plan: string | null
+  numberLast4: string
+  holder: string | null
+  kobo: string
+  usd: string
+  expiresAt: string | null
+  deliverBy: string | null
+  payUrl: string | null
+  receiptUrl: string | null
+  fundTx: string | null
+  releaseTx: string | null
+  refundTx: string | null
+  reason: string | null
+  /** At quote: whether the allowance covers it (the chain decides when paying). */
+  coverage: { inAllowance: boolean; covered: boolean; left: string | null; most: string } | null
+  refusal: McpRefusal | null
+  strip: McpStrip | null
+  testNetwork: true
+}
+
+export type McpPurchase = {
+  view: "purchase"
+  purchaseId: string | null
+  status: PurchaseStatus | "deciding"
+  shop: string
+  shopKind: number
+  asked: string
+  held: string
+  captured: string
+  returned: string
+  holdTx: string | null
+  refusalTx: string | null
+  decline: { reason: string; values: Record<string, string> } | null
+  decidedMs: number | null
+  expiresAt: string | null
+  last4: string | null
+  reason: string | null
+  strip: McpStrip | null
+}
+
+export type McpAllowance = {
+  view: "allowance"
+  grantId: string
+  appName: string
+  agentKey: string
+  state: AllowanceState | "none"
+  cap: string | null
+  most: string | null
+  period: "day" | "week" | "30d" | null
+  spent: string | null
+  left: string | null
+  resetAt: string | null
+  endsAt: string | null
+  bills: {
+    label: string
+    billKind: string
+    serviceId: string
+    numberLast4: string
+    holder: string | null
+  }[]
+  card: { last4: string | null; shopKinds: number[]; state: CardState } | null
+  payments: {
+    paymentId: string
+    serviceId: string
+    numberLast4: string
+    kobo: string
+    usd: string
+    status: string
+    createdAt: string
+  }[]
+  refusals: (McpRefusal & { kind: "bill" | "card"; createdAt: string })[]
+  approveTx: string | null
+  revokeTx: string | null
+  allowanceUrl: string
+  connectUrl: string
 }

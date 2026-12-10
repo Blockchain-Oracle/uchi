@@ -1,4 +1,5 @@
 "use client"
+import { t } from "@uchi/i18n"
 import Link from "next/link"
 import { BillerLogo, billerName } from "@/components/ui/biller"
 import { StatusPill } from "@/components/ui/status-pill"
@@ -21,6 +22,7 @@ export function PaymentRow({ p }: { p: Row }) {
           <span className="block truncate text-body-sm text-mute">
             <span className="digits">•••• {p.numberLast4}</span>
             {p.verifiedName ? ` · ${p.verifiedName}` : ""} · {clock(p.createdAt)}
+            {p.by ? ` · ${t("payment.by", { app: p.by })}` : ""}
           </span>
           {/* phones: the state under the detail, so the number keeps its width */}
           <StatusPill status={p.status} className="mt-1.5 sm:hidden" />

@@ -207,6 +207,8 @@ export async function signQuote(
   payer: { id: string; address: Hex; recipientSalt: Hex },
   now = Date.now(),
   link?: LinkTerms,
+  /** An AI app's quote lives longer (acceptance/S05.md, Codex #5): `payBy` and the stored expiry move with it. */
+  ttlMs: number = QUOTE_TTL_MS,
 ): Promise<
   | { kind: "signed"; quote: SignedQuote }
   | { kind: "price-moved"; preview: Preview }
@@ -238,7 +240,7 @@ export async function signQuote(
   const order: Order = {
     payer: payer.address,
     amount: p.usd,
-    payBy: link ? link.payBy : Math.floor((now + QUOTE_TTL_MS) / 1000),
+    payBy: link ? link.payBy : Math.floor((now + ttlMs) / 1000),
     deliverWindow: p.deliverWindowS,
     recipientHash: recipient,
     billHash: billHash({

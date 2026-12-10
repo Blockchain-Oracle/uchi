@@ -1,0 +1,21 @@
+{
+  "name": "uchi",
+  "owner": {
+    "name": "Uchi",
+    "url": "https://uchipay.xyz"
+  },
+  "description": "Uchi for Claude Code: pay bills back home and buy with its own card, inside the allowance you set.",
+  "plugins": [
+    {
+      "name": "uchi",
+      "description": "Pay bills back home and buy with your AI app's own card, only inside the allowance you set on Aevum.",
+      "version": "1.0.0",
+      "homepage": "https://mcp.uchipay.xyz",
+      "source": {
+        "source": "archive",
+        "url": "https://mcp.uchipay.xyz/plugins/uchi.zip",
+        "sha256": "4e3dbb80f2c972b97227c79a590c6370be266ed9f62d207185140ebe568d3846"
+      }
+    }
+  ]
+}

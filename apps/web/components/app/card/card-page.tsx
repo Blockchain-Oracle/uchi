@@ -68,7 +68,11 @@ export function CardPage({ id }: { id: string }) {
   // a decline's fix lands here with ?change=1: the change sheet opens at once
   useEffect(() => {
     if (!loaded) return
-    if (new URLSearchParams(window.location.search).get("change") === "1") setChanging(true)
+    if (
+      new URLSearchParams(window.location.search).get("change") === "1" &&
+      !q.data?.card.agentGrantId
+    )
+      setChanging(true)
   }, [loaded])
 
   if (me && !me.signedIn)
@@ -275,7 +279,14 @@ export function CardPage({ id }: { id: string }) {
                   <span className="sr-only">{t("app.newTab")}</span>
                 </a>
               ) : null}
-              {live ? (
+              {live && c.agentGrantId ? (
+                <div className="flex flex-col items-start gap-3">
+                  <p className="text-body-sm text-pretty">{t("card.agents.line")}</p>
+                  <ButtonLink variant="secondary" href={href(`/autopay/${c.agentGrantId}`)}>
+                    {t("card.agents.open")}
+                  </ButtonLink>
+                </div>
+              ) : live ? (
                 <div>
                   <Button variant="secondary" onClick={() => setChanging(true)}>
                     {t("card.limit.change")}
@@ -322,7 +333,7 @@ export function CardPage({ id }: { id: string }) {
             </div>
           ) : null}
 
-          {live ? (
+          {live && !c.agentGrantId ? (
             <section aria-labelledby="danger" className="flex flex-col gap-3 max-lg:order-5">
               <SectionHead id="danger" title={t("card.danger")} />
               <Panel className="flex flex-wrap items-center justify-between gap-3">

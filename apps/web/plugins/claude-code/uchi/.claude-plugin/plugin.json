@@ -1,0 +1,10 @@
+{
+  "name": "uchi",
+  "version": "1.0.0",
+  "description": "Pay bills back home and buy with your AI app's own card, only inside the allowance you set on Aevum.",
+  "author": { "name": "Uchi", "url": "https://uchipay.xyz" },
+  "homepage": "https://mcp.uchipay.xyz",
+  "mcpServers": {
+    "uchi": { "type": "http", "url": "https://mcp.uchipay.xyz/mcp" }
+  }
+}

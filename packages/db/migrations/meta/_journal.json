@@ -64,6 +64,13 @@
       "when": 1796878829101,
       "tag": "0008_send_out",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796892121466,
+      "tag": "0009_s05_ai_apps",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,8 @@ import { attempt, type Db, escrowOrder, payment, starterGrant, userOp, userOpEve
 import { and, eq, inArray, isNull, lt, or } from "drizzle-orm"
 import { type Address, erc20Abi, type Hex } from "viem"
 import { entryPoint07Abi } from "viem/account-abstraction"
+import { requeueAgentWork } from "./agent-pay.ts"
+import { dropStaleAllowances, settleAgentOperation } from "./agents.ts"
 import { raiseAlarm, resolveAlarm } from "./alarms.ts"
 import { cardRefundable } from "./card-follow.ts"
 import { settleCardOperation } from "./cards.ts"
@@ -48,6 +50,26 @@ async function followOperations(db: Db) {
         const nonce = await accountNonce(o.sender).catch(() => null)
         if (nonce !== null && nonce === BigInt(o.nonce))
           await settleSend(db, op.hash, { success: false, txHash: "" })
+      }
+      continue
+    }
+    // an AI app's allowance (Allow, Change, Stop): its receipt settles it, or its nonce never moving fails it
+    // (Codex #3: a page closed during the wait still ends Allowed or Didn't go through)
+    if (op.agentAllowanceId) {
+      const r = await getUserOpReceipt(op.hash as Hex).catch(() => null)
+      if (r)
+        await settleAgentOperation(db, op.hash, {
+          success: r.success,
+          txHash: r.receipt.transactionHash,
+        })
+      else if (
+        Date.now() - (op.sentAt?.getTime() ?? op.createdAt.getTime()) >
+        SPONSORSHIP_TTL_MS + 60_000
+      ) {
+        const o = op.op as { sender: Address; nonce: Hex }
+        const nonce = await accountNonce(o.sender).catch(() => null)
+        if (nonce !== null && nonce === BigInt(o.nonce))
+          await settleAgentOperation(db, op.hash, { success: false, txHash: "" })
       }
       continue
     }
@@ -181,7 +203,9 @@ async function wakeDue(db: Db, now: number) {
 
 export async function sweep(db: Db, now = Date.now()): Promise<void> {
   await dropStaleOperations(db)
+  await dropStaleAllowances(db)
   await followOperations(db)
+  await requeueAgentWork(db, now)
   await followWalletFunding(db, now)
   await readOpenOrders(db, now)
   await wakeDue(db, now)

@@ -25,5 +25,6 @@ export async function POST(req: Request): Promise<Response> {
   if (b instanceof Response) return b
   const v = await viewer()
   if (!v) return problem(401, "signed-out")
-  return json({ bill: await saveBill(db(), v.accountId, b) })
+  const bill = await saveBill(db(), v.accountId, b)
+  return bill ? json({ bill }) : json({ kind: "condition", id: "name-not-found", values: {} }, 422)
 }

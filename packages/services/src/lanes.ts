@@ -143,7 +143,13 @@ function refusalOf(e: unknown): Refused | null {
 }
 
 export type Call = { to: Address; abi: Abi; functionName: string; args?: readonly unknown[] }
-export type Sent = { hash: Hex; status: "mined" | "failed"; receipt: TransactionReceipt }
+export type Sent = {
+  hash: Hex
+  status: "mined" | "failed"
+  receipt: TransactionReceipt
+  /** Set when the call was sent knowing the chain refuses it (`meta.mineRefusal`): the refusal it mined. */
+  refused?: Refused
+}
 
 const queues = new Map<LaneName, Promise<unknown>>()
 /** One send at a time per lane in this process. */
@@ -284,12 +290,14 @@ async function finishNonce(db: Db, name: LaneName, nonce: bigint): Promise<Sent>
 /**
  * Sends `call` from the lane's key and waits until it is confirmed. Throws `Refused` if the chain would refuse it
  * (nothing is sent), `LaneBusy` if another process owns the lane, `LaneStopped` if the lane is stopped.
+ * With `meta.mineRefusal` (a gas limit), a refused call is sent anyway with that gas, so the refusal is mined as a
+ * failed transaction anyone can see: the proof an AI app's allowance refused it (acceptance/S05.md D-S05-7).
  */
 export function send(
   db: Db,
   name: LaneName,
   call: Call,
-  meta: { purpose: string; subject?: string },
+  meta: { purpose: string; subject?: string; mineRefusal?: bigint },
 ): Promise<Sent> {
   return serial(name, async () => {
     if (!(await owner?.ensure(name))) throw new LaneBusy(name)
@@ -312,12 +320,15 @@ export function send(
       args: call.args ?? [],
     })
     let gas: bigint
+    let refusal: Refused | undefined
     try {
       gas = ((await client.estimateGas({ account: from, to: call.to, data })) * 120n) / 100n
     } catch (e) {
       const refused = refusalOf(e)
-      if (refused) throw refused
-      throw e
+      if (!refused) throw e
+      if (!meta.mineRefusal) throw refused
+      refusal = refused
+      gas = meta.mineRefusal
     }
     const pending = BigInt(await client.getTransactionCount({ address: from, blockTag: "pending" }))
     const nonce = maxOf(row.nextNonce ?? 0n, pending)
@@ -350,7 +361,8 @@ export function send(
         .set({ nextNonce: nonce + 1n, updatedAt: new Date() })
         .where(eq(lane.name, name))
     })
-    return finishNonce(db, name, nonce)
+    const sent = await finishNonce(db, name, nonce)
+    return refusal ? { ...sent, refused: refusal } : sent
   })
 }
 

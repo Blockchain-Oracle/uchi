@@ -3,7 +3,13 @@
  * answer is typed by `@uchi/api`.
  */
 import type {
+  AccountRefusalView,
   AddEmailResult,
+  AgentGrantAnswer,
+  AgentGrantView,
+  AllowancePreparedAnswer,
+  AllowanceSubmitAnswer,
+  AllowanceTermsRequest,
   CardAnswer,
   CardDetailsAnswer,
   CardLimitRequest,
@@ -78,7 +84,7 @@ export type SavedBill = {
   variant: string | null
   verifiedName: string | null
 }
-export type PaymentRow = PublicPayment & { verifiedName: string | null }
+export type PaymentRow = PublicPayment & { verifiedName: string | null; by?: string | null }
 export type BillAskBody = {
   kind: BillKind
   serviceId: string
@@ -110,6 +116,7 @@ export const api = {
   cancel: (paymentId: string) => call<{ cancelled: boolean }>("/api/pay/cancel", { paymentId }),
   reclaim: (paymentId: string) => call<Prepared>("/api/pay/reclaim", { paymentId }),
   payments: () => call<{ payments: PaymentRow[] }>("/api/payments"),
+  refusals: () => call<{ refusals: AccountRefusalView[] }>("/api/refusals"),
   payment: (id: string) => call<PrivatePayment>(`/api/payments/${encodeURIComponent(id)}`),
   receipt: (slug: string) => call<PublicPayment>(`/api/receipts/${encodeURIComponent(slug)}`),
   receiptReclaim: (slug: string) =>
@@ -269,6 +276,34 @@ export const api = {
       `/api/cards/purchases/${encodeURIComponent(id)}/reclaim`,
       {},
     ),
+  // AI apps (S05): /connect, the allowance page
+  allowances: () => call<{ grants: AgentGrantView[] }>("/api/allowances"),
+  allowance: (grantId: string) =>
+    call<AgentGrantAnswer>(`/api/allowances/${encodeURIComponent(grantId)}`),
+  allowancePrepare: (
+    b: AllowanceTermsRequest & { requestId?: string | undefined; grantId?: string | undefined },
+  ) => call<AllowancePreparedAnswer>("/api/allowances/prepare", b),
+  allowanceStop: (grantId: string, disconnect = false) =>
+    call<AllowancePreparedAnswer | { kind: "disconnected" } | { kind: "nothing-live" }>(
+      "/api/allowances/stop",
+      { grantId, disconnect },
+    ),
+  allowanceSubmit: (b: {
+    allowanceId: string
+    assertion: unknown
+    requestId?: string | undefined
+    disconnect?: boolean | undefined
+  }) => call<AllowanceSubmitAnswer | Condition>("/api/allowances/submit", b),
+  allowanceFinish: (allowanceId: string, requestId?: string) =>
+    call<AllowanceSubmitAnswer | Condition>("/api/allowances/finish", { allowanceId, requestId }),
+  allowanceCancel: (allowanceId: string) =>
+    call<{ dropped: boolean }>("/api/allowances/cancel", { allowanceId }),
+  connectReadOnly: (requestId: string) =>
+    call<{ redirect: string } | Condition>("/api/connect/read-only", { requestId }),
+  connectKeep: (requestId: string) =>
+    call<{ redirect: string } | Condition>("/api/connect/keep", { requestId }),
+  connectDeny: (requestId: string) =>
+    call<{ redirect: string | null }>("/api/connect/deny", { requestId }),
 }
 
 export type TryKind = "groceries" | "streaming" | "dinner" | "travel" | "casino"
@@ -277,6 +312,7 @@ export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "
 export const keys = {
   me: ["me"] as const,
   payments: ["payments"] as const,
+  refusals: ["refusals"] as const,
   sends: ["sends"] as const,
   payment: (id: string) => ["payment", id] as const,
   savedBills: ["saved-bills"] as const,
@@ -289,4 +325,6 @@ export const keys = {
   card: (id: string) => ["card", id] as const,
   holder: (share: string) => ["holder", share] as const,
   purchase: (id: string) => ["purchase", id] as const,
+  allowances: ["allowances"] as const,
+  allowance: (grantId: string) => ["allowance", grantId] as const,
 }

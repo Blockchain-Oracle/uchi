@@ -1,9 +1,9 @@
 import { t } from "@uchi/i18n"
 import type { Metadata } from "next"
-import { Soon } from "@/components/app/pages/soon"
+import { AutopayPage } from "@/components/app/autopay/autopay-page"
 
 export const metadata: Metadata = { title: t("app.nav.autopay") }
 
 export default function Page() {
-  return <Soon place="autopay" />
+  return <AutopayPage />
 }

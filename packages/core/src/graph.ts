@@ -83,6 +83,19 @@ export const CONDITIONS = {
   "card-not-yours": { fix: null },
   "sticker-kind": { fix: null },
   "sticker-limit": { fix: null },
+  // AI apps and their allowances (acceptance/S05.md; contract errors map one to one)
+  "no-allowance": { fix: place("/connect?grant={grant}") },
+  "connect-expired": { fix: null },
+  "allowance-exceeded": { fix: place("/autopay/{id}#change"), alt: action("pay-link") },
+  "over-max-per-spend": { fix: place("/autopay/{id}#change"), alt: action("pay-link") },
+  "lifetime-exceeded": { fix: place("/autopay/{id}#change") },
+  "bill-not-in-allowance": { fix: place("/autopay/{id}#change"), alt: action("pay-link") },
+  "allowance-not-active": { fix: place("/autopay/{id}#change") },
+  "allowance-stopped": { fix: place("/connect?grant={grant}") },
+  "refused-budget-spent": { fix: place("/autopay/{id}#change") },
+  "agent-no-card": { fix: place("/autopay/{id}#change") },
+  "card-is-agents": { fix: place("/autopay/{grant}") },
+  "agent-quote-gone": { fix: action("requote") },
 } as const satisfies Record<string, { fix: Fix | null; alt?: Fix; note?: boolean }>
 
 export type ConditionId = keyof typeof CONDITIONS

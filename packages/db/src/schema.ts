@@ -232,6 +232,9 @@ export const quote = app.table("quote", {
   quoteSig: text(),
   /** The preview this signed quote came from (the person saw its dollars). */
   previewId: text(),
+  /** An AI app's quote (acceptance/S05.md D-S05-6): the OAuth grant it was made for, and when it was paid. */
+  grantId: uuid(),
+  usedAt: at(),
 })
 
 export const payment = app.table(
@@ -265,6 +268,9 @@ export const payment = app.table(
     /** A wallet's payment: the browser that asked for it (sees the token) and its EIP-3009 signature. */
     payerDeviceId: uuid(),
     authSig: text(),
+    /** An AI app's payment: the allowance it was paid under and the reason it gave (shown on the receipt). */
+    agentAllowanceId: text(),
+    reason: text(),
     deliverBy: at(),
     fundTx: text(),
     releaseTx: text(),
@@ -347,6 +353,8 @@ export const userOp = app.table(
     /** A bill's operation names its payment; a card's names its card. */
     paymentId: text().references(() => payment.id),
     cardId: text().references((): AnyPgColumn => card.id),
+    /** An AI app's allowance: `agent-grant`, `agent-change` (revoke and a new one), `agent-stop` (revoke). */
+    agentAllowanceId: text(),
     status: userOpStatus().notNull().default("prepared"),
     /**
      * `fund` pays the order; `reclaim` is the payer's own Take it back after the deadline. A card: `card-make` (the
@@ -354,7 +362,18 @@ export const userOp = app.table(
      * `card-owed` (pay what is owed). `send` moves dollars out of the account to any address (Send).
      */
     purpose: text()
-      .$type<"fund" | "reclaim" | "card-make" | "card-stop" | "card-limit" | "card-owed" | "send">()
+      .$type<
+        | "fund"
+        | "reclaim"
+        | "card-make"
+        | "card-stop"
+        | "card-limit"
+        | "card-owed"
+        | "send"
+        | "agent-grant"
+        | "agent-change"
+        | "agent-stop"
+      >()
       .notNull()
       .default("fund"),
     /** A send's destination and amount (tUSD8 base units); null for every other purpose. */
@@ -607,6 +626,8 @@ export const card = app.table(
     endsAt: at().notNull(),
     shopKinds: integer().notNull(),
     onePurchase: boolean().notNull().default(false),
+    /** An AI app's own card (A21): it spends under that app's allowance, changed and stopped from there. */
+    agentGrantId: uuid(),
     issuer: text().notNull().default("lithic"),
     issuerToken: text().unique(),
     last4: text(),
@@ -819,3 +840,190 @@ export const cardShare = app.table(
   },
   (t) => [index("card_share_card").on(t.cardId, t.createdAt)],
 )
+
+// ------------------------------------------------------------------ AI apps (acceptance/S05.md)
+
+/**
+ * An app that may ask someone to connect: a client metadata document's URL (fetched only from trusted hosts) or a
+ * registered id (`dcr_…`, shown as unverified).
+ */
+export const oauthClient = app.table("oauth_client", {
+  clientId: text().primaryKey(),
+  kind: text().$type<"cimd" | "dcr">().notNull(),
+  name: text(),
+  redirectUris: jsonb().$type<string[]>().notNull(),
+  fetchedAt: at(),
+  createdAt: created(),
+})
+
+/** One sign-in, from /oauth/authorize to the code. Only the code's hash is kept; it is used once. */
+export const oauthRequest = app.table(
+  "oauth_request",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    clientId: text().notNull(),
+    clientLabel: text().notNull(),
+    verified: boolean().notNull(),
+    redirectUri: text().notNull(),
+    state: text(),
+    codeChallenge: text().notNull(),
+    resource: text().notNull(),
+    /** Set when the person decides: their account, what they granted, and the grant row it became. */
+    accountId: uuid().references(() => account.id),
+    scopes: jsonb().$type<string[]>(),
+    grantId: uuid(),
+    codeHash: text().unique(),
+    approvedAt: at(),
+    usedAt: at(),
+    expiresAt: at().notNull(),
+    createdAt: created(),
+  },
+  (t) => [index("oauth_request_expiry").on(t.expiresAt)],
+)
+
+/**
+ * A connected app: what one account let one app do. `keyIndex` names its agent key (child of the worker's agent
+ * master; the web knows only the address). The allowance it pays under is `agentAllowance`.
+ */
+export const oauthGrant = app.table(
+  "oauth_grant",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    clientId: text().notNull(),
+    clientLabel: text().notNull(),
+    /** The app's own short name for sentences ("Claude"), and whether its identity was checked. */
+    appName: text().notNull(),
+    verified: boolean().notNull(),
+    scopes: jsonb().$type<string[]>().notNull(),
+    resource: text().notNull(),
+    keyIndex: serial().notNull().unique(),
+    agentKey: text().notNull(),
+    createdAt: created(),
+    lastUsedAt: at(),
+    revokedAt: at(),
+  },
+  (t) => [index("oauth_grant_account").on(t.accountId, t.createdAt)],
+)
+
+/** Access (1 h) and refresh (30 days, rotated) tokens, by hash. */
+export const oauthToken = app.table(
+  "oauth_token",
+  {
+    tokenHash: text().primaryKey(),
+    grantId: uuid()
+      .notNull()
+      .references(() => oauthGrant.id),
+    kind: text().$type<"access" | "refresh">().notNull(),
+    expiresAt: at().notNull(),
+    revokedAt: at(),
+    rotatedAt: at(),
+    createdAt: created(),
+  },
+  (t) => [index("oauth_token_grant").on(t.grantId)],
+)
+
+/** One allowed bill, as it was chosen: what the sentence and the proofs are built from. */
+export type AllowedBill = {
+  savedBillId: string
+  label: string
+  serviceId: string
+  kind: string
+  numberLast4: string
+  verifiedName: string | null
+  recipientHash: string
+}
+
+/**
+ * An allowance an AI app pays under (one on chain each). Change revokes the live one and approves the next in one
+ * Face ID; the old row stays as history (`replaced`).
+ */
+export const agentAllowance = app.table(
+  "agent_allowance",
+  {
+    id: text().primaryKey(),
+    grantId: uuid()
+      .notNull()
+      .references(() => oauthGrant.id),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    state: text()
+      .$type<"signing" | "active" | "stopping" | "stopped" | "replaced" | "failed">()
+      .notNull()
+      .default("signing"),
+    allowanceId: text().notNull().unique(),
+    capPerPeriod: money().notNull(),
+    maxPerSpend: money().notNull(),
+    lifetimeCap: money().notNull(),
+    period: integer().notNull(),
+    startsAt: at().notNull(),
+    endsAt: at().notNull(),
+    bills: jsonb().$type<AllowedBill[]>().notNull(),
+    billsRoot: text().notNull(),
+    shopKinds: integer().notNull(),
+    cardId: text().references(() => card.id),
+    /** The allowance this one replaced (Change). */
+    previousId: text(),
+    approveTx: text(),
+    revokeTx: text(),
+    stoppedBy: text().$type<"chat" | "web" | "disconnect" | "change">(),
+    /** A mined refusal costs gas: a few a day, then refusals are answered from the simulation (D-S05-7). */
+    refusalsToday: integer().notNull().default(0),
+    refusalsDay: text(),
+    createdAt: created(),
+    stoppedAt: at(),
+  },
+  (t) => [index("agent_allowance_grant").on(t.grantId, t.createdAt)],
+)
+
+/** A spend the chain refused (or would have, past the day's budget): the error, its numbers, and the proof. */
+export const agentRefusal = app.table(
+  "agent_refusal",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    agentAllowanceId: text()
+      .notNull()
+      .references(() => agentAllowance.id),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id),
+    kind: text().$type<"bill" | "card">().notNull(),
+    /** What was asked: the bill (biller, last digits, naira, dollars) or the purchase (shop, kind, dollars). */
+    asked: jsonb().$type<Record<string, string>>().notNull(),
+    errorName: text().notNull(),
+    args: jsonb().$type<string[]>().notNull(),
+    /** The mined, failed transaction; null when the day's budget was spent. */
+    txHash: text(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("agent_refusal_allowance").on(t.agentAllowanceId, t.createdAt),
+    index("agent_refusal_account").on(t.accountId, t.createdAt),
+  ],
+)
+
+/**
+ * An AI app's bill payment waiting for the worker: the web stores it, the worker signs with the agent key and
+ * relays `payBillWithSig`. One per quote.
+ */
+export const agentPay = app.table("agent_pay", {
+  quoteId: text()
+    .primaryKey()
+    .references(() => quote.id),
+  agentAllowanceId: text()
+    .notNull()
+    .references(() => agentAllowance.id),
+  paymentId: text().references(() => payment.id),
+  state: text()
+    .$type<"queued" | "sending" | "paid" | "refused" | "failed">()
+    .notNull()
+    .default("queued"),
+  refusalId: uuid(),
+  txHash: text(),
+  error: text(),
+  createdAt: created(),
+  endedAt: at(),
+})

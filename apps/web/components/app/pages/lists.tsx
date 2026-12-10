@@ -5,6 +5,7 @@ import { Bookmark, History } from "lucide-react"
 import { Saved } from "@/components/app/home"
 import { PaymentRow } from "@/components/app/payment-row"
 import { useMe } from "@/components/app/providers"
+import { RefusalRow } from "@/components/app/refusal-row"
 import { SendRow } from "@/components/app/send-row"
 import { ButtonLink } from "@/components/ui/button"
 import { PageTitle, Panel, Skeleton } from "@/components/ui/panel"
@@ -95,7 +96,13 @@ export function Activity() {
     queryFn: api.sends,
     enabled: me?.signedIn === true,
   })
-  // payments and sends together, newest first: dollars that left the account have a record here too
+  const refusals = useQuery({
+    queryKey: keys.refusals,
+    queryFn: api.refusals,
+    enabled: me?.signedIn === true,
+  })
+  // payments, sends and AI apps' refusals together, newest first: dollars that left the account have a record here
+  // too, and so does every attempt Aevum refused
   const rows = [
     ...(q.data?.payments ?? []).map((p) => ({
       at: p.createdAt,
@@ -104,6 +111,10 @@ export function Activity() {
     ...(sends.data?.sends ?? []).map((s) => ({
       at: s.createdAt,
       el: <SendRow key={s.hash} s={s} />,
+    })),
+    ...(refusals.data?.refusals ?? []).map((r) => ({
+      at: r.createdAt,
+      el: <RefusalRow key={r.id} r={r} />,
     })),
   ].sort((a, b) => b.at.localeCompare(a.at))
   return (

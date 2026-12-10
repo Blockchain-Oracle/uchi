@@ -25,7 +25,16 @@ import {
   SHOP_KINDS,
 } from "@uchi/config"
 import { type ConditionId, centsFromUnits, formatUsd, shopKindsBits, withMargin } from "@uchi/core"
-import { card, cardLimit, cardShare, type Db, purchase, purchaseStep, userOp } from "@uchi/db"
+import {
+  card,
+  cardLimit,
+  cardShare,
+  type Db,
+  oauthGrant,
+  purchase,
+  purchaseStep,
+  userOp,
+} from "@uchi/db"
 import {
   createCard,
   detailsSession,
@@ -81,6 +90,19 @@ const condition = (id: ConditionId, values: Record<string, string | number> = {}
   id,
   values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v)])),
 })
+
+/**
+ * An AI app's own card spends under that app's allowance: its limit and Stop live there (Codex #10). Changing it here
+ * would replace the app's whole allowance with a card's, so the card's own page sends the person there.
+ */
+async function agentsCard(db: Db, c: { agentGrantId: string | null }): Promise<Condition | null> {
+  if (!c.agentGrantId) return null
+  const [g] = await db
+    .select({ appName: oauthGrant.appName })
+    .from(oauthGrant)
+    .where(eq(oauthGrant.id, c.agentGrantId))
+  return condition("card-is-agents", { app: g?.appName ?? "AI app", grant: c.agentGrantId })
+}
 
 export type CardPrepared =
   | {
@@ -263,7 +285,7 @@ export async function dropStaleCards(db: Db, accountId?: string) {
   for (const c of stale) await giveUpOnCard(db, c.id, c.issuerToken)
 }
 
-async function giveUpOnCard(db: Db, cardId: string, issuerToken: string | null) {
+export async function giveUpOnCard(db: Db, cardId: string, issuerToken: string | null) {
   if (issuerToken)
     await updateCard(issuer(), issuerToken, { state: "CLOSED" }).catch(() => undefined)
   await db
@@ -368,7 +390,7 @@ export async function submitCardOperation(
   return { kind: "sent", cardId }
 }
 
-async function moveCard(
+export async function moveCard(
   db: Db,
   cardId: string,
   state: (typeof card.$inferSelect)["state"],
@@ -548,6 +570,8 @@ export async function prepareStop(db: Db, viewer: Viewer, cardId: string): Promi
     .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
   const keys = await passkeysOf(db, viewer.accountId)
   if (!c || !keys[0]) return condition("card-not-live")
+  const agents = await agentsCard(db, c)
+  if (agents) return agents
   if (c.state !== "ready" && c.state !== "frozen") return condition("card-not-live")
   const key = keys[0]
   const { op, hash } = await buildOperation(
@@ -614,6 +638,8 @@ export async function prepareLimit(
     .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
   const keys = await passkeysOf(db, viewer.accountId)
   if (!keys[0]) return condition("session-expired")
+  const agents = c ? await agentsCard(db, c) : null
+  if (agents) return agents
   if (!c?.allowanceId || (c.state !== "ready" && c.state !== "frozen")) {
     return condition("card-not-live")
   }
@@ -942,7 +968,7 @@ const PERIOD_NAME: Record<number, CardView["period"]> = {
   2592000: "30d",
 }
 
-async function availableOf(allowanceId: string | null) {
+export async function availableOf(allowanceId: string | null) {
   if (!allowanceId) return null
   try {
     const [active, , periodEnd, spent, left] = (await publicClient().readContract({
@@ -983,6 +1009,7 @@ export async function cardView(c: typeof card.$inferSelect): Promise<CardView> {
     revokeTx: c.revokeTx,
     createdAt: c.createdAt.toISOString(),
     stoppedAt: c.stoppedAt?.toISOString() ?? null,
+    agentGrantId: c.agentGrantId,
   }
 }
 

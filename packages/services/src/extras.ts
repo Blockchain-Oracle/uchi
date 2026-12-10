@@ -3,10 +3,16 @@
  * one paid least recently, so people arriving together never share VTpass's duplicate window. And saved bills
  * (D-S02-26): "My meter", kept on the account for a one-press pay next time.
  */
-import { STARTER_USD, TEST_FIXTURE_HOLD_MS, TEST_METER_KOBO } from "@uchi/config"
+import {
+  STARTER_USD,
+  TEST_FIXTURE_HOLD_MS,
+  TEST_METER_KOBO,
+  TEST_NUMBERS_WITHOUT_NAME_CHECK,
+} from "@uchi/config"
 import { usdForKobo } from "@uchi/core"
 import { catalogueService, type Db, savedBill, testFixture } from "@uchi/db"
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm"
+import { checkNumber, hasNameCheck } from "./name-check.ts"
 import { latestRate } from "./rates.ts"
 
 export type TestMeter = { serviceId: string; number: string; meterType: string; kobo: string }
@@ -66,13 +72,25 @@ export async function saveBill(
     verifiedName: string | null
   },
 ) {
+  // the name a saved bill carries is the biller's, read here, never the page's (S05 Codex #4: an AI app's
+  // allowance and its quotes trust this name)
+  let verifiedName: string | null = null
+  if (hasNameCheck(b.serviceId) && !TEST_NUMBERS_WITHOUT_NAME_CHECK.includes(b.number)) {
+    const r = await checkNumber(db, {
+      serviceId: b.serviceId,
+      number: b.number,
+      variant: b.variant ?? undefined,
+    })
+    if (r.kind === "not_found") return null
+    verifiedName = r.kind === "found" ? r.name : null
+  }
   const [row] = await db
     .insert(savedBill)
-    .values({ accountId, ...b })
+    .values({ accountId, ...b, verifiedName })
     .onConflictDoUpdate({
       target: [savedBill.accountId, savedBill.serviceId, savedBill.number],
-      set: { label: b.label, variant: b.variant, verifiedName: b.verifiedName },
+      set: { label: b.label, variant: b.variant, verifiedName },
     })
     .returning()
-  return row
+  return row ?? null
 }

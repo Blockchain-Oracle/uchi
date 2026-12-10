@@ -36,7 +36,7 @@ const TRY_MOST_CENTS = BigInt(Math.max(...Object.values(CARD_TRY_PURCHASES).map(
  * A limit suggested from the balance: up to $5 in whole dollars where there are any; under a dollar (a starter
  * grant), the balance in 5¢ steps, at most a purchase what the test purchases need.
  */
-function suggested(balance: bigint): { cap: string; most: string } {
+export function suggested(balance: bigint): { cap: string; most: string } {
   const dollars = balance / (100n * CENT)
   if (dollars >= 1n) {
     const cap = dollars >= 5n ? 5n : dollars
@@ -309,7 +309,7 @@ export function NewCard({
   )
 }
 
-function Money({
+export function Money({
   label,
   value,
   onChange,
@@ -339,7 +339,7 @@ function Money({
   )
 }
 
-function Pick({
+export function Pick({
   on,
   onClick,
   children,
@@ -363,7 +363,7 @@ function Pick({
   )
 }
 
-function Toggle({
+export function Toggle({
   id,
   on,
   onChange,
