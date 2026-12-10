@@ -4,7 +4,7 @@ import { body, json, limited, problem } from "@/lib/server/api"
 import { db } from "@/lib/server/db"
 import { viewer } from "@/lib/server/session"
 
-/** Be the shop on a test purchase: charge, charge less, add a tip, cancel or refund. */
+/** Be the shop on a test purchase: charge, charge less, add a tip, cancel or refund; or let the issuer's rest run out. */
 export async function POST(req: Request): Promise<Response> {
   if (limited(req, "card-shop", 12)) return problem(429, "slow-down")
   const b = await body(req, ShopActionRequest)

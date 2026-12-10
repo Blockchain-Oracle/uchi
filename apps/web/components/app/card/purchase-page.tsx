@@ -338,7 +338,7 @@ export function PurchasePage({ id }: { id: string }) {
           <Field label={t("purchase.issuerId")}>
             <span className="font-mono text-[13px]">…{p.issuerRef}</span>
           </Field>
-          {p.expiresAt ? (
+          {p.expiresAt && p.holdTx ? (
             <Field label={t("purchase.hold")} align="right">
               {shortDate(p.expiresAt)}
             </Field>

@@ -100,10 +100,10 @@ export function purchaseAmount(p: PurchaseView): string {
 export function PurchaseRow({ p, card = true }: { p: PurchaseView; card?: boolean }) {
   const href = useHref()
   return (
-    <li>
+    <li className="@container">
       <Link
         href={href(`/purchases/${p.id}`)}
-        className="flex items-center gap-3 rounded-lg px-4 py-3.5 transition-colors hover:bg-paper sm:gap-4 sm:px-5"
+        className="flex items-center gap-3 rounded-lg px-4 py-3.5 transition-colors hover:bg-paper @lg:gap-4 @lg:px-5"
       >
         <ShopGlyph kind={p.shopKind} />
         <span className="min-w-0 flex-1">
@@ -112,7 +112,7 @@ export function PurchaseRow({ p, card = true }: { p: PurchaseView; card?: boolea
             {card ? `${t("home.recent.card", { name: p.cardName })} · ` : ""}
             {clock(p.createdAt)}
           </span>
-          <PurchasePill status={p.status} className="mt-1.5 sm:hidden" />
+          <PurchasePill status={p.status} className="mt-1.5 @lg:hidden" />
         </span>
         <span
           className={cn(
@@ -122,7 +122,7 @@ export function PurchaseRow({ p, card = true }: { p: PurchaseView; card?: boolea
         >
           {usd(purchaseAmount(p))}
         </span>
-        <PurchasePill status={p.status} className="w-[150px] justify-center max-sm:hidden" />
+        <PurchasePill status={p.status} className="w-[150px] justify-center @max-lg:hidden" />
       </Link>
     </li>
   )

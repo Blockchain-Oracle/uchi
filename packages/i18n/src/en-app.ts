@@ -609,6 +609,7 @@ export const enApp = {
   "shop.chargeMore": "Charge a tip",
   "shop.cancel": "Cancel it",
   "shop.refund": "Refund it",
+  "shop.expire": "Let the rest run out",
   "shop.sent": "Sent to the card issuer · Uchi follows it on Aevum",
 
   // ── a purchase

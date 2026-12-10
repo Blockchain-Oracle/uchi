@@ -242,7 +242,7 @@ export const CardTryRequest = z.object({
 })
 export const ShopActionRequest = z.object({
   purchaseId: z.string().min(4).max(64),
-  action: z.enum(["charge", "charge-less", "charge-more", "cancel", "refund"]),
+  action: z.enum(["charge", "charge-less", "charge-more", "cancel", "refund", "expire"]),
 })
 
 export type CardPreparedAnswer =

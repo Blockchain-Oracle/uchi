@@ -158,7 +158,7 @@ export const api = {
 }
 
 export type TryKind = "groceries" | "streaming" | "dinner" | "travel" | "casino"
-export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "refund"
+export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "refund" | "expire"
 
 export const keys = {
   me: ["me"] as const,

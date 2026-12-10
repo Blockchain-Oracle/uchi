@@ -29,6 +29,7 @@ import { card, cardLimit, type Db, purchase, purchaseStep, userOp } from "@uchi/
 import {
   createCard,
   detailsSession,
+  getTransaction,
   type Lithic,
   lithic,
   simulateCancel,
@@ -801,7 +802,7 @@ export async function tryPurchase(
   return { kind: "sent" as const, issuerToken: r.token }
 }
 
-export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "refund"
+export type ShopAction = "charge" | "charge-less" | "charge-more" | "cancel" | "refund" | "expire"
 
 /** Be the shop on a test purchase; the worker then reads the purchase back and follows it on chain. */
 export async function actAsShop(db: Db, viewer: Viewer, purchaseId: string, action: ShopAction) {
@@ -834,6 +835,15 @@ export async function actAsShop(db: Db, viewer: Viewer, purchaseId: string, acti
     case "cancel":
       await simulateCancel(call, sandbox, row.p.issuerToken, asked)
       break
+    case "expire": {
+      // the issuer lets the rest of its hold run out (what a shop that charged less leaves behind); the worker then
+      // gives the rest of the hold on Aevum back
+      const tx = await getTransaction(call, row.p.issuerToken)
+      const rest = Math.abs(tx.amounts?.hold?.amount ?? 0)
+      if (rest === 0) return { kind: "nothing-held" as const }
+      await simulateCancel(call, sandbox, row.p.issuerToken, rest, "AUTHORIZATION_EXPIRY")
+      break
+    }
     case "refund": {
       const captured = Number(centsFromUnits(row.p.captured))
       if (captured === 0) return { kind: "not-charged" as const }

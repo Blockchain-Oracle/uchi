@@ -198,6 +198,17 @@ export function TryPanel({ c, purchases }: { c: CardView; purchases: PurchaseVie
               >
                 {t("shop.refund")}
               </Button>
+              {active.status === "paid_some_held" ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={acting !== null}
+                  busy={acting === "expire"}
+                  onClick={() => void act("expire")}
+                >
+                  {t("shop.expire")}
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -219,4 +230,5 @@ const SHOP_WORD = {
   "charge-more": "shop.chargeMore",
   cancel: "shop.cancel",
   refund: "shop.refund",
+  expire: "shop.expire",
 } as const satisfies Record<ShopAction, string>
