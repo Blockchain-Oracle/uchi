@@ -94,7 +94,8 @@ function stepsOf(p: PurchaseView): Step[] {
     return [
       {
         key: "refused",
-        label: t("purchase.step.refused"),
+        // refused by Aevum only when a transaction says so; a stopped shop or a frozen card is decided before any hold
+        label: t(p.refusalTx ? "purchase.step.refused" : "purchase.step.declined"),
         at: p.endedAt ?? p.createdAt,
         tx: p.refusalTx,
         tone: "fail",

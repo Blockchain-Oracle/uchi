@@ -1006,6 +1006,7 @@ export const enApp = {
   "purchase.step.late_back": "{usd} sent back",
   "purchase.step.release_expired": "{usd} taken back",
   "purchase.step.refused": "Refused on Aevum",
+  "purchase.step.declined": "Declined · nothing was held",
   "purchase.step.waiting": "Waiting for the shop to charge",
   "purchase.step.link": "See it on Aevum",
   "purchase.takeBack": "Take it back",
