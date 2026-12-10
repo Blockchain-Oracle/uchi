@@ -30,6 +30,7 @@ import { CardDetails } from "./details"
 import { NewCard } from "./new-card"
 import { PayOwed } from "./pay-owed"
 import { PurchaseRow } from "./purchase-row"
+import { ShareCard } from "./share-card"
 import { TryPanel } from "./try-panel"
 
 /**
@@ -93,7 +94,7 @@ export function CardPage({ id }: { id: string }) {
       </Panel>
     )
 
-  const { card: c, purchases, owed, limits } = q.data
+  const { card: c, purchases, owed, limits, share } = q.data
   const openHolds = purchases.filter(purchaseOpen).length
   const live = isLive(c)
   const refresh = () => qc.invalidateQueries({ queryKey: keys.card(id) })
@@ -316,6 +317,12 @@ export function CardPage({ id }: { id: string }) {
           </section>
 
           {live ? (
+            <div className="max-lg:order-4">
+              <ShareCard c={c} share={share} />
+            </div>
+          ) : null}
+
+          {live ? (
             <section aria-labelledby="danger" className="flex flex-col gap-3 max-lg:order-5">
               <SectionHead id="danger" title={t("card.danger")} />
               <Panel className="flex flex-wrap items-center justify-between gap-3">
@@ -395,7 +402,7 @@ export function CardPage({ id }: { id: string }) {
 }
 
 /** What this period has spent against its cap: ink to the spent share, the rest a wash. */
-function LimitBar({ spent, cap }: { spent: string; cap: string }) {
+export function LimitBar({ spent, cap }: { spent: string; cap: string }) {
   const s = BigInt(spent)
   const c = BigInt(cap) || 1n
   const pct = Number((s * 1000n) / c) / 10

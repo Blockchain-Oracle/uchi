@@ -9,7 +9,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Panel } from "@/components/ui/panel"
 import { useHref } from "@/lib/app/base"
-import { declineText } from "@/lib/app/card"
+import { declineText, type TryOps } from "@/lib/app/card"
 import { ApiError, api, keys, type ShopAction, type TryKind } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { usd } from "@/lib/app/format"
@@ -54,9 +54,28 @@ type Phase = { kind: "idle" } | { kind: "sending"; key: string } | { kind: "note
  * Try the card (test network): a real test purchase through the card issuer's simulator, so the whole path runs —
  * the issuer asks Uchi, the hold is made on Aevum, then the issuer hears yes or no. Then be the shop.
  */
-export function TryPanel({ c, purchases }: { c: CardView; purchases: PurchaseView[] }) {
+
+export function TryPanel({
+  c,
+  purchases,
+  ops: given,
+}: {
+  c: CardView
+  purchases: PurchaseView[]
+  ops?: TryOps
+}) {
   const href = useHref()
   const qc = useQueryClient()
+  const ops: TryOps = given ?? {
+    send: (kind, cents) => api.cardTry(c.id, kind, cents),
+    byIssuer: (token) => api.purchaseByIssuer(token),
+    shop: (id, action) => api.shop(id, action),
+    refresh: async () => {
+      await qc.invalidateQueries({ queryKey: keys.card(c.id) })
+      await qc.invalidateQueries({ queryKey: keys.cards })
+    },
+    purchaseHref: (id) => href(`/purchases/${id}`),
+  }
   const [phase, setPhase] = useState<Phase>({ kind: "idle" })
   const [activeId, setActiveId] = useState<string | null>(null)
   const [acting, setActing] = useState<ShopAction | null>(null)
@@ -71,19 +90,18 @@ export function TryPanel({ c, purchases }: { c: CardView; purchases: PurchaseVie
   async function send(chip: Chip) {
     setPhase({ kind: "sending", key: chip.key })
     try {
-      const r = await api.cardTry(c.id, chip.kind, chip.cents)
-      if (r.kind !== "sent" || !("issuerToken" in r)) {
+      const r = await ops.send(chip.kind, chip.cents)
+      if (r.kind !== "sent" || !r.issuerToken) {
         setPhase({ kind: "note", text: t("try.failed") })
         return
       }
       // the issuer asked the gateway while that call ran; the purchase is saved by now, or the issuer declined alone
       let found: PurchaseView | null = null
       for (let i = 0; i < 12 && !found; i++) {
-        found = await api.purchaseByIssuer(r.issuerToken).catch(() => null)
+        found = await ops.byIssuer(r.issuerToken).catch(() => null)
         if (!found) await new Promise((ok) => setTimeout(ok, 600))
       }
-      await qc.invalidateQueries({ queryKey: keys.card(c.id) })
-      await qc.invalidateQueries({ queryKey: keys.cards })
+      await ops.refresh()
       if (found) {
         setActiveId(found.id)
         setPhase({ kind: "idle" })
@@ -108,10 +126,10 @@ export function TryPanel({ c, purchases }: { c: CardView; purchases: PurchaseVie
   async function act(action: ShopAction) {
     if (!active) return
     setActing(action)
-    const r = await api.shop(active.id, action).catch(() => null)
+    const r = await ops.shop(active.id, action).catch(() => null)
     setActing(null)
     setPhase({ kind: "note", text: r?.kind === "done" ? t("shop.sent") : t("try.failed") })
-    await qc.invalidateQueries({ queryKey: keys.card(c.id) })
+    await ops.refresh()
   }
 
   const chips = chipsFor(c)
@@ -152,15 +170,21 @@ export function TryPanel({ c, purchases }: { c: CardView; purchases: PurchaseVie
       {active ? (
         <div className="flex flex-col gap-3 rounded-lg border border-rule bg-paper p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link
-              href={href(`/purchases/${active.id}`)}
-              className="group inline-flex min-w-0 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
-            >
-              <span className="truncate">
+            {ops.purchaseHref ? (
+              <Link
+                href={ops.purchaseHref(active.id)}
+                className="group inline-flex min-w-0 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+              >
+                <span className="truncate">
+                  {active.shop} · {usd(active.status === "held" ? active.held : active.asked)}
+                </span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden />
+              </Link>
+            ) : (
+              <span className="min-w-0 truncate font-semibold">
                 {active.shop} · {usd(active.status === "held" ? active.held : active.asked)}
               </span>
-              <ArrowRight className="size-4 shrink-0" aria-hidden />
-            </Link>
+            )}
             <PurchasePill status={active.status} />
           </div>
           {active.status === "declined" ? (

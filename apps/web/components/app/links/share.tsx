@@ -16,6 +16,7 @@ export function LinkShare({
   title,
   money,
   line,
+  file = "uchi-pay-link.png",
 }: {
   url: string
   /** The message sent with the link ("Can you pay my Ikeja Electric bill? ₦1,000 · ADEBAYO F."). */
@@ -23,6 +24,8 @@ export function LinkShare({
   title: string
   money: string
   line: string
+  /** The QR's file name when downloaded. */
+  file?: string
 }) {
   const [canShare, setCanShare] = useState(false)
   const qrBox = useRef<HTMLDivElement>(null)
@@ -88,7 +91,7 @@ export function LinkShare({
         ) : null}
       </div>
 
-      <Button variant="quiet" onClick={() => void downloadQr(qrBox.current, "uchi-pay-link.png")}>
+      <Button variant="quiet" onClick={() => void downloadQr(qrBox.current, file)}>
         <Download className="size-4" aria-hidden />
         {t("link.qr.download")}
       </Button>

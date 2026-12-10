@@ -76,6 +76,7 @@ function isFocused(path: string) {
     path.startsWith("/payments/") ||
     path.startsWith("/p/") ||
     path.startsWith("/t/") ||
+    path.startsWith("/c/") ||
     path.startsWith("/email/") ||
     /^\/pay\/[^/]+/.test(path)
   )

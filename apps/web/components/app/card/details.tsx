@@ -5,6 +5,7 @@ import type { CardEmbed } from "lithic-embed"
 import { Eye, EyeOff } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import type { DetailsLoad } from "@/lib/app/card"
 import { api } from "@/lib/app/client"
 import { useMethodName } from "@/lib/app/passkey"
 
@@ -16,7 +17,16 @@ type Phase = "hidden" | "asking" | "loading" | "shown" | "failed"
  * Show details (D-S03-9): a fresh Face ID, then the card issuer's own frames show the number, the date and the code.
  * The number goes from the issuer to its frames; this page never holds it. Hidden again after 60 s.
  */
-export function CardDetails({ cardId, lead }: { cardId: string; lead?: ReactNode }) {
+export function CardDetails({
+  cardId,
+  lead,
+  load,
+}: {
+  cardId: string
+  lead?: ReactNode
+  /** A shared card's holder: the session comes from their own route, with no Face ID (they have no account). */
+  load?: DetailsLoad
+}) {
   const method = useMethodName()
   const [phase, setPhase] = useState<Phase>("hidden")
   const [left, setLeft] = useState(SHOWN_S)
@@ -49,11 +59,15 @@ export function CardDetails({ cardId, lead }: { cardId: string; lead?: ReactNode
   useEffect(() => () => void embed.current?.unmount().catch(() => undefined), [])
 
   async function show() {
-    setPhase("asking")
+    setPhase(load ? "loading" : "asking")
     try {
-      const { challengeId, options } = await api.cardDetailsChallenge()
-      const response = await startAuthentication({ optionsJSON: options as never })
-      const r = await api.cardDetails(cardId, challengeId, response)
+      const r = load
+        ? await load()
+        : await (async () => {
+            const { challengeId, options } = await api.cardDetailsChallenge()
+            const response = await startAuthentication({ optionsJSON: options as never })
+            return api.cardDetails(cardId, challengeId, response)
+          })()
       if (r.kind !== "session") return setPhase("failed")
       setPhase("loading")
       const { default: LithicEmbed } = await import("lithic-embed")
@@ -80,7 +94,7 @@ export function CardDetails({ cardId, lead }: { cardId: string; lead?: ReactNode
   return (
     <div className="flex flex-col gap-3">
       {/* the card's own actions share one row of equal buttons (Freeze leads) */}
-      <div className="grid grid-cols-2 gap-2 *:w-full">
+      <div className={lead ? "grid grid-cols-2 gap-2 *:w-full" : "grid gap-2 *:w-full"}>
         {lead}
         {open ? (
           <Button variant="secondary" onClick={() => void hide()}>
@@ -93,7 +107,7 @@ export function CardDetails({ cardId, lead }: { cardId: string; lead?: ReactNode
             onClick={() => void show()}
             busy={phase === "asking"}
             aria-busy={phase === "asking"}
-            aria-label={`${t("card.details.show")} · ${method}`}
+            aria-label={load ? undefined : `${t("card.details.show")} · ${method}`}
           >
             <Eye className="size-4" aria-hidden />
             {t("card.details.show")}

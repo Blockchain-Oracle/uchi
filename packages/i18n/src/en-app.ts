@@ -79,6 +79,10 @@ export const enApp = {
   "condition.card-terms": "These limits don't fit together · check them",
   "condition.card-terms.fix": "Change the limit",
   "condition.card-not-live": "This card isn't live",
+  "condition.card-link-taken":
+    "This card is already on another phone · Ask {sharer} for a new link",
+  "condition.card-link-ended": "This link was replaced or stopped · Ask {sharer} for a new link",
+  "condition.card-not-yours": "Only {sharer} can change this card",
 
   // ── how the passkey is named: Face ID on Apple devices, "your passkey" elsewhere
   "method.apple": "Face ID",
@@ -291,6 +295,10 @@ export const enApp = {
     "Whoever taps it is told it was turned off. Your other stickers keep working.",
   "sticker.revoke.keep": "Keep it on",
   "t.title": "Tap sticker",
+  "c.title": "A shared card",
+  "c.promise":
+    "Every purchase is held on Aevum before the shop hears yes. What it doesn't take comes back by itself.",
+  "c.meta.description": "Open it on your phone to keep it. Every purchase is held on Aevum first.",
   "t.meta": "Pay {biller} · tap sticker",
   "t.meta.description": "Made by {maker}. Held on Aevum until it arrives.",
   "t.madeBy": "MADE BY",
@@ -676,6 +684,45 @@ export const enApp = {
   "card.stop.confirm": "Stop it with {method}",
   "card.stop.cancelled": "Nothing changed",
   "card.danger": "Stop",
+
+  // ── a card for someone at home (D-S04-12)
+  "card.share.title": "Someone at home",
+  "card.share.body":
+    "Give this card to someone at home. They spend inside its limit from their own phone and never see your balance; you see every purchase.",
+  "card.share.cta": "Share this card",
+  "card.share.name": "Who is it for?",
+  "card.share.namePlaceholder": "Mum",
+  "card.share.you": "Your name, as they know you",
+  "card.share.youPlaceholder": "Ada",
+  "card.share.readback":
+    "The first phone to open the link keeps the card. Any link you made before stops working.",
+  "card.share.make": "Make the link",
+  "card.share.text": "{sharer} shared a card with you on Uchi. Open this on your phone to keep it:",
+  "card.share.line": "For {name} · every {period}",
+  "card.share.once":
+    "Send it now: this link is shown once. Lost it? Make a new one and the old one stops working.",
+  "card.share.sent": "Link made for {name} · not opened yet",
+  "card.share.held": "On {name}'s phone since {date}",
+  "card.share.ended": "Shared with {name} until {date}",
+  "card.share.new": "New link",
+  "card.share.stop": "Stop sharing",
+  "card.share.stopBody": "{name}'s phone can no longer use this card.",
+  "card.share.done": "Done",
+  "purchase.by": "{name} · {shop}",
+
+  // ── the holder's page: /c/<code>
+  "holder.from": "{sharer} shared a card with you",
+  "holder.open.body":
+    "Keep it on this phone to buy with it, inside the limit {sharer} set. After that, the link works on no other phone.",
+  "holder.keep": "Keep this card on this phone",
+  "holder.mine": "From {sharer}",
+  "holder.purchases.empty": "Nothing bought yet. Try the card to see a purchase here.",
+  "holder.frozen": "{sharer} froze this card: purchases are declined until it's unfrozen.",
+  "holder.details.note":
+    "Shown by the card issuer, never by Uchi. {sharer} is told when you open it.",
+  "holder.stopped": "{sharer} stopped this card.",
+  "holder.gone": "This card is no longer on this phone",
+  "holder.gone.body": "{sharer} made a new link or stopped sharing it. Ask them for a new link.",
   "card.sentence":
     "This card can spend up to {cap} every {period}, at most {most} a purchase, until {date}.",
   "card.sentence.one": "This card can make one purchase of up to {most}, until {date}.",
@@ -794,6 +841,9 @@ export const enApp = {
   "decline.shop-kind-off": "This card doesn't pay for {kind}",
   "decline.not-enough-dollars": "You have {have} · this needed {needed}",
   "decline.card-frozen": "This card is frozen",
+  "decline.card-holder-short": "Ask {sharer} to top up",
+  "decline.card-holder-stopped": "{sharer} stopped this card",
+  "decline.card-holder-owed": "Ask {sharer} to settle the card first",
   "decline.card-stopped": "You stopped this card",
   "decline.card-ended": "This card has ended",
   "decline.card-used": "This card was for one purchase, and it's been used",
@@ -961,9 +1011,10 @@ export const enApp = {
   "email.card.limit.body": "Up to {cap} a {period}, at most {most} a purchase. Aevum enforces it.",
   "email.card.details.subject": "{card}'s number was shown",
   "email.card.details.body": "Someone signed in to your account opened its number on {at}.",
+  "email.card.details.holder.body": "{holder}, who you shared it with, opened its number on {at}.",
   "email.card.shared.subject": "{card} was shared",
   "email.card.shared.body":
-    "A link to use it was made on {at}. Whoever opens it first can use the card.",
+    "A link for {holder} was made on {at}. The first phone to open it can use the card, inside its limit; any older link stopped working.",
   "email.card.opened.subject": "Someone opened {card}'s link",
   "email.card.opened.body": "{holder} can now buy with it, inside its limit, from {at}.",
   "email.card.owed.subject": "You owe {usd} on {card}",

@@ -25,7 +25,7 @@ import {
   SHOP_KINDS,
 } from "@uchi/config"
 import { type ConditionId, centsFromUnits, formatUsd, shopKindsBits, withMargin } from "@uchi/core"
-import { card, cardLimit, type Db, purchase, purchaseStep, userOp } from "@uchi/db"
+import { card, cardLimit, cardShare, type Db, purchase, purchaseStep, userOp } from "@uchi/db"
 import {
   createCard,
   detailsSession,
@@ -38,7 +38,7 @@ import {
   simulateRefund,
   updateCard,
 } from "@uchi/issuers"
-import { and, desc, eq, inArray, lt, lte, notInArray, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, isNotNull, lt, lte, notInArray, sql } from "drizzle-orm"
 import { erc20Abi, type Hex, zeroAddress, zeroHash } from "viem"
 import type { z } from "zod"
 import { passkeysOf, type Viewer } from "./auth.ts"
@@ -792,9 +792,21 @@ export async function cardDetails(db: Db, viewer: Viewer, cardId: string) {
     .select()
     .from(card)
     .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
-  if (!c?.issuerToken || !["ready", "frozen"].includes(c.state)) return null
+  return c ? detailsFor(db, c) : null
+}
+
+/** The issuer's details session for a card (its owner after Face ID, or its holder after a tap); the owner is told. */
+export async function detailsFor(db: Db, c: typeof card.$inferSelect, by?: string) {
+  if (!c.issuerToken || !["ready", "frozen"].includes(c.state)) return null
   const s = await detailsSession(issuer(), c.issuerToken, env.appOrigin())
-  await queueCardNotice(db, c.accountId, c.id, "details", String(Date.now()))
+  await queueCardNotice(
+    db,
+    c.accountId,
+    c.id,
+    "details",
+    String(Date.now()),
+    by ? { holder: by } : {},
+  )
   return {
     ...s,
     // the issuer's own frames load from its host for this environment (its browser kit knows the address)
@@ -818,7 +830,15 @@ export async function tryPurchase(
     .select()
     .from(card)
     .where(and(eq(card.id, cardId), eq(card.accountId, viewer.accountId)))
-  if (!c?.issuerToken) return { kind: "missing" as const }
+  return c ? tryOnCard(c, input) : { kind: "missing" as const }
+}
+
+/** A test purchase on a card (its owner's, or its holder's through `/c`). */
+export async function tryOnCard(
+  c: typeof card.$inferSelect,
+  input: { kind: TryPurchase; cents?: number },
+) {
+  if (!c.issuerToken) return { kind: "missing" as const }
   const p = TRY_PURCHASES[input.kind]
   const r = await simulatePurchase(issuer(), lithicEnv() === "sandbox", {
     cardToken: c.issuerToken,
@@ -838,7 +858,16 @@ export async function actAsShop(db: Db, viewer: Viewer, purchaseId: string, acti
     .from(purchase)
     .innerJoin(card, eq(card.id, purchase.cardId))
     .where(and(eq(purchase.id, purchaseId), eq(purchase.accountId, viewer.accountId)))
-  if (!row?.c.issuerToken) return { kind: "missing" as const }
+  return row ? shopOn(db, row, action) : { kind: "missing" as const }
+}
+
+/** Be the shop on one purchase of a card (its owner, or its holder on a purchase made while they hold it). */
+export async function shopOn(
+  db: Db,
+  row: { p: typeof purchase.$inferSelect; c: typeof card.$inferSelect },
+  action: ShopAction,
+) {
+  if (!row.c.issuerToken) return { kind: "missing" as const }
   const sandbox = lithicEnv() === "sandbox"
   const asked = Number(centsFromUnits(row.p.asked))
   const held = Number(centsFromUnits(row.p.held))
@@ -961,9 +990,11 @@ export function purchaseView(
   p: typeof purchase.$inferSelect,
   c: Pick<typeof card.$inferSelect, "name" | "last4" | "state">,
   steps: (typeof purchaseStep.$inferSelect)[],
+  by: string | null = null,
 ): PurchaseView {
   return {
     id: p.id,
+    by,
     issuerRef: p.issuerToken.slice(-6),
     holdId: p.holdId,
     cardId: p.cardId,
@@ -1004,6 +1035,32 @@ export async function cardViews(db: Db, accountId: string): Promise<CardView[]> 
   return Promise.all((await cardsOf(db, accountId)).map(cardView))
 }
 
+/** The times each card was held by someone it was shared with: a purchase inside one reads "Mum · shop". */
+async function holdsOf(db: Db, cardIds: string[]) {
+  if (cardIds.length === 0) return []
+  return db
+    .select({
+      cardId: cardShare.cardId,
+      name: cardShare.name,
+      from: cardShare.claimedAt,
+      to: cardShare.endedAt,
+    })
+    .from(cardShare)
+    .where(and(inArray(cardShare.cardId, cardIds), isNotNull(cardShare.claimedAt)))
+}
+
+const heldBy = (
+  holds: Awaited<ReturnType<typeof holdsOf>>,
+  p: { cardId: string; createdAt: Date },
+): string | null =>
+  holds.find(
+    (h) =>
+      h.cardId === p.cardId &&
+      h.from !== null &&
+      h.from <= p.createdAt &&
+      (h.to === null || p.createdAt <= h.to),
+  )?.name ?? null
+
 /** Purchases, newest first: all of the account's, or one card's. */
 export async function purchaseViews(
   db: Db,
@@ -1028,11 +1085,13 @@ export async function purchaseViews(
         rows.map((r) => r.p.id),
       ),
     )
+  const holds = await holdsOf(db, [...new Set(rows.map((r) => r.c.id))])
   return rows.map((r) =>
     purchaseView(
       r.p,
       r.c,
       steps.filter((s) => s.purchaseId === r.p.id),
+      heldBy(holds, r.p),
     ),
   )
 }
@@ -1055,5 +1114,5 @@ export async function purchaseFor(
     )
   if (!r) return null
   const steps = await db.select().from(purchaseStep).where(eq(purchaseStep.purchaseId, r.p.id))
-  return purchaseView(r.p, r.c, steps)
+  return purchaseView(r.p, r.c, steps, heldBy(await holdsOf(db, [r.c.id]), r.p))
 }

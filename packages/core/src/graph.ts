@@ -73,6 +73,9 @@ export const CONDITIONS = {
   "wallet-unsupported": { fix: action("pay-face-id") },
   // tap stickers
   "sticker-revoked": { fix: null },
+  "card-link-taken": { fix: null },
+  "card-link-ended": { fix: null },
+  "card-not-yours": { fix: null },
   "sticker-kind": { fix: null },
   "sticker-limit": { fix: null },
 } as const satisfies Record<string, { fix: Fix | null; alt?: Fix; note?: boolean }>

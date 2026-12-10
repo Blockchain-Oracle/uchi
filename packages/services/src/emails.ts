@@ -512,7 +512,12 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
         : undefined,
     title: subject,
     lines: [
-      t(`email.card.${event}.body`, values),
+      t(
+        event === "details" && values.holder
+          ? "email.card.details.holder.body"
+          : `email.card.${event}.body`,
+        values,
+      ),
       // "not you? freeze it" where freezing helps: not once it is frozen, working again or stopped
       ...(event === "frozen" || event === "unfrozen" || event === "stopped"
         ? []

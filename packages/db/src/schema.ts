@@ -792,3 +792,27 @@ export const email = app.table(
   },
   (t) => [index("email_due").on(t.nextAt).where(sql`${t.status} = 'pending'`)],
 )
+
+/**
+ * A card shared with someone at home (acceptance/S04.md D-S04-12): a private link `/c/<code>` (32 random bytes; only
+ * its hash is kept). The first browser to tap "Keep this card on this phone" holds it (its device cookie); a new link
+ * or Stop sharing ends this one. Purchases made while it is held read "Mum · shop" to the sharer.
+ */
+export const cardShare = app.table(
+  "card_share",
+  {
+    id: text().primaryKey(),
+    cardId: text()
+      .notNull()
+      .references(() => card.id),
+    /** Who it's for, as the sharer wrote it ("Mum"), and the sharer's own name as they know them ("Ada"). */
+    name: text().notNull(),
+    sharerName: text().notNull(),
+    codeHash: text().notNull().unique(),
+    holderDeviceId: uuid().references(() => device.id),
+    claimedAt: at(),
+    endedAt: at(),
+    createdAt: created(),
+  },
+  (t) => [index("card_share_card").on(t.cardId, t.createdAt)],
+)

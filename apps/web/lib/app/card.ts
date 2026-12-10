@@ -3,9 +3,9 @@
  * The card's words built from its numbers (flows/card.md): the limit's sentence, what is left, a decline's reason
  * with its values, and the one Face ID step that makes or stops a card.
  */
-import type { CardPreparedAnswer, CardView, PurchaseView } from "@uchi/api"
+import type { CardDetailsAnswer, CardPreparedAnswer, CardView, PurchaseView } from "@uchi/api"
 import { t, tMaybe } from "@uchi/i18n"
-import { api } from "./client"
+import { api, type ShopAction, type TryKind } from "./client"
 import { usd } from "./format"
 import { signHash } from "./passkey"
 
@@ -107,3 +107,17 @@ export async function signCardOperation(prepared: CardPreparedAnswer): Promise<S
 /** Purchases still moving: their pages and the card follow them every couple of seconds. */
 export const purchaseOpen = (p: PurchaseView) =>
   p.status === "deciding" || p.status === "held" || p.status === "paid_some_held"
+
+/** What the panel calls: the owner's card routes, or (on `/c`) the holder's own. */
+export type TryOps = {
+  send: (kind: TryKind, cents?: number) => Promise<{ kind: string; issuerToken?: string }>
+  byIssuer: (token: string) => Promise<PurchaseView>
+  shop: (purchaseId: string, action: ShopAction) => Promise<{ kind: string }>
+  refresh: () => Promise<void>
+  /** Where a purchase opens (the holder's have no page of their own). */
+  purchaseHref: ((id: string) => string) | null
+}
+
+/** Where a shared card's holder gets its details session (no Face ID: they have no account). */
+export type DetailsLoad = () => Promise<CardDetailsAnswer>
+export type Refresh = () => Promise<void>

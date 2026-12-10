@@ -97,33 +97,54 @@ export function purchaseAmount(p: PurchaseView): string {
 }
 
 /** A purchase in a list: the kind of shop, the shop, the card and time, the amount and the state. */
-export function PurchaseRow({ p, card = true }: { p: PurchaseView; card?: boolean }) {
+export function PurchaseRow({
+  p,
+  card = true,
+  linked = true,
+}: {
+  p: PurchaseView
+  card?: boolean
+  /** A shared card's holder sees their purchases without a page of their own to open. */
+  linked?: boolean
+}) {
   const href = useHref()
+  const row = "flex items-center gap-3 rounded-lg px-4 py-3.5 @lg:gap-4 @lg:px-5"
+  const body = (
+    <>
+      <ShopGlyph kind={p.shopKind} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">
+          {p.by ? t("purchase.by", { name: p.by, shop: p.shop }) : p.shop}
+        </span>
+        <span className="block truncate text-body-sm text-mute">
+          {card ? `${t("home.recent.card", { name: p.cardName })} · ` : ""}
+          {clock(p.createdAt)}
+        </span>
+        <PurchasePill status={p.status} className="mt-1.5 @lg:hidden" />
+      </span>
+      <span
+        className={cn(
+          "amount shrink-0 font-display text-[17px] font-semibold tracking-[-0.02em]",
+          (p.status === "declined" || p.status === "late_back") && "text-mute line-through",
+        )}
+      >
+        {usd(purchaseAmount(p))}
+      </span>
+      <PurchasePill status={p.status} className="w-[150px] justify-center @max-lg:hidden" />
+    </>
+  )
   return (
     <li className="@container">
-      <Link
-        href={href(`/purchases/${p.id}`)}
-        className="flex items-center gap-3 rounded-lg px-4 py-3.5 transition-colors hover:bg-paper @lg:gap-4 @lg:px-5"
-      >
-        <ShopGlyph kind={p.shopKind} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{p.shop}</span>
-          <span className="block truncate text-body-sm text-mute">
-            {card ? `${t("home.recent.card", { name: p.cardName })} · ` : ""}
-            {clock(p.createdAt)}
-          </span>
-          <PurchasePill status={p.status} className="mt-1.5 @lg:hidden" />
-        </span>
-        <span
-          className={cn(
-            "amount shrink-0 font-display text-[17px] font-semibold tracking-[-0.02em]",
-            (p.status === "declined" || p.status === "late_back") && "text-mute line-through",
-          )}
+      {linked ? (
+        <Link
+          href={href(`/purchases/${p.id}`)}
+          className={cn(row, "transition-colors hover:bg-paper")}
         >
-          {usd(purchaseAmount(p))}
-        </span>
-        <PurchasePill status={p.status} className="w-[150px] justify-center @max-lg:hidden" />
-      </Link>
+          {body}
+        </Link>
+      ) : (
+        <div className={row}>{body}</div>
+      )}
     </li>
   )
 }

@@ -8,10 +8,12 @@ import type {
   CardDetailsAnswer,
   CardLimitRequest,
   CardPreparedAnswer,
+  CardShareView,
   CardsAnswer,
   CardTermsRequest,
   EmailOwnerKind,
   EmailView,
+  HolderView,
   LinkView,
   Me,
   NameCheckAnswer,
@@ -227,6 +229,29 @@ export const api = {
     }),
   shop: (purchaseId: string, action: ShopAction) =>
     call<{ kind: string }>("/api/cards/shop", { purchaseId, action }),
+  cardShare: (cardId: string, name: string, sharerName: string) =>
+    call<{ kind: "shared"; share: CardShareView; code: string } | Condition>("/api/cards/share", {
+      cardId,
+      name,
+      sharerName,
+    }),
+  cardShareStop: (cardId: string) => call<{ kind: "stopped" }>("/api/cards/share/stop", { cardId }),
+  claimShare: (code: string) =>
+    call<{ kind: "held"; shareId: string } | Condition>("/api/c/claim", { code }),
+  holder: (share: string) => call<HolderView>(`/api/c/${encodeURIComponent(share)}`),
+  holderTry: (share: string, kind: TryKind, cents?: number) =>
+    call<{ kind: "sent"; issuerToken: string } | { kind: string }>(
+      `/api/c/${encodeURIComponent(share)}/try`,
+      { kind, ...(cents ? { cents } : {}) },
+    ),
+  holderPurchaseByIssuer: (share: string, token: string) =>
+    call<PurchaseView>(
+      `/api/c/${encodeURIComponent(share)}/purchases/${encodeURIComponent(token)}?issuer=1`,
+    ),
+  holderShop: (share: string, purchaseId: string, action: ShopAction) =>
+    call<{ kind: string }>(`/api/c/${encodeURIComponent(share)}/shop`, { purchaseId, action }),
+  holderDetails: (share: string) =>
+    call<CardDetailsAnswer>(`/api/c/${encodeURIComponent(share)}/details`, {}),
   purchaseReclaim: (id: string) =>
     call<{ kind: "started" } | Condition>(
       `/api/cards/purchases/${encodeURIComponent(id)}/reclaim`,
@@ -248,5 +273,6 @@ export const keys = {
   rate: ["rate"] as const,
   cards: ["cards"] as const,
   card: (id: string) => ["card", id] as const,
+  holder: (share: string) => ["holder", share] as const,
   purchase: (id: string) => ["purchase", id] as const,
 }

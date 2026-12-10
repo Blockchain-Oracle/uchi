@@ -244,6 +244,16 @@ export const CardTryRequest = z.object({
   /** A custom amount in cents (the "Over your limit" chip sends more than the card allows). */
   cents: z.number().int().min(1).max(100_000).optional(),
 })
+/** Share this card (D-S04-12): who it's for, and the sharer's name as they know them. */
+export const ShareCardRequest = z.object({
+  cardId: z.string().min(4).max(64),
+  name: z.string().trim().min(1).max(30),
+  sharerName: z.string().trim().min(1).max(30),
+})
+/** `/c/<code>`: Keep this card on this phone. */
+export const ClaimShareRequest = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{43}$/) })
+/** The holder's Try the card (the card comes from the share this browser holds). */
+export const HolderTryRequest = CardTryRequest.omit({ cardId: true })
 export const ShopActionRequest = z.object({
   purchaseId: z.string().min(4).max(64),
   action: z.enum(["charge", "charge-less", "charge-more", "cancel", "refund", "expire"]),
@@ -312,6 +322,8 @@ export type CardAnswer = {
   purchases: PurchaseView[]
   owed: string
   limits: CardLimitView[]
+  /** Who it is shared with now, or was last (null if it never was). */
+  share: CardShareView | null
 }
 export type CardsAnswer = { cards: CardView[]; purchases: PurchaseView[]; owed: string }
 
@@ -328,6 +340,8 @@ export type PurchaseStatus =
 
 export type PurchaseView = {
   id: string
+  /** Who bought it, when the card was shared and held at the time ("Mum"); null for the card's owner. */
+  by: string | null
   /** The card issuer's id for it, last six characters (for help), and the hold's id on Aevum. */
   issuerRef: string
   holdId: string
@@ -515,3 +529,34 @@ export type AddEmailResult =
   | { kind: "invalid" }
   | { kind: "too-many" }
   | { kind: "not-yours" }
+
+/** A card's share as its owner sees it: who it's for, and whether the link was opened (D-S04-12). */
+export type CardShareView = {
+  id: string
+  name: string
+  sharerName: string
+  state: "sent" | "held" | "ended"
+  createdAt: string
+  claimedAt: string | null
+  endedAt: string | null
+}
+/** `/c/<code>` before anything is signed: whose card, and whether this browser may keep it. */
+export type OpenShareView = {
+  state: "open" | "mine" | "taken" | "ended"
+  shareId: string | null
+  name: string
+  sharerName: string
+  card: {
+    name: string
+    last4: string | null
+    state: CardState
+    cap: string
+    period: "day" | "week" | "30d"
+  }
+}
+/** The holder's page: the card, what's left, and only the purchases made while they hold it. */
+export type HolderView = {
+  share: { id: string; name: string; sharerName: string; claimedAt: string }
+  card: CardView
+  purchases: PurchaseView[]
+}

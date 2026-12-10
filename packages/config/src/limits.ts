@@ -83,3 +83,6 @@ export const EMAIL_LIMITS = {
   /** "Ends soon": this many days before a card's last day. */
   cardEndingDays: 3,
 } as const
+
+/** A card shared with someone at home (D-S04-12): names as typed, and the holder's tries a minute. */
+export const CARD_SHARE_LIMITS = { nameMax: 30, triesPerMinute: 6 } as const
