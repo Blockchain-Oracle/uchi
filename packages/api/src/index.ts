@@ -415,6 +415,23 @@ export type LinkView = {
 
 export type MadeLink = { kind: "made"; link: LinkView }
 
+/** A saved bill's page (D-S04-8): its payments and tokens, its links, and the name as last checked. */
+export type SavedBillView = {
+  id: string
+  label: string
+  kind: string
+  serviceId: string
+  number: string
+  variant: string | null
+  /** The name the owner accepted. */
+  verifiedName: string | null
+  /** When the biller was last asked, and what it answered then (null when it had no name). */
+  checkedAt: string | null
+  nameNow: string | null
+  payments: PrivatePayment[]
+  links: LinkView[]
+}
+
 export const LinkPayRequest = z.object({ previewId: z.string().min(4).max(64) })
 export const WalletPrepareRequest = z.object({
   previewId: z.string().min(4).max(64),

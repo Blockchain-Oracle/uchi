@@ -261,10 +261,13 @@ function Actions({ p }: { p: PrivatePayment }) {
     <div className="flex flex-col gap-4">
       {delivered && saved.isSuccess ? (
         isSaved ? (
-          <p className="flex items-center gap-2 text-body-sm text-mute">
+          <Link
+            href={href(`/bills/${isSaved.id}`)}
+            className="flex w-fit items-center gap-2 text-body-sm text-mute hover:text-ink hover:underline"
+          >
             <BadgeCheck className="size-4 text-delivered" aria-hidden />
             {t("payment.action.saved", { label: isSaved.label })}
-          </p>
+          </Link>
         ) : (
           <Panel>
             <form

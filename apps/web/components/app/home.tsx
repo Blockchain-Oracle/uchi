@@ -670,7 +670,11 @@ export function Saved({
                 grid ? "" : "w-[248px] shrink-0 snap-start",
               )}
             >
-              <div className="flex items-center gap-3">
+              <Link
+                href={href(`/bills/${b.id}`)}
+                aria-label={t("bill.open", { label: b.label })}
+                className="-m-2 flex items-center gap-3 rounded-lg p-2 hover:bg-paper"
+              >
                 <BillerLogo serviceId={b.serviceId} kind={b.kind} tile size="size-11" />
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{b.label}</p>
@@ -679,7 +683,7 @@ export function Saved({
                     <span className="digits">•••• {b.number.slice(-4)}</span>
                   </p>
                 </div>
-              </div>
+              </Link>
               <ButtonLink
                 href={`${href(`/pay/${b.kind}`)}?${q}`}
                 variant="secondary"

@@ -77,8 +77,11 @@ export function NameCard({
   onChangeNumber,
   onRetry,
   values = {},
+  save,
 }: {
   biller: string
+  /** Signed in: Save this bill, under the name. */
+  save?: ReactNode
   answer: NameCheckAnswer | undefined
   /** Words for a refusal the server sends bare (biller, numberKind, last4). */
   values?: Record<string, string>
@@ -177,6 +180,7 @@ export function NameCard({
           {t("pay.name.change")}
         </Button>
       </div>
+      {save}
     </div>
   )
 }

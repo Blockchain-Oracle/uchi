@@ -33,6 +33,8 @@ import {
 } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { naira, usd } from "@/lib/app/format"
+import { SaveBill } from "../bills/save-bill"
+import { AskSheet } from "../links/ask-sheet"
 import { Review } from "./review"
 import { NameCard, Step } from "./sections"
 import { billersOf, numberValues, planName, type Spec, specFor } from "./spec"
@@ -49,6 +51,9 @@ type Draft = {
   phone: string
   numberDone: boolean
   named: boolean
+  /** Opened from a saved bill's "Ask someone to pay": the last button asks instead of paying. */
+  asking: boolean
+  saved: string | null
 }
 
 const PHONE_KEY = "uchi.contactPhone"
@@ -69,6 +74,8 @@ function fromParams(p: URLSearchParams, kind: BillKind): Draft {
     phone: p.get("phone") ?? "",
     numberDone: Boolean(biller && okNumber),
     named: p.get("ok") === "1",
+    asking: p.get("ask") === "1",
+    saved: p.get("saved"),
   }
 }
 
@@ -83,6 +90,8 @@ function toParams(d: Draft): string {
   if (d.qty > 1) q.set("qty", String(d.qty))
   if (d.phone) q.set("phone", d.phone)
   if (d.named) q.set("ok", "1")
+  if (d.asking) q.set("ask", "1")
+  if (d.saved) q.set("saved", d.saved)
   return q.toString()
 }
 
@@ -92,6 +101,7 @@ export function PayFlow({ kind }: { kind: BillKind }) {
   const me = useMe().data
   const [d, setD] = useState<Draft>(() => fromParams(new URLSearchParams(params?.toString()), kind))
   const [reviewing, setReviewing] = useState(false)
+  const [askOpen, setAskOpen] = useState(false)
   const [restored, setRestored] = useState(false)
 
   // a draft survives refresh and back (D-S02-27): the URL first, then this tab's last draft of this kind
@@ -335,6 +345,17 @@ export function PayFlow({ kind }: { kind: BillKind }) {
             }
             loading={!TEST_NUMBERS_WITHOUT_NAME_CHECK.includes(d.number) && nameQ.isPending}
             onYes={() => set({ named: true })}
+            save={
+              me?.signedIn && nameQ.data?.kind === "found" ? (
+                <SaveBill
+                  kind={kind}
+                  serviceId={d.biller}
+                  number={d.number}
+                  variant={kind === "electricity" ? d.meterType : null}
+                  verifiedName={nameQ.data.name}
+                />
+              ) : null
+            }
             onChangeNumber={() => resetFrom("number")}
             onRetry={() => void nameQ.refetch()}
             values={numberValues(kind, d.biller ?? "", d.number, billerName, (k) =>
@@ -367,7 +388,8 @@ export function PayFlow({ kind }: { kind: BillKind }) {
                 dollars={dollars}
                 minKobo={minKobo}
                 problem={amountProblem}
-                balance={me?.signedIn ? me.balance : null}
+                // asking someone else to pay: this account's balance doesn't matter
+                balance={me?.signedIn && !d.asking ? me.balance : null}
               />
             ) : spec.amount === "count" ? (
               <CountInput
@@ -427,10 +449,11 @@ export function PayFlow({ kind }: { kind: BillKind }) {
               onClick={() => {
                 if (spec.contactPhone === "field" && !isTest)
                   localStorage.setItem(PHONE_KEY, d.phone)
-                setReviewing(true)
+                if (d.asking) setAskOpen(true)
+                else setReviewing(true)
               }}
             >
-              {t("pay.amount.review")}
+              {d.asking ? t("bill.ask") : t("pay.amount.review")}
             </Button>
           </div>
         </Step>
@@ -453,6 +476,17 @@ export function PayFlow({ kind }: { kind: BillKind }) {
             name: found?.name ?? null,
           }}
           sms={spec.contactPhone !== "none" ? (ask.phone ?? null) : null}
+        />
+      ) : null}
+      {d.biller && d.asking ? (
+        <AskSheet
+          open={askOpen}
+          onClose={() => setAskOpen(false)}
+          ask={ask}
+          name={found?.name ?? null}
+          usdNow={dollars?.toString() ?? null}
+          signedIn={me?.signedIn === true}
+          {...(d.saved ? { savedBillId: d.saved } : {})}
         />
       ) : null}
     </div>

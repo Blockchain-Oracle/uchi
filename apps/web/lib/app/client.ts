@@ -17,6 +17,7 @@ import type {
   PrivatePayment,
   PublicPayment,
   PurchaseView,
+  SavedBillView,
   WalletPrepared,
 } from "@uchi/api"
 import type { BillKind } from "@uchi/config"
@@ -112,6 +113,19 @@ export const api = {
     ),
   savedBills: () => call<{ bills: SavedBill[] }>("/api/saved-bills"),
   saveBill: (b: Omit<SavedBill, "id">) => call<{ bill: SavedBill }>("/api/saved-bills", b),
+  savedBill: (id: string) =>
+    call<{ bill: SavedBillView }>(`/api/saved-bills/${encodeURIComponent(id)}`),
+  checkBill: (id: string) =>
+    call<{ name: string | null; changed: boolean; condition: string | null }>(
+      `/api/saved-bills/${encodeURIComponent(id)}/check`,
+      {},
+    ),
+  confirmBill: (id: string) =>
+    call<{ confirmed: boolean }>(`/api/saved-bills/${encodeURIComponent(id)}/confirm`, {}),
+  renameBill: (id: string, label: string) =>
+    call<{ label: string }>(`/api/saved-bills/${encodeURIComponent(id)}/rename`, { label }),
+  deleteBill: (id: string) =>
+    call<{ deleted: boolean }>(`/api/saved-bills/${encodeURIComponent(id)}/delete`, {}),
   registerOptions: () =>
     call<{ challengeId: string; options: unknown }>("/api/auth/register/options", {}),
   registerVerify: (challengeId: string, response: unknown) =>
@@ -200,6 +214,7 @@ export const keys = {
   payments: ["payments"] as const,
   payment: (id: string) => ["payment", id] as const,
   savedBills: ["saved-bills"] as const,
+  savedBill: (id: string) => ["saved-bill", id] as const,
   catalogue: (kind: string) => ["catalogue", kind] as const,
   rate: ["rate"] as const,
   cards: ["cards"] as const,

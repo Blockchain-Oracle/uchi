@@ -10,12 +10,15 @@ const VARIANT: Record<Variant, string> = {
   // the one action per view: an ink pill, paper words (DESIGN.md § Components)
   primary: "bg-ink text-on-ink hover:bg-ink/85 disabled:bg-ink/40 aria-disabled:bg-ink/40",
   // outline on paper or white, beside the ink pill
-  secondary: "border border-rule bg-card text-ink hover:bg-paper",
+  secondary:
+    "border border-rule bg-card text-ink hover:bg-paper disabled:text-mute disabled:hover:bg-card aria-disabled:text-mute",
   // chips, presets, quiet actions: sunken wash
-  quiet: "bg-wash text-ink hover:bg-[color-mix(in_oklab,var(--color-wash),var(--color-ink)_6%)]",
-  plain: "px-0! font-semibold text-ink underline-offset-4 hover:underline",
+  quiet:
+    "bg-wash text-ink hover:bg-[color-mix(in_oklab,var(--color-wash),var(--color-ink)_6%)] disabled:text-mute disabled:hover:bg-wash aria-disabled:text-mute",
+  plain:
+    "px-0! font-semibold text-ink underline-offset-4 hover:underline disabled:text-mute disabled:hover:no-underline",
   // inside an ink card: a paper pill
-  onInk: "bg-on-ink text-ink hover:bg-white",
+  onInk: "bg-on-ink text-ink hover:bg-white disabled:opacity-60 disabled:hover:bg-on-ink",
 }
 const SIZE: Record<Size, string> = {
   lg: "h-12 px-6 text-[16px]",
