@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor P as Person (Face ID)
+  participant U as Uchi web
+  participant B as Biller (Paybeta / VTpass)
+  participant E as BillEscrow on Aevum
+  participant W as Uchi worker
+  P->>U: Ikeja Electric, meter 1111111111111, ₦1,000
+  U->>B: Whose meter is this?
+  B-->>U: The holder's name, from the biller's record
+  U-->>P: "Is this them?" + price in tUSD8, quote signed for 60 s
+  P->>E: One passkey signature: fund the order (gas paid by BillPaymaster)
+  Note over E: The dollars wait here.<br/>Only two ways out: the settlement address, or back to the payer.
+  E-->>W: OrderFunded
+  W->>B: Buy, under our own request id (row saved first)
+  alt Delivered
+    B-->>W: Token 2636 …7802
+    W->>E: release(order) to settlement
+    W-->>P: Delivered, with the token
+  else Failed
+    B-->>W: Failed
+    W->>E: refund(order) to the payer
+  else No answer by the deadline
+    Note over E: Anyone may call refundExpired(order):<br/>the money comes back by itself
+  end

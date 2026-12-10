@@ -1,0 +1,46 @@
+flowchart TB
+  subgraph People["Who pays"]
+    direction LR
+    You["You<br/>Face ID passkey"]
+    Family["Family abroad<br/>a pay link, any wallet"]
+    AI["An AI app<br/>Claude, ChatGPT (MCP)"]
+    Client["A client<br/>pays your invoice"]
+  end
+
+  subgraph Uchi["Uchi servers"]
+    direction LR
+    Web["Web app + MCP server<br/>quotes, name check, OAuth"]
+    Worker["Worker<br/>buy, requery, release, refund"]
+    Gateway["Card gateway<br/>answers Lithic within 4.5 s"]
+  end
+
+  subgraph Aevum["Aevum testnet (chain 44005), tUSD8"]
+    direction LR
+    Account["BillAccount<br/>ERC-4337 passkey account<br/>+ BillPaymaster (no gas)"]
+    Allow["Allowances<br/>caps, bills, shop kinds, end date"]
+    Escrow["BillEscrow<br/>held until delivered"]
+    Holds["CardHolds<br/>held until the shop charges"]
+    Inv["Invoices + InvoiceInboxes<br/>signed, paid once"]
+  end
+
+  subgraph World["Providers' test systems"]
+    direction LR
+    Billers["Billers<br/>Paybeta, VTpass, Africa's Talking"]
+    Lithic["Card issuer<br/>Lithic"]
+  end
+
+  You --> Web
+  Family --> Web
+  AI --> Web
+  Client --> Inv
+  Web -- "user operation, QDay bundler" --> Account
+  Account --> Escrow
+  Account --> Allow
+  Allow --> Escrow
+  Allow --> Holds
+  Inv -- "dollars land" --> Account
+  Escrow -- "order funded" --> Worker
+  Worker -- "buy" --> Billers
+  Worker -- "release or refund" --> Escrow
+  Lithic -- "approve?" --> Gateway
+  Gateway -- "hold first" --> Holds

@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  participant S as Shop (Lithic simulator)
+  participant L as Lithic
+  participant G as Uchi card gateway
+  participant A as Allowances
+  participant H as CardHolds on Aevum
+  S->>L: $3.20 at a food shop
+  L->>G: Approve? (Lithic waits 6 s)
+  G->>A: holdWithSig: inside the card's limit and shop kinds?
+  A->>H: Hold $3.20 from the person's own account
+  Note over H: Mined in 2.0 s at the median,<br/>3.0 s at worst (20 runs, 9 Dec)
+  H-->>G: Hold mined
+  G-->>L: Approve (decided within 4.5 s)
+  alt The shop charges
+    L-->>G: Cleared
+    G->>H: capture to settlement
+  else The shop never charges
+    Note over H: releaseExpired: anyone can send it back
+  end
