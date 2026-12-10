@@ -900,8 +900,8 @@ export async function eraseAccount(db: Db, accountId: string): Promise<void> {
     .where(and(eq(card.accountId, accountId), inArray(card.state, ["making", "ready", "frozen"])))
     .returning({ id: card.id })
   for (const c of liveCards) await closeAtIssuer(db, c.id)
+  // read before the addresses go; sent once the erase has committed, so a stopped erase's retries don't send it again
   const to = await confirmedFor(db, { kind: "account", id: accountId })
-  for (const m of to) await sendAccountDeletedEmail(m.address, a.address).catch(() => false)
 
   await db.transaction(async (tx) => {
     const payments = tx
@@ -1022,6 +1022,7 @@ export async function eraseAccount(db: Db, accountId: string): Promise<void> {
       })
       .where(eq(account.id, accountId))
   })
+  for (const m of to) await sendAccountDeletedEmail(m.address, a.address).catch(() => false)
 }
 
 /** The sweep's part: a deletion whose operation was mined but whose erase stopped (a crash) is finished. */
