@@ -42,7 +42,8 @@ export function SendRow({ s }: { s: SendView }) {
           {usd(s.amount)}
         </span>
         {s.tx ? (
-          <span className="inline-flex items-center gap-1 text-body-sm text-mute">
+          // phones: the whole row is the way to Aevum, so the time keeps the width
+          <span className="inline-flex items-center gap-1 text-body-sm text-mute max-sm:hidden">
             {t("activity.send.onAevum")}
             <ArrowUpRight className="size-3.5" aria-hidden />
           </span>

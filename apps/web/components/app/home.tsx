@@ -183,7 +183,7 @@ function Balance({
     : null
   // phone tiles on max-sm variants: cn only joins, so a plain class can lose to the button's own size by CSS order
   const action =
-    "max-sm:h-auto max-sm:flex-col max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1.5 max-sm:py-3 max-sm:text-center max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-normal sm:text-sm"
+    "max-sm:h-auto max-sm:flex-col max-sm:justify-start max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1.5 max-sm:py-3 max-sm:text-center max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-normal sm:text-sm"
   return (
     <section
       aria-labelledby="balance"
