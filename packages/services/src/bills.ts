@@ -6,14 +6,16 @@
 import type { BillAsk } from "@uchi/api"
 import {
   ALL_TEST_NUMBERS,
-  NIGERIA_BILLERS,
+  abroadOf,
+  BILLERS,
   TEST_CONTACT_PHONE,
   TEST_NUMBERS_WITHOUT_NAME_CHECK,
+  VTPASS_FOREIGN_PRODUCT_NAME,
 } from "@uchi/config"
 import type { ConditionId, SecretNeeded } from "@uchi/core"
 import type { Db } from "@uchi/db"
-import type { BillRequest } from "@uchi/providers"
-import { serviceRow, variationRow } from "./catalogue.ts"
+import { AT_PRODUCT_NAME, type BillRequest } from "@uchi/providers"
+import { plansFor, serviceRow, variationRow } from "./catalogue.ts"
 
 export type Bill = {
   request: BillRequest
@@ -33,19 +35,19 @@ export type Bill = {
 export type BillProblem =
   | { kind: "condition"; id: ConditionId; values: Record<string, string> }
   /** The ask is missing a field this product needs: a bad request, not a condition to show. */
-  | { kind: "invalid"; field: "variant" | "kobo" | "phone" | "plan" }
+  | { kind: "invalid"; field: "variant" | "kobo" | "phone" | "plan" | "number" }
 const problem = (id: ConditionId, values: Record<string, string> = {}): BillProblem => ({
   kind: "condition",
   id,
   values,
 })
-const invalid = (field: "variant" | "kobo" | "phone" | "plan"): BillProblem => ({
+const invalid = (field: "variant" | "kobo" | "phone" | "plan" | "number"): BillProblem => ({
   kind: "invalid",
   field,
 })
 
-const inKind = (kind: keyof typeof NIGERIA_BILLERS, serviceId: string) =>
-  (NIGERIA_BILLERS[kind] as readonly string[]).includes(serviceId)
+const inKind = (kind: keyof typeof BILLERS, serviceId: string) =>
+  (BILLERS[kind] as readonly string[]).includes(serviceId)
 
 /** Where VTpass texts the token: the payer's phone, or the sandbox's success line on a test number. */
 const contact = (ask: BillAsk) =>
@@ -99,6 +101,46 @@ export async function resolveBill(db: Db, ask: BillAsk): Promise<Bill | BillProb
         kobo,
         quantity: 1,
         secret: "none",
+        check: { kind: "none" },
+      }
+    }
+    case "airtime-abroad": {
+      // `kobo` is hundredths of the country's currency, in whole units; the number carries the calling code
+      const a = abroadOf(ask.serviceId)
+      if (!a) return problem("biller-unavailable")
+      if (kobo === null || kobo % 100n !== 0n) return invalid("kobo")
+      const fits =
+        ask.number.startsWith(a.prefix) && ask.number.length === a.prefix.length + a.localDigits
+      if (!fits && !testNumber) return invalid("number")
+      const common = { ...base, kobo, quantity: 1, secret: "none" as const }
+      if (a.provider === "africastalking") {
+        return {
+          ...common,
+          productName: AT_PRODUCT_NAME,
+          request: {
+            kind: "at-airtime",
+            serviceId: ask.serviceId,
+            phone: ask.number,
+            currency: a.currency,
+            kobo,
+          },
+          check: { kind: "none" },
+        }
+      }
+      const topup = (await plansFor(db, ask.serviceId)).find((v) => !v.fixed)
+      if (!topup || !a.vtpassOperator) return problem("biller-unavailable")
+      return {
+        ...common,
+        productName: VTPASS_FOREIGN_PRODUCT_NAME,
+        request: {
+          kind: "foreign-airtime",
+          serviceId: ask.serviceId,
+          phone: ask.number,
+          countryCode: a.country,
+          operatorId: a.vtpassOperator,
+          variationCode: topup.code,
+          kobo,
+        },
         check: { kind: "none" },
       }
     }

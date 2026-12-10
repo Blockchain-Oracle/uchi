@@ -7,16 +7,18 @@ import type { BillAsk, Preview } from "@uchi/api"
 import { billHash, hashOrder, type Order, orderTypedData, recipientHash } from "@uchi/chain"
 import {
   BILL_LIMITS,
+  currencyOf,
   DELIVERY_WINDOW_MS,
   QUOTE_TTL_MS,
   TEST_DELIVERY_WINDOW_MS,
   TEST_NUMBERS_NEVER_DELIVER,
 } from "@uchi/config"
-import { can, formatRate, sameName, usdForKobo } from "@uchi/core"
+import { can, formatRateIn, sameName, usdForKobo } from "@uchi/core"
 import { type Db, quote } from "@uchi/db"
 import { and, eq, isNull } from "drizzle-orm"
 import { type Hex, zeroHash } from "viem"
 import { privateKeyToAccount } from "viem/accounts"
+import { abroadRate } from "./abroad.ts"
 import { type Bill, type BillProblem, isProblem, resolveBill } from "./bills.ts"
 import { serviceRow } from "./catalogue.ts"
 import { intakePaused } from "./chain.ts"
@@ -62,7 +64,9 @@ export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Pri
     customerMin = r.minimumKobo
   }
 
-  const rate = await latestRate(db)
+  // airtime abroad is priced in its own currency, at its own rate (D-S06-17); everything else in naira
+  const abroad = ask.kind === "airtime-abroad" ? await abroadRate(db, ask.serviceId, now) : null
+  const rate = ask.kind === "airtime-abroad" ? (abroad?.rate ?? null) : await latestRate(db)
   const service = await serviceRow(db, ask.serviceId)
   const usd = rate ? usdForKobo(bill.kobo, rate.rate) : 0n
   // a typed amount is held to the biller's limits (and the customer's own minimum); a plan's price is the plan's
@@ -79,12 +83,13 @@ export async function price(db: Db, ask: BillAsk, now = Date.now()): Promise<Pri
       billerUp: service?.up ?? false,
       billerOn: service?.on ?? false,
       paused: await intakePaused(),
-      rateStale: rateIsStale(rate, now),
+      rateStale: ask.kind === "airtime-abroad" ? !abroad || abroad.stale : rateIsStale(rate, now),
       kobo: bill.kobo,
       minKobo,
       maxKobo: typed ? (service?.maxKobo ?? null) : null,
       usd,
       maxItemUsd: BILL_LIMITS.maxItem,
+      currency: currencyOf(ask.serviceId),
     },
   })
   if (!verdict.ok) {
@@ -115,7 +120,10 @@ export function previewOf(row: QuoteRow, now = Date.now()): Preview {
     kobo: row.kobo.toString(),
     usd: row.usd.toString(),
     rate: {
-      text: formatRate({ scaled: BigInt(row.rateScaled), decimals: row.rateDecimals }),
+      text: formatRateIn(
+        { scaled: BigInt(row.rateScaled), decimals: row.rateDecimals },
+        currencyOf((row.ask as BillAsk).serviceId),
+      ),
       source: row.rateSource,
       at: row.rateAt.toISOString(),
     },

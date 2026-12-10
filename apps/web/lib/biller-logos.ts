@@ -1,6 +1,7 @@
 import type { BillerId } from "@uchi/config"
 
-/** Each biller's real logo (128 px squares in `public/logos`). Data plans share their network's logo. */
+/** Each biller's real logo (128 px squares in `public/logos`). Data plans share their network's logo; airtime abroad
+ * shows its country's flag. */
 export const BILLER_LOGO: Record<BillerId, string> = {
   "ikeja-electric": "/logos/disco/ikedc.png",
   "eko-electric": "/logos/disco/ekedc.png",
@@ -28,6 +29,17 @@ export const BILLER_LOGO: Record<BillerId, string> = {
   showmax: "/logos/showmax.png",
   waec: "/logos/waec.png",
   jamb: "/logos/jamb.png",
+  // airtime abroad: the country's flag (flag-icons, MIT; CREDITS.md)
+  "airtime-gh": "/logos/flags/gh.svg",
+  "airtime-cm": "/logos/flags/cm.svg",
+  "airtime-rw": "/logos/flags/rw.svg",
+  "airtime-sz": "/logos/flags/sz.svg",
+  "airtime-ke": "/logos/flags/ke.svg",
+  "airtime-ug": "/logos/flags/ug.svg",
+  "airtime-tz": "/logos/flags/tz.svg",
+  "airtime-za": "/logos/flags/za.svg",
+  "airtime-zm": "/logos/flags/zm.svg",
+  "airtime-mw": "/logos/flags/mw.svg",
 }
 
 /**

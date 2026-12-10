@@ -6,8 +6,8 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto"
 import type { AddEmailResult, EmailView } from "@uchi/api"
-import { APEX_DOMAIN, EMAIL_LIMITS, MINUTE, SUPPORT_EMAIL } from "@uchi/config"
-import { formatNaira, formatUsd, maskName, numberKindOf } from "@uchi/core"
+import { APEX_DOMAIN, currencyOf, EMAIL_LIMITS, MINUTE, SUPPORT_EMAIL } from "@uchi/config"
+import { formatBillAmount, formatNaira, formatUsd, maskName, numberKindOf } from "@uchi/core"
 import { card, type Db, email, emailAddress, payLink, payment } from "@uchi/db"
 import { type MessageKey, t, tMaybe } from "@uchi/i18n"
 import { and, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm"
@@ -418,7 +418,7 @@ async function render(db: Db, row: Row, a: Address): Promise<Mail | null> {
     if (!p) return null
     const asker = row.data?.role === "asker"
     const name = biller(p.serviceId)
-    const naira = formatNaira(p.kobo)
+    const naira = formatBillAmount(p.kobo, currencyOf(p.serviceId))
     const numberKind = t(`pay.number.title.${numberKindOf(p.kind, p.serviceId)}`).toLowerCase()
     const last4 = p.number.slice(-4)
     const cta =

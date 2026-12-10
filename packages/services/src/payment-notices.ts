@@ -3,7 +3,8 @@
  * waiting (once), refunded, an AI app's payment, and a family member paying a link (to its asker). An auto top-up's
  * delivery is told by the scheduler, with its bill's name.
  */
-import { formatNaira, formatUsd } from "@uchi/core"
+import { currencyOf } from "@uchi/config"
+import { formatBillAmount, formatUsd } from "@uchi/core"
 import { account, agentAllowance, oauthGrant, payLink, savedBill } from "@uchi/db"
 import { t, tMaybe } from "@uchi/i18n"
 import { and, eq, like } from "drizzle-orm"
@@ -44,7 +45,7 @@ export async function paymentNotices(db: NoticeDb, p: PaymentRow, was: string): 
   if (p.status === was) return
   const values = {
     biller: biller(p.serviceId),
-    naira: formatNaira(p.kobo),
+    naira: formatBillAmount(p.kobo, currencyOf(p.serviceId)),
     usd: formatUsd(p.usd),
     last4: p.numberLast4,
   }

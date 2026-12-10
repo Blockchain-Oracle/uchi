@@ -1,15 +1,15 @@
 /**
- * The billers and plans Uchi sells, read from VTpass's catalogue (hourly, by the worker) into `catalogue_*`. A
+ * Nigeria's billers and plans, read from VTpass's catalogue (hourly, by the worker) into `catalogue_*`. A
  * biller's minimum and maximum, and every plan's price, come only from here, never from code.
  */
-import { BILL_KINDS, type BillKind, NIGERIA_BILLERS } from "@uchi/config"
+import { HOME_KINDS, type HomeKind, NIGERIA_BILLERS } from "@uchi/config"
 import { koboFromProvider } from "@uchi/core"
 import { catalogueService, catalogueVariation, type Db } from "@uchi/db"
 import { and, eq, sql } from "drizzle-orm"
 import { vtpass } from "./vtpass.ts"
 
-/** VTpass's category for each kind. */
-const CATEGORY: Record<BillKind, string> = {
+/** VTpass's category for each of Nigeria's kinds (airtime abroad is read by `abroad.ts`). */
+const CATEGORY: Record<HomeKind, string> = {
   electricity: "electricity-bill",
   airtime: "airtime",
   data: "data",
@@ -49,7 +49,7 @@ const naira = (v: unknown): bigint | null => {
 export async function refreshCatalogue(db: Db): Promise<{ services: number; variations: number }> {
   let services = 0
   let variations = 0
-  for (const kind of BILL_KINDS) {
+  for (const kind of HOME_KINDS) {
     const ours = new Set<string>(NIGERIA_BILLERS[kind])
     const answer = await vtpass().services(CATEGORY[kind])
     const content = (answer?.body as { content?: ServiceAnswer[] } | null)?.content ?? []

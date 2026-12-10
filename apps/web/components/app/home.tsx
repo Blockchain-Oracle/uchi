@@ -8,7 +8,7 @@ import type {
   PurchaseView,
   SendView,
 } from "@uchi/api"
-import { BILL_KINDS, type BillerId, NIGERIA_BILLERS } from "@uchi/config"
+import { BILL_KINDS, BILLERS, type BillerId } from "@uchi/config"
 import { nairaAbout } from "@uchi/core"
 import { t, tMaybe } from "@uchi/i18n"
 import {
@@ -39,7 +39,7 @@ import { refusalWords } from "@/lib/app/allowance"
 import { useHref } from "@/lib/app/base"
 import { api, type BillBadges, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
-import { clock, naira, usd } from "@/lib/app/format"
+import { billAmount, clock, naira, usd } from "@/lib/app/format"
 import { BILLER_LOGO, QDAY_LOGO } from "@/lib/biller-logos"
 import { AddMoney } from "./add-money"
 import { PurchaseRow } from "./card/purchase-row"
@@ -53,7 +53,7 @@ import { SendRow } from "./send-row"
 const INTRO_KEY = "uchi.intro.seen"
 
 /**
- * Home: what needs you, the balance in an ink card with the card beside it (Uchi is bills and a card), the five kinds
+ * Home: what needs you, the balance in an ink card with the card beside it (Uchi is bills and a card), the six kinds
  * of bill, saved bills and recent payments (DESIGN.md § Screens, Home).
  */
 export function Home() {
@@ -528,7 +528,10 @@ function Intro() {
   )
 }
 
-/** The five kinds as white tiles with their billers' real logos; electricity takes the full row (DESIGN.md § Kind tile). */
+/**
+ * The six kinds as white tiles with their billers' real logos; electricity and airtime abroad take a full row each
+ * (DESIGN.md § Kind tile).
+ */
 export function Kinds({ title = true }: { title?: boolean }) {
   const href = useHref()
   return (
@@ -538,10 +541,11 @@ export function Kinds({ title = true }: { title?: boolean }) {
       ) : null}
       <ul className="grid grid-cols-2 gap-3 sm:gap-4">
         {BILL_KINDS.map((kind) => {
-          const billers = NIGERIA_BILLERS[kind] as readonly BillerId[]
+          const billers = BILLERS[kind] as readonly BillerId[]
           // data plans repeat their network's logo: one disc per brand
           const logos = [...new Set(billers.map((b) => BILLER_LOGO[b]))]
-          const wide = kind === "electricity"
+          // electricity and airtime abroad take a full row each: six kinds close in even rows
+          const wide = kind === "electricity" || kind === "airtime-abroad"
           return (
             <li key={kind} className={cn("min-w-0", wide && "col-span-2")}>
               <Link
@@ -841,7 +845,7 @@ function YourLinks({ links }: { links: LinkView[] }) {
                 </span>
               </span>
               <span className="amount shrink-0 font-display text-[17px] font-semibold tracking-[-0.02em]">
-                {naira(l.bill.kobo)}
+                {billAmount(l.bill.kobo, l.bill.serviceId)}
               </span>
               <ChevronRight className="size-4 shrink-0 text-mute max-sm:hidden" aria-hidden />
             </Link>

@@ -1,7 +1,7 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LinkView, PrivatePayment, SavedBillView, StickerView } from "@uchi/api"
-import { STICKER_KINDS } from "@uchi/config"
+import { NO_SCHEDULE_KINDS, STICKER_KINDS } from "@uchi/config"
 import { t, tMaybe } from "@uchi/i18n"
 import {
   ArrowLeft,
@@ -31,7 +31,7 @@ import { Sheet } from "@/components/ui/sheet"
 import { autoLive, autoStatus, runAmount, runDate, scheduleWords } from "@/lib/app/auto"
 import { useHref } from "@/lib/app/base"
 import { api, keys } from "@/lib/app/client"
-import { dateTime, fours, naira, usd } from "@/lib/app/format"
+import { billAmount, dateTime, fours, usd } from "@/lib/app/format"
 
 /**
  * A saved bill (surfaces/web-app.md § a saved bill): its name as the biller gives it now, Pay and Ask someone to
@@ -142,7 +142,7 @@ function Bill({ b }: { b: SavedBillView }) {
         )}
       </Panel>
 
-      {b.kind !== "exam" ? <Automatic b={b} /> : null}
+      {!NO_SCHEDULE_KINDS.includes(b.kind) ? <Automatic b={b} /> : null}
 
       {tokens.length > 0 ? <Tokens tokens={tokens} /> : null}
 
@@ -445,7 +445,7 @@ function Tokens({ tokens }: { tokens: PrivatePayment[] }) {
                 href={href(`/payments/${p.id}`)}
                 className="text-[13px] text-mute hover:text-ink hover:underline"
               >
-                {naira(p.kobo)}
+                {billAmount(p.kobo, p.serviceId)}
                 {p.secrets?.units ? ` · ${t("bill.token.units", { units: p.secrets.units })}` : ""}{" "}
                 · {dateTime(p.createdAt)}
               </Link>
@@ -472,7 +472,9 @@ function Links({ links }: { links: LinkView[] }) {
               className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-paper"
             >
               <span className="min-w-0">
-                <span className="block font-semibold">{naira(l.bill.kobo)}</span>
+                <span className="block font-semibold">
+                  {billAmount(l.bill.kobo, l.bill.serviceId)}
+                </span>
                 <span className="block truncate text-[13px] text-mute">
                   {l.askedBy}
                   {l.note ? ` · ${l.note}` : ""}
@@ -536,7 +538,10 @@ function Stickers({
                 <p className="truncate font-semibold">
                   {s.label}
                   {s.presetKobo ? (
-                    <span className="font-normal text-mute"> · {naira(s.presetKobo)}</span>
+                    <span className="font-normal text-mute">
+                      {" "}
+                      · {billAmount(s.presetKobo, b.serviceId)}
+                    </span>
                   ) : null}
                 </p>
                 <p

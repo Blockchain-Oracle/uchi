@@ -122,6 +122,9 @@ export type BillAskBody = {
 export const api = {
   me: () => call<Me>("/api/me"),
   rate: () => call<Rate>("/api/rate"),
+  /** Airtime abroad's units per dollar, for one country's biller. */
+  rateFor: (serviceId: string) =>
+    call<Rate>(`/api/rate?serviceId=${encodeURIComponent(serviceId)}`),
   catalogue: (kind: string) =>
     call<{ services: CatalogueService[]; plans: CataloguePlan[] }>(
       `/api/catalogue?kind=${encodeURIComponent(kind)}`,
@@ -421,6 +424,7 @@ export const keys = {
   email: (owner: string, id?: string) => ["email", owner, id ?? ""] as const,
   catalogue: (kind: string) => ["catalogue", kind] as const,
   rate: ["rate"] as const,
+  rateFor: (serviceId: string) => ["rate", serviceId] as const,
   cards: ["cards"] as const,
   card: (id: string) => ["card", id] as const,
   holder: (share: string) => ["holder", share] as const,

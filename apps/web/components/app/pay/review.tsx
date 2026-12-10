@@ -25,7 +25,7 @@ import { TestNetworkChip } from "@/components/ui/qday"
 import { Sheet } from "@/components/ui/sheet"
 import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody, keys } from "@/lib/app/client"
-import { clock, countdown, naira, phoneGroups, usd } from "@/lib/app/format"
+import { billAmount, clock, countdown, phoneGroups, rateSource, usd } from "@/lib/app/format"
 import { createAccount, signHash, signIn, useMethodKind, useMethodName } from "@/lib/app/passkey"
 import { AskSheet } from "../links/ask-sheet"
 import { numberValues } from "./spec"
@@ -334,7 +334,9 @@ export function Review({
                 <dl className="flex flex-col gap-2.5 border-t border-dashed border-rule px-4 py-4 text-[14px]">
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-mute">{t("pay.review.bill")}</dt>
-                    <dd className="amount font-semibold">{naira(preview.kobo)}</dd>
+                    <dd className="amount font-semibold">
+                      {billAmount(preview.kobo, ask.serviceId)}
+                    </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="shrink-0 text-mute">{t("pay.review.rateLine")}</dt>
@@ -343,8 +345,7 @@ export function Review({
                       {t("pay.review.rate", { rate: preview.rate.text })}
                       <span className="block text-[13px] font-normal text-mute">
                         {t("pay.review.rateFrom", {
-                          source:
-                            preview.rate.source === "paycrest" ? "Paycrest" : preview.rate.source,
+                          source: rateSource(preview.rate.source),
                           time: clock(preview.rate.at),
                         })}
                       </span>
@@ -363,7 +364,7 @@ export function Review({
                     </p>
                   </div>
                   <p className="amount pb-1 text-right text-[14px] font-semibold text-mute">
-                    {naira(preview.kobo)}
+                    {billAmount(preview.kobo, ask.serviceId)}
                   </p>
                 </div>
               </>

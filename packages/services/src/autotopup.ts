@@ -30,7 +30,13 @@ import {
   recipientHash,
   verifyPasskeySignature,
 } from "@uchi/chain"
-import { ALL_TEST_NUMBERS, AUTO_LIMITS, PASSKEY_TIMEOUT_MS, TEST_CONTACT_PHONE } from "@uchi/config"
+import {
+  ALL_TEST_NUMBERS,
+  AUTO_LIMITS,
+  NO_SCHEDULE_KINDS,
+  PASSKEY_TIMEOUT_MS,
+  TEST_CONTACT_PHONE,
+} from "@uchi/config"
 import {
   type ConditionId,
   formatNaira,
@@ -214,7 +220,7 @@ export async function prepareAuto(
     .from(savedBill)
     .where(and(eq(savedBill.id, terms.savedBillId), eq(savedBill.accountId, viewer.accountId)))
   if (!bill) return condition("auto-terms")
-  if (bill.kind === "exam") return condition("kind-no-schedule")
+  if (NO_SCHEDULE_KINDS.includes(bill.kind)) return condition("kind-no-schedule")
 
   let existing: AutoRow | null = null
   if (terms.autoTopupId) {

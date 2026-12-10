@@ -5,7 +5,7 @@ import { BillerLogo, billerName } from "@/components/ui/biller"
 import { StatusPill } from "@/components/ui/status-pill"
 import { useHref } from "@/lib/app/base"
 import type { PaymentRow as Row } from "@/lib/app/client"
-import { clock, naira, usd } from "@/lib/app/format"
+import { billAmount, clock, usd } from "@/lib/app/format"
 
 /** A payment in a list: the biller's logo on its kind's tint, who it was for, both amounts and the state (under the detail on phones). */
 export function PaymentRow({ p, compact = false }: { p: Row; compact?: boolean }) {
@@ -36,7 +36,7 @@ export function PaymentRow({ p, compact = false }: { p: Row; compact?: boolean }
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <span className="amount font-display text-[17px] font-semibold tracking-[-0.02em]">
-            {naira(p.kobo)}
+            {billAmount(p.kobo, p.serviceId)}
           </span>
           <span className="amount text-body-sm text-mute">{usd(p.usd)}</span>
         </span>

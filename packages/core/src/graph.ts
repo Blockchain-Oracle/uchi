@@ -4,7 +4,7 @@
  * `condition.<id>` (and `condition.<id>.fix`). The same `can()` runs on the server, which enforces it, and in the
  * browser, which draws it, so no screen has its own availability `if`.
  */
-import { formatNaira, formatUsd } from "./money.ts"
+import { formatBillAmount, formatNaira, formatUsd } from "./money.ts"
 
 /** Where a condition's fix takes the person. */
 export type Fix =
@@ -138,6 +138,8 @@ export type QuoteFacts = {
   maxKobo: bigint | null
   usd: bigint
   maxItemUsd: bigint
+  /** The bill's own currency: naira, or the local currency of airtime abroad (`kobo` is then its hundredths). */
+  currency?: string
 }
 
 /** Facts the Pay press needs. `balance` is `balanceOf` on chain; held money has already left it. */
@@ -230,9 +232,9 @@ function canQuote(f: QuoteFacts): Verdict {
   if (!f.billerUp) return no("biller-unavailable")
   if (f.rateStale) return no("rate-unavailable")
   if (f.minKobo !== null && f.kobo < f.minKobo)
-    return no("below-minimum", { min: formatNaira(f.minKobo) })
+    return no("below-minimum", { min: formatBillAmount(f.minKobo, f.currency) })
   if (f.maxKobo !== null && f.kobo > f.maxKobo)
-    return no("above-maximum", { max: formatNaira(f.maxKobo) })
+    return no("above-maximum", { max: formatBillAmount(f.maxKobo, f.currency) })
   if (f.usd > f.maxItemUsd) return no("over-payment-limit", { limit: formatUsd(f.maxItemUsd) })
   return ok()
 }

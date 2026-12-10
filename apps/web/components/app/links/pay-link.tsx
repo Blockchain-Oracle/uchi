@@ -31,7 +31,7 @@ import { StatusPill } from "@/components/ui/status-pill"
 import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
-import { naira, usd } from "@/lib/app/format"
+import { billAmount, usd } from "@/lib/app/format"
 import { useHydrated } from "@/lib/app/hydrated"
 import { useLinkUrl } from "@/lib/app/link-url"
 import { useLive } from "@/lib/app/live"
@@ -113,7 +113,7 @@ export function PayLink({ initial }: { initial: LinkView }) {
       ? usd(pay.usd)
       : payable && pv.isPending
         ? null
-        : naira(link.bill.kobo)
+        : billAmount(link.bill.kobo, link.bill.serviceId)
 
   const open = ["open", "refunded", "being_paid"].includes(link.state)
   return (
@@ -132,9 +132,12 @@ export function PayLink({ initial }: { initial: LinkView }) {
         money={money ?? <Skeleton className="h-10 w-36" />}
         under={
           preview
-            ? t("p.rate", { naira: naira(preview.kobo), rate: preview.rate.text })
+            ? t("p.rate", {
+                naira: billAmount(preview.kobo, link.bill.serviceId),
+                rate: preview.rate.text,
+              })
             : money && pay && !ownerOpen
-              ? naira(link.bill.kobo)
+              ? billAmount(link.bill.kobo, link.bill.serviceId)
               : link.viewer.owner && open
                 ? t("link.theyPay.note")
                 : null
@@ -423,7 +426,7 @@ function Owner({ link, onChange }: { link: LinkView; onChange: (l: LinkView) => 
   const [note, setNote] = useState<Stop | null>(null)
   const url = useLinkUrl(link.id)
   const biller = billerName(link.bill.serviceId)
-  const money = naira(link.bill.kobo)
+  const money = billAmount(link.bill.kobo, link.bill.serviceId)
   const shareable = ["open", "refunded", "being_paid"].includes(link.state)
   const changeable = ["open", "refunded", "expired"].includes(link.state)
   const state =

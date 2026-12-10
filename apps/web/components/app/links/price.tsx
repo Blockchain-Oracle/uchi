@@ -1,6 +1,6 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
-import { type BillKind, NAIRA_PRESETS_KOBO } from "@uchi/config"
+import { abroadOf, type BillKind, NAIRA_PRESETS_KOBO } from "@uchi/config"
 import { parseNaira, usdForKobo } from "@uchi/core"
 import { t } from "@uchi/i18n"
 import { useState } from "react"
@@ -10,7 +10,7 @@ import { billerName } from "@/components/ui/biller"
 import { Skeleton } from "@/components/ui/panel"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
-import { naira } from "@/lib/app/format"
+import { billAmount, naira } from "@/lib/app/format"
 
 type Stop = { id: string; values: Record<string, string> }
 
@@ -32,7 +32,8 @@ export function useBillPrice({
   /** What an edit starts from: the link's amount or plan. */
   start?: { kobo?: string | null; plan?: string | null }
 }) {
-  const keypad = !presetKobo && (kind === "electricity" || kind === "airtime")
+  const keypad =
+    !presetKobo && (kind === "electricity" || kind === "airtime" || kind === "airtime-abroad")
   const [typed, setTyped] = useState(
     keypad && start?.kobo ? (BigInt(start.kobo) / 100n).toString() : "",
   )
@@ -42,7 +43,13 @@ export function useBillPrice({
     queryFn: () => api.catalogue(kind),
     staleTime: 60_000,
   })
-  const rate = useQuery({ queryKey: keys.rate, queryFn: api.rate, staleTime: 30_000 })
+  // airtime abroad prices at its own country's rate
+  const abroad = kind === "airtime-abroad"
+  const rate = useQuery({
+    queryKey: abroad ? keys.rateFor(serviceId) : keys.rate,
+    queryFn: () => (abroad ? api.rateFor(serviceId) : api.rate()),
+    staleTime: 30_000,
+  })
   const service = catalogue.data?.services.find((s) => s.serviceId === serviceId)
   const plans = (catalogue.data?.plans ?? []).filter((p) => p.serviceId === serviceId)
 
@@ -66,14 +73,18 @@ export function useBillPrice({
   const problem: Stop | null =
     keypad && kobo !== null
       ? kobo < minKobo
-        ? { id: "below-minimum", values: { min: naira(minKobo) } }
+        ? { id: "below-minimum", values: { min: billAmount(minKobo, serviceId) } }
         : maxKobo && kobo > maxKobo
-          ? { id: "above-maximum", values: { biller: billerName(serviceId), max: naira(maxKobo) } }
+          ? {
+              id: "above-maximum",
+              values: { biller: billerName(serviceId), max: billAmount(maxKobo, serviceId) },
+            }
           : null
       : null
   const ready = kobo !== null && kobo > 0n && !problem && (kind !== "data" || plan !== null)
   return {
     kind,
+    serviceId,
     keypad,
     typed,
     setTyped,
@@ -99,8 +110,13 @@ export function PriceInput({ price, they = false }: { price: BillPrice; they?: b
         <p className="text-[15px] font-semibold">{t("t.amount")}</p>
         <AmountInput
           presets={
-            price.kind === "airtime" ? NAIRA_PRESETS_KOBO.airtime : NAIRA_PRESETS_KOBO.electricity
+            price.kind === "airtime-abroad"
+              ? (abroadOf(price.serviceId)?.presets ?? []).map((n) => BigInt(n) * 100n)
+              : price.kind === "airtime"
+                ? NAIRA_PRESETS_KOBO.airtime
+                : NAIRA_PRESETS_KOBO.electricity
           }
+          serviceId={price.serviceId}
           value={price.typed}
           onChange={price.setTyped}
           dollars={price.dollars}

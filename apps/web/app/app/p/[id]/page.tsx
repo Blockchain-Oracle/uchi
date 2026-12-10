@@ -6,7 +6,7 @@ import { notFound } from "next/navigation"
 import { cache } from "react"
 import { PayLink } from "@/components/app/links/pay-link"
 import { billerName } from "@/components/ui/biller"
-import { naira } from "@/lib/app/format"
+import { billAmount } from "@/lib/app/format"
 import { db } from "@/lib/server/db"
 import { actor } from "@/lib/server/session"
 
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!link) return { title: t("p.title"), robots: { index: false, follow: false } }
   const title = t("p.meta", {
     biller: billerName(link.bill.serviceId),
-    naira: naira(link.bill.kobo),
+    naira: billAmount(link.bill.kobo, link.bill.serviceId),
   })
   const description = t("p.meta.description", { asker: link.askedBy })
   return {

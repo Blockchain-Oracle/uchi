@@ -1,7 +1,7 @@
 "use client"
 import { useQuery } from "@tanstack/react-query"
 import type { AgentGrantView, AutoTopupView } from "@uchi/api"
-import { MCP_ENDPOINT, MCP_ORIGIN } from "@uchi/config"
+import { MCP_ENDPOINT, MCP_ORIGIN, NO_SCHEDULE_KINDS } from "@uchi/config"
 import { t, tMaybe } from "@uchi/i18n"
 import { ArrowUpRight, CalendarClock, ChevronRight } from "lucide-react"
 import Link from "next/link"
@@ -175,7 +175,9 @@ function AutoList({
   const list = autos ?? []
   const live = list.filter(autoLive)
   const done = list.filter((a) => !autoLive(a))
-  const can = (bills.data?.bills ?? []).filter((b) => b.kind !== "exam" && !b.badges?.autoTopupId)
+  const can = (bills.data?.bills ?? []).filter(
+    (b) => !NO_SCHEDULE_KINDS.includes(b.kind) && !b.badges?.autoTopupId,
+  )
   return (
     <div className="flex flex-col gap-4">
       {list.length === 0 ? (

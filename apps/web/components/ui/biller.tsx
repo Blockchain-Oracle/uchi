@@ -10,6 +10,7 @@ const KIND_TILE: Record<string, string> = {
   data: "bg-kind-data",
   tv: "bg-kind-tv",
   exam: "bg-kind-exam",
+  "airtime-abroad": "bg-kind-airtime",
 }
 
 export const billerName = (id: string) => tMaybe(`biller.${id}`) ?? id

@@ -98,6 +98,38 @@ export function formatNaira(kobo: bigint): string {
   return `${neg ? "−" : ""}₦${whole}${k === 0n ? "" : `.${k.toString().padStart(2, "0")}`}`
 }
 
+/**
+ * A bill's amount in its own currency, in hundredths of a unit: "₦10,000" for naira, "GHS 5" or "KES 100.50" for
+ * airtime abroad (the currency's code, so no two read alike).
+ */
+export function formatBillAmount(minor: bigint, currency = "NGN"): string {
+  if (currency === "NGN") return formatNaira(minor)
+  const neg = minor < 0n
+  const abs = neg ? -minor : minor
+  const whole = group((abs / 100n).toString())
+  const k = abs % 100n
+  return `${neg ? "−" : ""}${currency} ${whole}${k === 0n ? "" : `.${k.toString().padStart(2, "0")}`}`
+}
+
+/** A rate in its currency per dollar, to the hundredth: "₦1,480.67", "GHS 11.03". */
+export function formatRateIn(rate: Rate, currency = "NGN"): string {
+  return formatBillAmount((rate.scaled * 100n) / 10n ** BigInt(rate.decimals), currency)
+}
+
+/**
+ * Dollars → local units, through naira: a rate of `ngnPerUsd` naira per dollar and `ngnPerUnit` naira per unit of
+ * the local currency (VTpass's `variation_rate`) gives units per dollar, kept to 6 decimals and rounded **down** (so
+ * the dollars asked for round up, never down).
+ */
+export function crossRate(ngnPerUsd: Rate, ngnPerUnit: Rate): Rate {
+  const decimals = 6
+  const scaled =
+    (ngnPerUsd.scaled * 10n ** BigInt(ngnPerUnit.decimals) * 10n ** BigInt(decimals)) /
+    (ngnPerUnit.scaled * 10n ** BigInt(ngnPerUsd.decimals))
+  if (scaled <= 0n) throw new Error("rate out of range")
+  return { scaled, decimals }
+}
+
 /** "₦1,472 per $" with the rate rounded to whole naira for reading; the exact rate is kept on the quote. */
 export function formatRate(rate: Rate): string {
   // to the kobo, as the source gives it: ₦1,480.67

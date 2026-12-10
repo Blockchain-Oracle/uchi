@@ -46,6 +46,8 @@ export const LATE_CHECK_FOR_MS = 24 * HOUR
 export const FLOAT_RETRY_MS = 2 * MINUTE
 /** A rate older than this can't price a bill. */
 export const RATE_STALE_AFTER_MS = 10 * MINUTE
+/** Airtime abroad's rates are published once a day: older than this, they can't price a bill. */
+export const ABROAD_RATE_STALE_AFTER_MS = 26 * HOUR
 /** "Try a test meter" holds its meter for one visitor this long. */
 export const TEST_FIXTURE_HOLD_MS = 5 * MINUTE
 /** Take it back appears this long after the deadline if the money is still held (the sweep normally got there). */

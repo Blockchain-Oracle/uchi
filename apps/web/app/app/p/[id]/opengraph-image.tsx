@@ -2,7 +2,7 @@ import { LinkId } from "@uchi/api"
 import { t } from "@uchi/i18n"
 import { viewLink } from "@uchi/services"
 import { billerName } from "@/components/ui/biller"
-import { naira } from "@/lib/app/format"
+import { billAmount } from "@/lib/app/format"
 import { db } from "@/lib/server/db"
 import { OG_SIZE, shareImage, type Tone } from "@/lib/server/og"
 
@@ -36,7 +36,7 @@ export default async function PayLinkImage({ params }: { params: Promise<{ id: s
     })
   return shareImage({
     chip: { label: t(`og.p.${link.state}`), tone: TONE[link.state] ?? "wash" },
-    amount: naira(link.bill.kobo),
+    amount: billAmount(link.bill.kobo, link.bill.serviceId),
     line: t("og.p.line", { biller: billerName(link.bill.serviceId), asker: link.askedBy }),
     serviceId: link.bill.serviceId,
     foot: t("og.foot"),

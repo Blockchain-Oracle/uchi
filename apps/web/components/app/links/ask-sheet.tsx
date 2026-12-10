@@ -9,7 +9,7 @@ import { ConditionLine } from "@/components/ui/condition"
 import { Sheet } from "@/components/ui/sheet"
 import { useHref } from "@/lib/app/base"
 import { api, type BillAskBody } from "@/lib/app/client"
-import { naira, usd } from "@/lib/app/format"
+import { billAmount, usd } from "@/lib/app/format"
 import { useLinkUrl } from "@/lib/app/link-url"
 import { BillCard, left, TimeChip } from "./bill-card"
 import { LinkShare } from "./share"
@@ -101,10 +101,10 @@ export function AskSheet({
             name={name}
             last4={ask.number.slice(-4)}
             label={t("link.theyPay")}
-            money={usdNow ? `≈ ${usd(usdNow)}` : kobo ? naira(kobo) : "—"}
+            money={usdNow ? `≈ ${usd(usdNow)}` : kobo ? billAmount(kobo, ask.serviceId) : "—"}
             under={
               <>
-                {kobo && usdNow ? `${naira(kobo)} · ` : ""}
+                {kobo && usdNow ? `${billAmount(kobo, ask.serviceId)} · ` : ""}
                 {t("link.theyPay.note")}
               </>
             }
@@ -139,7 +139,7 @@ function Made({
   const href = useHref()
   const url = useLinkUrl(link.id)
   const biller = billerName(link.bill.serviceId)
-  const money = naira(link.bill.kobo)
+  const money = billAmount(link.bill.kobo, link.bill.serviceId)
   const name = link.bill.nameMasked ? ` · ${link.bill.nameMasked}` : ""
   return (
     <div className="flex flex-col gap-4">

@@ -6,8 +6,8 @@
  */
 
 import { addresses } from "@uchi/chain"
-import { DAY, HOUR, REMINDERS } from "@uchi/config"
-import { formatNaira, formatUsd, lagosDate, parseDueDate } from "@uchi/core"
+import { currencyOf, DAY, HOUR, REMINDERS } from "@uchi/config"
+import { formatBillAmount, formatNaira, formatUsd, lagosDate, parseDueDate } from "@uchi/core"
 import {
   account,
   agentAllowance,
@@ -150,7 +150,7 @@ async function links(db: Db, now: number) {
     const values = {
       biller: biller(ask.serviceId ?? ""),
       last4: (ask.number ?? "").slice(-4),
-      naira: formatNaira(l.kobo),
+      naira: formatBillAmount(l.kobo, currencyOf(ask.serviceId)),
     }
     const expired = l.expiresAt.getTime() <= now
     await addNotice(db, l.ownerAccountId, {

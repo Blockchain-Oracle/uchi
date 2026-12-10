@@ -1,4 +1,5 @@
-import { formatNaira, formatUsd } from "@uchi/core"
+import { currencyOf } from "@uchi/config"
+import { formatBillAmount, formatNaira, formatUsd } from "@uchi/core"
 
 /** Dollars from base units ("$0.34"); a dash when unknown. */
 export const usd = (units: string | bigint | null | undefined) =>
@@ -6,6 +7,21 @@ export const usd = (units: string | bigint | null | undefined) =>
 
 /** Naira from kobo ("₦10,000"). */
 export const naira = (kobo: string | bigint) => formatNaira(BigInt(kobo))
+
+/**
+ * A bill's amount in its biller's currency: naira ("₦10,000"), or airtime abroad's own ("GHS 5"), where `kobo` holds
+ * hundredths of that currency.
+ */
+export const billAmount = (kobo: string | bigint, serviceId: string | null | undefined) =>
+  formatBillAmount(BigInt(kobo), currencyOf(serviceId))
+
+/** Where a rate came from, as people read it. */
+export const rateSource = (source: string) =>
+  ({
+    paycrest: "Paycrest",
+    "vtpass+paycrest": "VTpass and Paycrest",
+    "exchangerate-api": "ExchangeRate-API",
+  })[source] ?? source
 
 /**
  * Times read the same on the server and in the browser ("9 Dec 2026", never "Dec 9"), in the viewer's own time zone;

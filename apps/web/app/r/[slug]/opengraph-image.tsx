@@ -1,7 +1,7 @@
 import { t } from "@uchi/i18n"
 import { loadPayment, publicPayment } from "@uchi/services"
 import { billerName } from "@/components/ui/biller"
-import { naira, usd } from "@/lib/app/format"
+import { billAmount, usd } from "@/lib/app/format"
 import { db } from "@/lib/server/db"
 import { OG_SIZE, shareImage, type Tone } from "@/lib/server/og"
 
@@ -33,7 +33,7 @@ export default async function ReceiptImage({ params }: { params: Promise<{ slug:
   const tone = TONE[p.status] ?? "wash"
   return shareImage({
     chip: { label: t(`status.${p.status}`), tone },
-    amount: naira(p.kobo),
+    amount: billAmount(p.kobo, p.serviceId),
     line: t("og.r.line", { biller: billerName(p.serviceId), usd: usd(p.usd) }),
     serviceId: p.serviceId,
     foot:

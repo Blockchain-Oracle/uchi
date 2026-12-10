@@ -16,7 +16,8 @@ import type {
 } from "@uchi/api"
 import { ACTIVITY_TABS } from "@uchi/api"
 import { addresses } from "@uchi/chain"
-import { formatNaira, formatUsd } from "@uchi/core"
+import { currencyOf } from "@uchi/config"
+import { formatBillAmount, formatNaira, formatUsd } from "@uchi/core"
 import {
   account,
   agentAllowance,
@@ -216,7 +217,7 @@ function refusalWhere(v: Viewer, f: ActivityFilter, since: Date | null, tab: Act
     ...(since ? [sql`${agentRefusal.createdAt} >= ${since}`] : []),
     ...dates(at, f),
   ]
-  if (f.kind && !(BILLISH.has(f.kind) && f.kind !== "airtime-abroad")) parts.push(NEVER)
+  if (f.kind && !BILLISH.has(f.kind)) parts.push(NEVER)
   if (f.who && f.who !== "ai") parts.push(NEVER)
   if (f.q) {
     const digits = f.q.replace(/\D/g, "")
@@ -560,7 +561,10 @@ function csvRow(i: ActivityItem): (string | number | null)[] {
       biller(p.serviceId),
       `•••• ${p.numberLast4}${p.verifiedName ? ` · ${p.verifiedName}` : ""}`,
       by,
-      formatNaira(BigInt(p.kobo)).replace(/^₦/, ""),
+      // naira as a plain number; airtime abroad with its currency's code ("GHS 5")
+      currencyOf(p.serviceId) === "NGN"
+        ? formatNaira(BigInt(p.kobo)).replace(/^₦/, "")
+        : formatBillAmount(BigInt(p.kobo), currencyOf(p.serviceId)),
       dollars(p.usd),
       tMaybe(`status.${p.status}`) ?? p.status,
       p.held.tx ?? "",

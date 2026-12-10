@@ -3,9 +3,10 @@
  * Snapshots come in two types: the public one (the receipt, anyone) and the private one (the payer only).
  */
 import type { PrivatePayment, PublicPayment } from "@uchi/api"
+import { currencyOf } from "@uchi/config"
 import {
   type ChainStatus,
-  formatRate,
+  formatRateIn,
   isSettling,
   move,
   type PaymentStatus,
@@ -113,7 +114,10 @@ export function publicPayment(p: PaymentRow, q: QuoteRow): PublicPayment {
     kobo: p.kobo.toString(),
     usd: p.usd.toString(),
     rate: {
-      text: formatRate({ scaled: BigInt(q.rateScaled), decimals: q.rateDecimals }),
+      text: formatRateIn(
+        { scaled: BigInt(q.rateScaled), decimals: q.rateDecimals },
+        currencyOf(p.serviceId),
+      ),
       source: q.rateSource,
       at: q.rateAt.toISOString(),
     },

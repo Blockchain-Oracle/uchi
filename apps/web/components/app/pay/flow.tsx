@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import {
   AIRTIME_DEFAULT_KOBO,
   ALL_TEST_NUMBERS,
+  abroadOf,
   type BillKind,
   DISCO_AREAS,
   NAIRA_PRESETS_KOBO,
@@ -12,7 +13,7 @@ import {
   WAEC_MAX_PINS,
 } from "@uchi/config"
 import { parseNaira, usdForKobo } from "@uchi/core"
-import { t } from "@uchi/i18n"
+import { t, tMaybe } from "@uchi/i18n"
 import { ArrowLeft, Minus, Plus, Search } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -32,7 +33,7 @@ import {
   keys,
 } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
-import { naira, usd } from "@/lib/app/format"
+import { billAmount, naira, usd } from "@/lib/app/format"
 import { SaveBill } from "../bills/save-bill"
 import { AskSheet } from "../links/ask-sheet"
 import { Review } from "./review"
@@ -126,13 +127,22 @@ export function PayFlow({ kind }: { kind: BillKind }) {
     queryFn: () => api.catalogue(kind),
     staleTime: 60_000,
   })
-  const rate = useQuery({ queryKey: keys.rate, queryFn: api.rate, staleTime: 30_000 })
+  // airtime abroad: that country's units per dollar; everything else naira per dollar
+  const abroadId = kind === "airtime-abroad" ? d.biller : null
+  const rate = useQuery({
+    queryKey: abroadId ? keys.rateFor(abroadId) : keys.rate,
+    queryFn: () => (abroadId ? api.rateFor(abroadId) : api.rate()),
+    staleTime: 30_000,
+    enabled: kind !== "airtime-abroad" || !!abroadId,
+  })
   const services = catalogue.data?.services ?? []
   const service = services.find((s) => s.serviceId === d.biller)
   const plans = (catalogue.data?.plans ?? []).filter((p) => p.serviceId === d.biller)
 
   const isTest = ALL_TEST_NUMBERS.includes(d.number)
-  const validNumber = d.number.length >= spec.digits[0] && d.number.length <= spec.digits[1]
+  const validNumber = spec.prefix
+    ? isTest || (d.number.startsWith(spec.prefix) && d.number.length === spec.digits[0])
+    : d.number.length >= spec.digits[0] && d.number.length <= spec.digits[1]
   // the JAMB profile check needs the PIN type first
   const checkVariant =
     kind === "electricity"
@@ -180,7 +190,7 @@ export function PayFlow({ kind }: { kind: BillKind }) {
 
   // the amount, the plan or the count
   const kobo = useMemo(() => {
-    if (spec.amount === "naira") return parseNaira(d.naira)
+    if (spec.amount === "naira" || spec.amount === "local") return parseNaira(d.naira)
     if (spec.amount === "tv-plan" && d.renew)
       return found?.renewalKobo ? BigInt(found.renewalKobo) : null
     const plan = spec.amount === "count" ? plans[0] : plans.find((p) => p.code === d.plan)
@@ -197,13 +207,13 @@ export function PayFlow({ kind }: { kind: BillKind }) {
     : null
   const dollars = kobo && kobo > 0n && rateParts ? usdForKobo(kobo, rateParts) : null
   const amountProblem: { id: string; values: Record<string, string> } | null =
-    spec.amount === "naira" && kobo !== null
+    (spec.amount === "naira" || spec.amount === "local") && kobo !== null
       ? kobo < minKobo
-        ? { id: "below-minimum", values: { min: naira(minKobo) } }
+        ? { id: "below-minimum", values: { min: billAmount(minKobo, d.biller) } }
         : maxKobo && kobo > maxKobo
           ? {
               id: "above-maximum",
-              values: { biller: billerName(d.biller ?? ""), max: naira(maxKobo) },
+              values: { biller: billerName(d.biller ?? ""), max: billAmount(maxKobo, d.biller) },
             }
           : null
       : null
@@ -215,7 +225,7 @@ export function PayFlow({ kind }: { kind: BillKind }) {
     serviceId: d.biller ?? "",
     number: askedNumber,
     ...(kind === "electricity" ? { variant: d.meterType, kobo: kobo?.toString() } : {}),
-    ...(kind === "airtime" ? { kobo: kobo?.toString() } : {}),
+    ...(kind === "airtime" || kind === "airtime-abroad" ? { kobo: kobo?.toString() } : {}),
     ...(spec.amount === "plan" || spec.amount === "jamb-plan" ? { plan: d.plan ?? undefined } : {}),
     ...(spec.amount === "tv-plan"
       ? d.renew
@@ -293,7 +303,9 @@ export function PayFlow({ kind }: { kind: BillKind }) {
                 <BillerLogo serviceId={d.biller} size="size-6" />
               ) : null}
               <span className="min-w-0">
-                <span className="digits block truncate text-body-md">{d.number}</span>
+                <span className="digits block truncate text-body-md">
+                  {spec.prefix && d.number.startsWith(spec.prefix) ? `+${d.number}` : d.number}
+                </span>
                 {/* what the number is: the meter's type, JAMB's plan, or else the kind of number */}
                 <span className="block truncate text-body-sm text-mute">
                   {kind === "electricity"
@@ -369,7 +381,7 @@ export function PayFlow({ kind }: { kind: BillKind }) {
         <Step
           n={4}
           title={
-            spec.amount === "naira"
+            spec.amount === "naira" || spec.amount === "local"
               ? t("pay.amount.title")
               : spec.amount === "count"
                 ? t("pay.count.title")
@@ -378,11 +390,16 @@ export function PayFlow({ kind }: { kind: BillKind }) {
           open
         >
           <div className="flex flex-col gap-5">
-            {spec.amount === "naira" ? (
+            {spec.amount === "naira" || spec.amount === "local" ? (
               <AmountInput
                 presets={
-                  kind === "airtime" ? NAIRA_PRESETS_KOBO.airtime : NAIRA_PRESETS_KOBO.electricity
+                  spec.amount === "local"
+                    ? (abroadOf(d.biller)?.presets ?? []).map((n) => BigInt(n) * 100n)
+                    : kind === "airtime"
+                      ? NAIRA_PRESETS_KOBO.airtime
+                      : NAIRA_PRESETS_KOBO.electricity
                 }
+                serviceId={d.biller}
                 value={d.naira}
                 onChange={(v) => set({ naira: v })}
                 dollars={dollars}
@@ -520,14 +537,14 @@ function BillerPicker({
   const q = query.trim().toLowerCase()
   const shown = ids.filter((id) => {
     if (!q) return true
-    const text = `${billerName(id)} ${kind === "electricity" ? DISCO_AREAS[id as keyof typeof DISCO_AREAS] : ""}`
+    const text = `${billerName(id)} ${kind === "electricity" ? DISCO_AREAS[id as keyof typeof DISCO_AREAS] : ""} ${tMaybe(`biller.country.${id}`) ?? ""}`
     return text.toLowerCase().includes(q)
   })
   return (
     <div className="flex flex-col gap-4">
-      {kind === "electricity" ? (
+      {kind === "electricity" || kind === "airtime-abroad" ? (
         <label className="relative">
-          <span className="sr-only">{t("pay.biller.search")}</span>
+          <span className="sr-only">{t(`pay.biller.search.${kind}`)}</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-mute"
             aria-hidden
@@ -536,7 +553,7 @@ function BillerPicker({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("pay.biller.search")}
+            placeholder={t(`pay.biller.search.${kind}`)}
             className="h-12 w-full rounded-md border border-input bg-card pr-4 pl-11 text-[16px] outline-none placeholder:text-mute focus:border-ink focus:ring-3 focus:ring-ink/15"
           />
         </label>
@@ -573,7 +590,7 @@ function BillerPicker({
                   </span>
                 ) : s?.minKobo ? (
                   <span className="text-[12px] leading-4 text-mute">
-                    {t("pay.amount.minimum", { amount: naira(s.minKobo) })}
+                    {t("pay.amount.minimum", { amount: billAmount(s.minKobo, id) })}
                   </span>
                 ) : null}
               </button>
@@ -608,6 +625,8 @@ function NumberStep({
   const [touched, setTouched] = useState(false)
   const net = d.biller ? d.biller.replace(/-data$/, "") : suggested
   const needsType = spec.amount === "jamb-plan" && !d.plan
+  const prefix = spec.prefix ?? null
+  const localLen = prefix ? spec.digits[0] - prefix.length : 0
   return (
     <div className="flex flex-col gap-5">
       {spec.amount === "jamb-plan" ? (
@@ -656,22 +675,48 @@ function NumberStep({
           if (valid && d.biller && !needsType) onDone()
         }}
       >
-        <input
-          aria-label={t(`pay.number.title.${spec.numberKind}`)}
-          inputMode="numeric"
-          autoComplete={spec.numberKind === "phone" ? "tel-national" : "off"}
-          value={d.number}
-          maxLength={spec.digits[1]}
-          onChange={(e) => {
-            set({
-              number: e.target.value.replace(/\D/g, "").slice(0, spec.digits[1]),
-              ...(spec.numberFirst ? { biller: null } : {}),
-            })
-          }}
-          onBlur={() => setTouched(true)}
-          placeholder={"0".repeat(spec.digits[1])}
-          className="digits h-16 rounded-md border border-input bg-card px-5 text-[24px] tracking-[0.06em] outline-none placeholder:text-second/50 focus:border-ink focus:ring-3 focus:ring-ink/15"
-        />
+        {prefix ? (
+          // airtime abroad: the calling code stays in front; a leading 0 is dropped as people type it
+          <div className="flex h-16 items-center rounded-md border border-input bg-card focus-within:border-ink focus-within:ring-3 focus-within:ring-ink/15">
+            <span className="digits shrink-0 border-r border-rule px-4 text-[20px] text-mute">
+              +{prefix}
+            </span>
+            <input
+              aria-label={t(`pay.number.title.${spec.numberKind}`)}
+              inputMode="numeric"
+              autoComplete="tel-national"
+              value={d.number.startsWith(prefix) ? d.number.slice(prefix.length) : ""}
+              maxLength={localLen + 1}
+              onChange={(e) => {
+                const local = e.target.value
+                  .replace(/\D/g, "")
+                  .replace(/^0+/, "")
+                  .slice(0, localLen)
+                set({ number: local ? `${prefix}${local}` : "" })
+              }}
+              onBlur={() => setTouched(true)}
+              placeholder={"0".repeat(localLen)}
+              className="digits h-full min-w-0 flex-1 bg-transparent px-4 text-[24px] tracking-[0.06em] outline-none placeholder:text-second/50"
+            />
+          </div>
+        ) : (
+          <input
+            aria-label={t(`pay.number.title.${spec.numberKind}`)}
+            inputMode="numeric"
+            autoComplete={spec.numberKind === "phone" ? "tel-national" : "off"}
+            value={d.number}
+            maxLength={spec.digits[1]}
+            onChange={(e) => {
+              set({
+                number: e.target.value.replace(/\D/g, "").slice(0, spec.digits[1]),
+                ...(spec.numberFirst ? { biller: null } : {}),
+              })
+            }}
+            onBlur={() => setTouched(true)}
+            placeholder={"0".repeat(spec.digits[1])}
+            className="digits h-16 rounded-md border border-input bg-card px-5 text-[24px] tracking-[0.06em] outline-none placeholder:text-second/50 focus:border-ink focus:ring-3 focus:ring-ink/15"
+          />
+        )}
         <p
           className={cn(
             "text-body-sm",
@@ -679,8 +724,12 @@ function NumberStep({
           )}
         >
           {touched && d.number && !valid
-            ? t("pay.number.digits", { min: spec.digits[0], max: spec.digits[1] })
-            : t(`pay.number.help.${spec.numberKind}`)}
+            ? prefix
+              ? t("pay.number.abroadDigits", { n: localLen })
+              : t("pay.number.digits", { min: spec.digits[0], max: spec.digits[1] })
+            : prefix
+              ? t("pay.number.help.abroad")
+              : t(`pay.number.help.${spec.numberKind}`)}
         </p>
         {spec.numberFirst && d.number.length >= 4 && net ? (
           <div className="flex flex-wrap items-center gap-2 text-body-sm">
@@ -812,6 +861,7 @@ function Chip({
 
 export function AmountInput({
   presets,
+  serviceId = null,
   value,
   onChange,
   dollars,
@@ -829,22 +879,30 @@ export function AmountInput({
   balance: string | null
   /** The asker sets an amount someone else pays. */
   they?: boolean
+  /** The biller: airtime abroad's amounts are whole units of its own currency. */
+  serviceId?: string | null
 }) {
   const short = balance !== null && dollars !== null && BigInt(balance) < dollars
+  const local = serviceId ? abroadOf(serviceId) : null
+  const fmt = (k: bigint) => billAmount(k, serviceId)
   const [adding, setAdding] = useState(false)
   return (
     <div className="flex flex-col gap-3">
       <label className="flex flex-col items-center gap-1.5 rounded-2xl bg-paper px-4 py-7">
         <span className="sr-only">{t("pay.amount.label")}</span>
         <span className="amount flex items-baseline justify-center font-display text-money-xl">
-          <span aria-hidden className="text-second">
-            ₦
+          <span aria-hidden className={cn("text-second", local && "mr-2 text-[0.5em]")}>
+            {local ? local.currency : "₦"}
           </span>
           <input
-            inputMode="decimal"
+            inputMode={local ? "numeric" : "decimal"}
             value={value}
             onChange={(e) =>
-              onChange(e.target.value.replace(/[^\d.]/g, "").replace(/^(\d*\.\d{0,2}).*$/, "$1"))
+              onChange(
+                local
+                  ? e.target.value.replace(/\D/g, "")
+                  : e.target.value.replace(/[^\d.]/g, "").replace(/^(\d*\.\d{0,2}).*$/, "$1"),
+              )
             }
             placeholder="0"
             style={{ width: `${Math.max(1, value.length || 1) + 0.5}ch` }}
@@ -873,7 +931,7 @@ export function AmountInput({
             onClick={() => onChange(String(k / 100n))}
             className="amount h-10 rounded-full border border-rule bg-card px-4 text-[14px] font-semibold transition-colors hover:bg-paper"
           >
-            {naira(k)}
+            {fmt(k)}
           </button>
         ))}
       </div>
@@ -886,14 +944,14 @@ export function AmountInput({
             // the fix beside the refusal: one press sets the smallest amount the biller takes
             problem.id === "below-minimum" && minKobo > 0n ? (
               <Button variant="quiet" size="sm" onClick={() => onChange(String(minKobo / 100n))}>
-                {t("pay.amount.useMin", { amount: naira(minKobo) })}
+                {t("pay.amount.useMin", { amount: fmt(minKobo) })}
               </Button>
             ) : undefined
           }
         />
       ) : minKobo > 0n ? (
         <p className="text-body-sm text-mute">
-          {t("pay.amount.minimum", { amount: naira(minKobo) })}
+          {t("pay.amount.minimum", { amount: fmt(minKobo) })}
         </p>
       ) : null}
       {short && dollars ? (

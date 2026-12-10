@@ -3,7 +3,10 @@ import { test } from "node:test"
 import {
   CENT,
   ceilToCent,
+  crossRate,
+  formatBillAmount,
   formatNaira,
+  formatRateIn,
   formatUsd,
   koboFromProvider,
   nairaAbout,
@@ -63,4 +66,16 @@ test("provider naira amounts are exact or refused", () => {
   assert.equal(koboFromProvider(1860.47), 186_047n)
   assert.equal(koboFromProvider("2,700.00"), 270_000n)
   assert.throws(() => koboFromProvider("1860.471"))
+})
+
+test("airtime abroad: amounts in their own currency, dollars through VTpass's naira rate", () => {
+  assert.equal(formatBillAmount(500n, "GHS"), "GHS 5")
+  assert.equal(formatBillAmount(1_000_050n, "KES"), "KES 10,000.50")
+  assert.equal(formatBillAmount(50_000n), "₦500")
+  // ₦1,456.20 per dollar and ₦132.23 per cedi: 11.012629... cedis per dollar, kept down to 6 decimals
+  const r = crossRate(parseRate("1456.20"), parseRate("132.23"))
+  assert.equal(rateToString(r), "11.012629")
+  assert.equal(formatRateIn(r, "GHS"), "GHS 11.01")
+  // GHS 5 costs 5 / 11.012629 = $0.454..., rounded up to $0.46
+  assert.equal(usdForKobo(500n, r), 46n * CENT)
 })

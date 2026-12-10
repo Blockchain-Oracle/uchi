@@ -78,6 +78,13 @@
       "when": 1796901556450,
       "tag": "0010_s06_auto_topup_app",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796904317629,
+      "tag": "0011_s06_airtime_abroad",
+      "breakpoints": true
     }
   ]
 }

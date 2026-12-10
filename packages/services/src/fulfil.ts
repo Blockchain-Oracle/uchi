@@ -28,9 +28,18 @@ import {
   vtpassRequestId,
 } from "@uchi/core"
 import { attempt, type Db, payment, quote, vendSlot } from "@uchi/db"
-import { type Answer, chargedNumber, outcomeOf, payBody } from "@uchi/providers"
+import {
+  type Answer,
+  atFindStatus,
+  atSendOutcome,
+  atStatusOutcome,
+  chargedNumber,
+  outcomeOf,
+  payBody,
+} from "@uchi/providers"
 import { and, desc, eq, sql } from "drizzle-orm"
 import type { Hex } from "viem"
+import { africasTalking } from "./abroad.ts"
 import { raiseAlarm } from "./alarms.ts"
 import { type Bill, isProblem, resolveBill } from "./bills.ts"
 import { readOrders } from "./chain.ts"
@@ -57,6 +66,8 @@ async function saveAnswer(
   kind: "pay" | "requery",
   answer: Answer,
   outcome: ProviderOutcome,
+  /** Africa's Talking's id for a send it accepted. */
+  providerRef?: string | null,
 ) {
   const answers = a.answersEnc ? openJson<unknown[]>(a.answersEnc) : []
   answers.push({
@@ -74,6 +85,7 @@ async function saveAnswer(
       lastOutcome: outcome.kind,
       requeries: kind === "requery" ? a.requeries + 1 : a.requeries,
       nextCheckAt: null,
+      ...(providerRef ? { providerRef } : {}),
       // refused before it was processed (019, or 085 for an id whose Lagos date has passed): a requery's 015 then
       // proves nothing was bought under it
       ...(kind === "pay" && (outcome.kind === "duplicate" || outcome.kind === "id_refused")
@@ -166,6 +178,7 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
     afterMs: Math.max(0, (longerAt > now ? Math.min(at, longerAt) : at) - now),
   })
 
+  const viaAt = bill.request.kind === "at-airtime"
   let step: Step = decideOnPickup(a.state, clock(a))
   let outcome: ProviderOutcome | null = null
   if (step.do === "dispatch") {
@@ -183,15 +196,44 @@ export async function fulfil(db: Db, paymentId: string, now = Date.now()): Promi
           set: { lastSentAt: new Date() },
         })
     })
-    const answer = await vtpass().pay(a.body as Record<string, unknown>)
-    outcome = outcomeOf(answer, "pay")
-    await saveAnswer(db, a, "pay", answer, outcome)
+    if (viaAt) {
+      // Africa's Talking: `Sent` is only handed over; the callback or `find` says delivered (Codex #15)
+      const answer = await africasTalking().send(a.body as Record<string, unknown>, a.requestId)
+      const sent = atSendOutcome(answer)
+      outcome = sent.outcome
+      await saveAnswer(db, a, "pay", answer, outcome, sent.ref)
+    } else {
+      const answer = await vtpass().pay(a.body as Record<string, unknown>)
+      outcome = outcomeOf(answer, "pay")
+      await saveAnswer(db, a, "pay", answer, outcome)
+    }
     step = decideAfterPay(outcome, expected, clock(a))
   } else if (step.do === "requery") {
     const due = a.nextCheckAt ? a.nextCheckAt.getTime() : 0
-    if (due - now > 500) return wakeAt(due)
-    const answer = await vtpass().requery(a.requestId)
-    outcome = outcomeOf(answer, "requery")
+    // a status callback that has come in is read at once; otherwise wait for the ladder's next step
+    const called = viaAt ? (a.callback as { status?: unknown; value?: unknown } | null) : null
+    if (!called && due - now > 500) return wakeAt(due)
+    let answer: Answer
+    if (viaAt) {
+      let status = called?.status ?? null
+      answer = { status: 200, body: called }
+      if (status !== "Success" && status !== "Failed" && a.providerRef) {
+        answer = await africasTalking().find(a.providerRef)
+        status = atFindStatus(answer) ?? status
+      }
+      outcome = a.providerRef
+        ? atStatusOutcome(status, {
+            requestId: a.requestId,
+            ref: a.providerRef,
+            phone: expected.number,
+            value: called?.value,
+            expectedKobo: p.kobo,
+          })
+        : { kind: "no_answer" }
+    } else {
+      answer = await vtpass().requery(a.requestId)
+      outcome = outcomeOf(answer, "requery")
+    }
     await saveAnswer(db, a, "requery", answer, outcome)
     step = decideAfterRequery(
       outcome,
@@ -357,6 +399,29 @@ async function refund(db: Db, p: PaymentRow, reason: RefundReason): Promise<Next
  * After a refund or a reclaim: did the bill arrive after all? Asked every 10 minutes for a day. A late delivery is
  * recorded as Delivered after refund, with its token for the payer; the loss is logged.
  */
+/** An Africa's Talking send asked about again: its callback if one came, else `find`. */
+async function atRecheck(
+  last: AttemptRow,
+  kobo: bigint,
+): Promise<{ answer: Answer; outcome: ProviderOutcome }> {
+  const called = last.callback as { status?: unknown; value?: unknown } | null
+  let status = called?.status ?? null
+  let answer: Answer = { status: 200, body: called }
+  if (status !== "Success" && status !== "Failed" && last.providerRef) {
+    answer = await africasTalking().find(last.providerRef)
+    status = atFindStatus(answer) ?? status
+  }
+  const to = (last.body as { recipients?: { phoneNumber?: string }[] }).recipients?.[0]
+  const outcome = atStatusOutcome(status, {
+    requestId: last.requestId,
+    ref: last.providerRef ?? "",
+    phone: (to?.phoneNumber ?? "").replace(/\D/g, ""),
+    value: called?.value,
+    expectedKobo: kobo,
+  })
+  return { answer, outcome }
+}
+
 export async function lateCheck(db: Db, paymentId: string, now = Date.now()): Promise<Next> {
   const [p] = await db.select().from(payment).where(eq(payment.id, paymentId))
   if (!p || !["refunded", "reclaimed"].includes(p.status)) return null
@@ -369,8 +434,11 @@ export async function lateCheck(db: Db, paymentId: string, now = Date.now()): Pr
     .orderBy(desc(attempt.createdAt))
     .limit(1)
   if (!last) return null
-  const answer = await vtpass().requery(last.requestId)
-  const outcome = outcomeOf(answer, "requery")
+  const { answer, outcome } = last.providerRef
+    ? await atRecheck(last, p.kobo)
+    : await vtpass()
+        .requery(last.requestId)
+        .then((a) => ({ answer: a, outcome: outcomeOf(a, "requery") }))
   if (outcome.kind === "delivered" && outcome.delivery.requestId === last.requestId) {
     await saveAnswer(db, last, "requery", answer, outcome)
     await db.transaction((tx) =>

@@ -9,7 +9,7 @@ import { cache } from "react"
 import { ReceiptView } from "@/components/receipt/receipt-view"
 import { UchiMark, Wordmark } from "@/components/uchi-mark"
 import { billerName } from "@/components/ui/biller"
-import { naira } from "@/lib/app/format"
+import { billAmount } from "@/lib/app/format"
 import { db } from "@/lib/server/db"
 
 type Props = { params: Promise<{ slug: string }> }
@@ -23,7 +23,7 @@ const load = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load((await params).slug)
   if (!p) return { title: t("receipt.notFound"), robots: { index: false } }
-  const title = `${billerName(p.serviceId)} · ${naira(p.kobo)} · ${t(`status.${p.status}`)}`
+  const title = `${billerName(p.serviceId)} · ${billAmount(p.kobo, p.serviceId)} · ${t(`status.${p.status}`)}`
   return {
     title,
     description: t("receipt.footer"),

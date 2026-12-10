@@ -2,6 +2,7 @@ import {
   AEVUM_EXPLORER_URL,
   APP_ORIGIN,
   BILL_KINDS,
+  BILLERS,
   type BillerId,
   type BillKind,
   CARD_HOLD_TIMING,
@@ -74,6 +75,7 @@ const KIND_TINT: Record<BillKind, string> = {
   data: "bg-kind-data",
   tv: "bg-kind-tv",
   exam: "bg-kind-exam",
+  "airtime-abroad": "bg-kind-airtime",
 }
 
 export default async function HoldingPage() {
@@ -155,7 +157,7 @@ export default async function HoldingPage() {
           <SectionHead title={t("holding.kinds.title")} line={t("holding.kinds.body")} />
           <ul className="mt-10 grid gap-3 sm:grid-cols-2 md:mt-14 lg:grid-cols-3 lg:gap-4">
             {BILL_KINDS.map((kind) => {
-              const billers = NIGERIA_BILLERS[kind]
+              const billers = BILLERS[kind]
               const logos = [...new Set(billers.map((id) => BILLER_LOGO[id]))]
               const shown = logos.length > DISCS_PER_TILE ? DISCS_PER_TILE - 1 : logos.length
               const more = logos.length - shown

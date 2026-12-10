@@ -27,6 +27,7 @@ import {
   queueCardEnding,
   queueSoonNotices,
   type RelayJob,
+  refreshAbroad,
   refreshCatalogue,
   refreshRate,
   relay,
@@ -208,6 +209,10 @@ const [anyService] = await db
   .limit(1)
 if (!anyService) log("catalogue", await refreshCatalogue(db))
 await refreshRate(db).catch((e) => fail("rates", e))
+// airtime abroad: its billers' rows and rates (VTpass's naira per unit, the published dollar rates)
+await refreshAbroad(db)
+  .then((r) => log("abroad", r))
+  .catch((e) => fail("abroad", e))
 for (const serviceId of TEST_METER_DISCOS) {
   await db
     .insert(testFixture)
@@ -321,6 +326,7 @@ await boss.work(QUEUES.tidy, async () => {
 })
 await boss.work(QUEUES.catalogue, async () => {
   log("catalogue", await refreshCatalogue(db))
+  log("abroad", await refreshAbroad(db))
 })
 
 // health for Coolify: the database answers and a sweep ran in the last minute

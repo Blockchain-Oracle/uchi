@@ -21,7 +21,7 @@ import { StatusPill } from "@/components/ui/status-pill"
 import { ClockChip, Field, Progress, Tear } from "@/components/ui/stub"
 import { api } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
-import { countdown, dateTime, naira, usd } from "@/lib/app/format"
+import { billAmount, countdown, dateTime, usd } from "@/lib/app/format"
 import { useHydrated } from "@/lib/app/hydrated"
 import { useLive } from "@/lib/app/live"
 
@@ -158,7 +158,9 @@ export function ReceiptStub({ p }: { p: PublicPayment }) {
       <div className="flex items-end justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
         <div className="min-w-0">
           <p className="label text-mute">{t("receipt.brand")}</p>
-          <p className="amount mt-3 font-display text-money-lg">{naira(p.kobo)}</p>
+          <p className="amount mt-3 font-display text-money-lg">
+            {billAmount(p.kobo, p.serviceId)}
+          </p>
           <p className="mt-2 text-sm text-mute">
             {t("payment.paidLine", {
               biller: billerName(p.serviceId),

@@ -3,8 +3,18 @@
  * Minimums and maximums are read live from the catalogue, never from here.
  */
 
-export const BILL_KINDS = ["electricity", "airtime", "data", "tv", "exam"] as const
+export const BILL_KINDS = [
+  "electricity",
+  "airtime",
+  "data",
+  "tv",
+  "exam",
+  "airtime-abroad",
+] as const
 export type BillKind = (typeof BILL_KINDS)[number]
+/** The kinds Nigeria's billers sell through VTpass's domestic catalogue. */
+export type HomeKind = Exclude<BillKind, "airtime-abroad">
+export const HOME_KINDS = BILL_KINDS.filter((k): k is HomeKind => k !== "airtime-abroad")
 
 export const NIGERIA_BILLERS = {
   electricity: [
@@ -25,12 +35,36 @@ export const NIGERIA_BILLERS = {
   data: ["mtn-data", "airtel-data", "glo-data", "etisalat-data"],
   tv: ["dstv", "gotv", "startimes", "showmax"],
   exam: ["waec", "jamb"],
+} as const satisfies Record<HomeKind, readonly string[]>
+
+/** Every biller by kind: Nigeria's, and airtime abroad by country (`countries.ts` holds each country's rules). */
+export const BILLERS = {
+  ...NIGERIA_BILLERS,
+  "airtime-abroad": [
+    "airtime-gh",
+    "airtime-cm",
+    "airtime-rw",
+    "airtime-sz",
+    "airtime-ke",
+    "airtime-ug",
+    "airtime-tz",
+    "airtime-za",
+    "airtime-zm",
+    "airtime-mw",
+  ],
 } as const satisfies Record<BillKind, readonly string[]>
 
-export type BillerId = (typeof NIGERIA_BILLERS)[BillKind][number]
+export type BillerId = (typeof BILLERS)[BillKind][number]
 
-/** VTpass's international airtime service, for the countries in `AIRTIME_ABROAD`. */
+/** Kinds an auto top-up can't run: exam PINs are bought once, and airtime abroad is priced per payment. */
+export const NO_SCHEDULE_KINDS: readonly string[] = ["exam", "airtime-abroad"] satisfies BillKind[]
+
+/** VTpass's international airtime service, for the countries in `AIRTIME_ABROAD` that VTpass serves. */
 export const VTPASS_FOREIGN_AIRTIME = "foreign-airtime"
+/** VTpass's product type for a mobile top-up (as against 4, mobile data). */
+export const VTPASS_FOREIGN_TOPUP_TYPE = "1"
+/** The product name VTpass echoes for international airtime. */
+export const VTPASS_FOREIGN_PRODUCT_NAME = "International Airtime"
 
 /**
  * The states and towns each power company serves, for "Search by state or area" (each DisCo's published franchise

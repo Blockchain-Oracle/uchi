@@ -452,12 +452,19 @@ export const attempt = app.table(
     /** The raw answers, encrypted: they can carry the token. */
     answersEnc: text(),
     requeries: integer().notNull().default(0),
+    /** Africa's Talking's own id for this send (`ATQid_…`): what `find` and the status callback name. */
+    providerRef: text(),
+    /** The provider's status callback for this send, as it came (Africa's Talking: `Success` or `Failed`). */
+    callback: jsonb(),
     createdAt: created(),
     dispatchedAt: at(),
     answeredAt: at(),
     nextCheckAt: at(),
   },
-  (t) => [uniqueIndex("attempt_one_live").on(t.paymentId).where(sql`${t.live}`)],
+  (t) => [
+    uniqueIndex("attempt_one_live").on(t.paymentId).where(sql`${t.live}`),
+    index("attempt_provider_ref").on(t.providerRef),
+  ],
 )
 
 /** When each product and number was last sent to VTpass, by anyone (the 45 s spacing). */

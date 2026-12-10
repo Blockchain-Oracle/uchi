@@ -1,7 +1,12 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { PrivatePayment } from "@uchi/api"
-import { SUPPORT_EMAIL, TAKE_IT_BACK_AFTER_MS, UCHI_CONTRACTS } from "@uchi/config"
+import {
+  NO_SCHEDULE_KINDS,
+  SUPPORT_EMAIL,
+  TAKE_IT_BACK_AFTER_MS,
+  UCHI_CONTRACTS,
+} from "@uchi/config"
 import { t } from "@uchi/i18n"
 import { ArrowLeft, BadgeCheck, CalendarClock, LifeBuoy, RefreshCw, Share2 } from "lucide-react"
 import Link from "next/link"
@@ -18,7 +23,7 @@ import { StatusPill } from "@/components/ui/status-pill"
 import { ClockChip, Field, Progress, Tear } from "@/components/ui/stub"
 import { useHref } from "@/lib/app/base"
 import { ApiError, api, keys } from "@/lib/app/client"
-import { countdown, dateTime, naira, usd } from "@/lib/app/format"
+import { billAmount, countdown, dateTime, rateSource, usd } from "@/lib/app/format"
 import { useLive } from "@/lib/app/live"
 import { signHash, useMethodName } from "@/lib/app/passkey"
 import { receiptUrl } from "@/lib/app/receipt-url"
@@ -133,7 +138,9 @@ export function PaymentPage({ id }: { id: string }) {
         <div className="flex items-end justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
           <div className="min-w-0">
             <p className="label text-mute">{t("receipt.brand")}</p>
-            <p className="amount mt-3 font-display text-money-lg">{naira(p.kobo)}</p>
+            <p className="amount mt-3 font-display text-money-lg">
+              {billAmount(p.kobo, p.serviceId)}
+            </p>
             <p className="mt-2 text-sm text-mute">
               {t("payment.paidLine", {
                 biller: billerName(p.serviceId),
@@ -309,7 +316,7 @@ function Actions({ p }: { p: PrivatePayment }) {
           </Panel>
         )
       ) : null}
-      {delivered && isSaved && p.kind !== "exam" && !p.autoTopupId ? (
+      {delivered && isSaved && !NO_SCHEDULE_KINDS.includes(p.kind) && !p.autoTopupId ? (
         isSaved.badges?.autoTopupId ? (
           <Link
             href={href(`/autopay/${isSaved.badges.autoTopupId}`)}
@@ -372,7 +379,7 @@ function Actions({ p }: { p: PrivatePayment }) {
           onClick={async () => {
             const details = [
               `${billerName(p.serviceId)} •••• ${p.numberLast4}`,
-              `${naira(p.kobo)} · ${usd(p.usd)}`,
+              `${billAmount(p.kobo, p.serviceId)} · ${usd(p.usd)}`,
               `${t(`status.${p.status}`)} · ${dateTime(p.createdAt)}`,
               receiptUrl(p.slug),
               p.orderId,
@@ -398,10 +405,7 @@ function Actions({ p }: { p: PrivatePayment }) {
 function Details({ p }: { p: PrivatePayment }) {
   const rows: [string, string | null][] = [
     [t("payment.details.number"), p.number],
-    [
-      t("payment.details.rate"),
-      `${p.rate.text} · ${p.rate.source === "paycrest" ? "Paycrest" : p.rate.source}`,
-    ],
+    [t("payment.details.rate"), `${p.rate.text} · ${rateSource(p.rate.source)}`],
     [t("payment.details.quoted"), dateTime(p.rate.at)],
     [t("payment.details.reference"), p.providerReference],
     [t("payment.details.proof"), p.proofHash],

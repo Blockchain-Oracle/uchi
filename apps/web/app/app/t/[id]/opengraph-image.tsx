@@ -1,7 +1,7 @@
 import { t } from "@uchi/i18n"
 import { viewTap } from "@uchi/services"
 import { billerName } from "@/components/ui/biller"
-import { naira } from "@/lib/app/format"
+import { billAmount } from "@/lib/app/format"
 import { db } from "@/lib/server/db"
 import { OG_SIZE, shareImage, type Tone } from "@/lib/server/og"
 
@@ -32,7 +32,9 @@ export default async function TapImage({ params }: { params: Promise<{ id: strin
     })
   return shareImage({
     chip: { label: t(`og.t.${tap.state}`), tone: TONE[tap.state] ?? "wash" },
-    amount: tap.presetKobo ? naira(tap.presetKobo) : billerName(tap.bill.serviceId),
+    amount: tap.presetKobo
+      ? billAmount(tap.presetKobo, tap.bill.serviceId)
+      : billerName(tap.bill.serviceId),
     line: t("og.t.line", { biller: billerName(tap.bill.serviceId), maker: tap.madeBy }),
     serviceId: tap.bill.serviceId,
     foot: t("og.foot"),

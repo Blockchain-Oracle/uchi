@@ -2,12 +2,12 @@
  * What each kind of bill asks for, in the order people answer it (acceptance/S02.md D-S02-23), and the test
  * numbers its field offers (D-S02-28: each line says what the number did on the test system on 9 Dec).
  */
-import { type BillKind, NIGERIA_BILLERS, TEST_NUMBERS } from "@uchi/config"
+import { abroadOf, BILLERS, type BillKind, TEST_NUMBERS } from "@uchi/config"
 import type { NumberKind } from "@uchi/core"
 import type { MessageKey } from "@uchi/i18n"
 
 export type { NumberKind }
-export type AmountKind = "naira" | "plan" | "tv-plan" | "count" | "jamb-plan"
+export type AmountKind = "naira" | "plan" | "tv-plan" | "count" | "jamb-plan" | "local"
 
 export type Spec = {
   /** Airtime and data: the number comes first and the network is suggested from it. */
@@ -21,6 +21,8 @@ export type Spec = {
   amount: AmountKind
   /** A phone VTpass texts the token or PINs to (the number itself when it is a phone). */
   contactPhone: "field" | "number" | "none"
+  /** Airtime abroad: the country's calling code, shown before the number and stored with it. */
+  prefix?: string
   tests: readonly { number: string; line: MessageKey; meterType?: "prepaid" | "postpaid" }[]
 }
 
@@ -31,6 +33,30 @@ const never = [
 
 export function specFor(kind: BillKind, biller: string | null): Spec {
   switch (kind) {
+    case "airtime-abroad": {
+      // the number is the calling code and the local number; the test system delivers any number in these countries,
+      // and VTpass's pending number never delivers (its money comes back at the deadline)
+      const a = biller ? abroadOf(biller) : null
+      const len = a ? a.prefix.length + a.localDigits : 12
+      return {
+        numberFirst: false,
+        numberKind: "phone",
+        digits: [len, len],
+        nameCheck: false,
+        meterType: false,
+        amount: "local",
+        contactPhone: "none",
+        ...(a ? { prefix: a.prefix } : {}),
+        tests: a
+          ? [
+              { number: a.sample, line: "pay.test.abroad" },
+              ...(a.provider === "vtpass"
+                ? [{ number: TEST_NUMBERS.pending, line: "pay.test.pending" as const }]
+                : []),
+            ]
+          : [],
+      }
+    }
     case "electricity":
       return {
         numberFirst: false,
@@ -120,7 +146,7 @@ export function specFor(kind: BillKind, biller: string | null): Spec {
   }
 }
 
-export const billersOf = (kind: BillKind) => NIGERIA_BILLERS[kind] as readonly string[]
+export const billersOf = (kind: BillKind) => BILLERS[kind] as readonly string[]
 
 /** Number of steps shown in the header ("Step 2 of 4"). */
 export function stepsFor(spec: Spec): string[] {

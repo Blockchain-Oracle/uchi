@@ -16,7 +16,7 @@ import { When } from "@/components/ui/when"
 import { useHref } from "@/lib/app/base"
 import { api } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
-import { naira, usd } from "@/lib/app/format"
+import { billAmount, usd } from "@/lib/app/format"
 import { BillCard } from "./bill-card"
 import { Payable, usePayMethod } from "./pay-link"
 import { PriceInput, useBillPrice } from "./price"
@@ -73,7 +73,7 @@ export function TapPage({ initial }: { initial: TapView }) {
           kind={bill.kind}
           name={null}
           last4={bill.numberLast4}
-          money={tap.presetKobo ? naira(tap.presetKobo) : "—"}
+          money={tap.presetKobo ? billAmount(tap.presetKobo, tap.bill?.serviceId) : "—"}
           className="opacity-60"
         />
       ) : null}
@@ -168,10 +168,10 @@ function Amount({
         kind={bill.kind}
         name={bill.nameMasked}
         last4={bill.numberLast4}
-        money={dollars ? `≈ ${usd(dollars)}` : kobo ? naira(kobo) : "—"}
+        money={dollars ? `≈ ${usd(dollars)}` : kobo ? billAmount(kobo, bill.serviceId) : "—"}
         under={
           <>
-            {dollars && kobo ? `${naira(kobo)} · ` : ""}
+            {dollars && kobo ? `${billAmount(kobo, bill.serviceId)} · ` : ""}
             {bill.checked ? t("t.checkedNow") : t("t.notChecked")}
           </>
         }
@@ -241,7 +241,12 @@ function Paying({ link, start, onBack }: { link: LinkView; start: Way; onBack: (
         plan={link.bill.plan}
         money={preview ? usd(preview.usd) : <Skeleton className="h-10 w-36" />}
         under={
-          preview ? t("p.rate", { naira: naira(preview.kobo), rate: preview.rate.text }) : null
+          preview
+            ? t("p.rate", {
+                naira: billAmount(preview.kobo, link.bill.serviceId),
+                rate: preview.rate.text,
+              })
+            : null
         }
       />
       {stop ? (

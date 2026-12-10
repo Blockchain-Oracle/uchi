@@ -5,7 +5,7 @@ import { Check, Lock, Share2 } from "lucide-react"
 import { planName } from "@/components/app/pay/spec"
 import { billerName } from "@/components/ui/biller"
 import { CopyButton } from "@/components/ui/copy"
-import { fours, naira } from "@/lib/app/format"
+import { billAmount, fours } from "@/lib/app/format"
 
 /**
  * What the biller delivered, for the payer only (D-S02-24): the meter screen with the token in groups of four
@@ -26,7 +26,10 @@ export function Delivered({ p }: { p: PrivatePayment }) {
             : t("payment.planRenewed", { last4: p.numberLast4 })
           : p.plan
             ? t("payment.planOn", { plan: planName(p.plan), last4: p.numberLast4 })
-            : t("payment.credited", { amount: naira(p.kobo), last4: p.numberLast4 })
+            : t("payment.credited", {
+                amount: billAmount(p.kobo, p.serviceId),
+                last4: p.numberLast4,
+              })
     return (
       <section className="flex items-start gap-4 rounded-xl bg-delivered-surface p-5 sm:p-6">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-delivered text-white">
@@ -38,7 +41,7 @@ export function Delivered({ p }: { p: PrivatePayment }) {
           </p>
           <p className="mt-1.5 text-body-sm text-mute">
             {biller} · <span className="digits">•••• {p.numberLast4}</span> ·{" "}
-            <span className="amount">{naira(p.kobo)}</span>
+            <span className="amount">{billAmount(p.kobo, p.serviceId)}</span>
           </p>
         </div>
       </section>

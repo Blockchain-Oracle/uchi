@@ -174,6 +174,7 @@ export const enApp = {
   "kind.data": "Data",
   "kind.tv": "TV",
   "kind.exam": "Exam PINs",
+  "kind.airtime-abroad": "Airtime abroad",
 
   // ── Home
   "home.balance.label": "Balance on Aevum",
@@ -198,6 +199,7 @@ export const enApp = {
   "home.kinds.count.data": "{count} networks",
   "home.kinds.count.tv": "{count} services",
   "home.kinds.count.exam": "WAEC and JAMB",
+  "home.kinds.count.airtime-abroad": "{count} countries",
   "home.kinds.line":
     "Pick one. The biller checks it, then your dollars wait on Aevum until it arrives.",
   "home.kinds.note.electricity":
@@ -206,6 +208,8 @@ export const enApp = {
   "home.kinds.note.data": "Daily to monthly plans, priced by the network.",
   "home.kinds.note.tv": "Renew or change your plan. The smartcard's name is checked first.",
   "home.kinds.note.exam": "WAEC result checkers and JAMB PINs, on your receipt.",
+  "home.kinds.note.airtime-abroad":
+    "Ghana, Kenya, Cameroon and seven more. Typed in their money, paid in dollars.",
   "home.link.ask": "Someone sent you a link?",
   "home.link.open": "Open it",
   "home.link.placeholder": "Paste the link",
@@ -418,7 +422,9 @@ export const enApp = {
   "pay.biller.title.data": "Network",
   "pay.biller.title.tv": "TV service",
   "pay.biller.title.exam": "Exam board",
-  "pay.biller.search": "Search by state or area",
+  "pay.biller.title.airtime-abroad": "Country",
+  "pay.biller.search.electricity": "Search by state or area",
+  "pay.biller.search.airtime-abroad": "Search by country",
   "pay.biller.none": "No company serves “{query}”",
   "pay.biller.down": "{biller} isn't answering · try again later",
   "pay.number.title.meter": "Meter number",
@@ -430,6 +436,8 @@ export const enApp = {
   "pay.number.help.phone": "The line to top up",
   "pay.number.help.jamb": "From JAMB's text message after your profile",
   "pay.number.digits": "This needs {min} to {max} digits",
+  "pay.number.abroadDigits": "This needs {n} digits after the country code",
+  "pay.number.help.abroad": "Their mobile number. A 0 in front is fine.",
   "pay.number.prepaid": "Prepaid",
   "pay.number.postpaid": "Postpaid",
   "pay.number.check": "Check this number",
@@ -444,6 +452,7 @@ export const enApp = {
   "pay.test.smartcard": "Renews the plan",
   "pay.test.jamb": "Sends the PIN",
   "pay.test.voucher": "Delivers a voucher",
+  "pay.test.abroad": "Credited by the test system",
   "pay.test.pins": "Sends the PINs",
   "pay.test.pending": "Stays pending · back by itself in 3 min",
   "pay.test.timeout": "No answer at first, then a no · refunded",
