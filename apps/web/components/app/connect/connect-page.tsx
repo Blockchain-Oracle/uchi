@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import type { AgentAllowanceView, ConnectBill, ConnectView } from "@uchi/api"
 import { parseUsd } from "@uchi/core"
 import { t } from "@uchi/i18n"
-import { BadgeCheck, Fingerprint, Plus, ShieldAlert } from "lucide-react"
+import { BadgeCheck, BotMessageSquare, Fingerprint, Plus, ShieldAlert } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState } from "react"
@@ -15,7 +15,7 @@ import { ConditionLine } from "@/components/ui/condition"
 import { Label } from "@/components/ui/panel"
 import { allowanceSentence, appLogo, signAllowance, type Terms, termsOf } from "@/lib/app/allowance"
 import { useHref } from "@/lib/app/base"
-import { periodWord, shortDate } from "@/lib/app/card"
+import { shortDate } from "@/lib/app/card"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { usd } from "@/lib/app/format"
@@ -88,14 +88,12 @@ export function AppMark({ app, size = "size-14" }: { app: App; size?: string }) 
       <img src={logo} alt="" className="size-[58%]" />
     </span>
   ) : (
+    // an app that named itself gets a plain AI-app glyph, never a letter (a "U" beside uchi reads as Uchi's own mark)
     <span
-      className={cn(
-        size,
-        "grid shrink-0 place-items-center rounded-2xl bg-wash font-display text-[22px] font-semibold",
-      )}
+      className={cn(size, "grid shrink-0 place-items-center rounded-2xl bg-wash text-ink")}
       aria-hidden
     >
-      {app.appName.slice(0, 1).toUpperCase()}
+      <BotMessageSquare className="size-[45%]" strokeWidth={1.75} />
     </span>
   )
 }
@@ -489,7 +487,8 @@ function Chooser({
 
         {/* the limit */}
         <section className="flex flex-col gap-5 rounded-xl border border-rule bg-card p-5 sm:p-6">
-          <div className="grid grid-cols-2 gap-3">
+          {/* side by side from sm; on a phone the second label wraps and its field drops out of line, so they stack */}
+          <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
             <Money
               label={t("connect.limit")}
               value={cap}
@@ -566,12 +565,7 @@ function Chooser({
           </p>
           {terms ? (
             <p className="mt-4 text-body-sm text-on-ink/70 text-pretty">
-              {t("connect.readback", {
-                app: app.appName,
-                cap: usd(terms.cap),
-                period: periodWord(terms.period),
-                date: shortDate(terms.endsAt),
-              })}
+              {t("connect.readback", { app: app.appName })}
             </p>
           ) : null}
           {fieldError ? (
@@ -610,7 +604,13 @@ function Chooser({
         </section>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
           {requestId ? (
-            <Button variant="plain" size="sm" onClick={readOnly} disabled={busy || wrongBrowser}>
+            <Button
+              variant="plain"
+              size="sm"
+              onClick={readOnly}
+              disabled={busy || wrongBrowser}
+              title={t("connect.readOnly.body", { app: app.appName })}
+            >
               {t("connect.readOnly")}
             </Button>
           ) : null}
@@ -618,15 +618,10 @@ function Chooser({
             {t("connect.notNow")}
           </Button>
         </div>
-        {requestId ? (
-          <p className="px-1 text-body-sm text-mute text-pretty">
-            {t("connect.readOnly.body", { app: app.appName })}
-          </p>
-        ) : null}
         <p className="px-1 text-body-sm text-mute text-pretty">
           {t("connect.stopNote", { app: app.appName })}
         </p>
-        <p className="px-1 text-body-sm text-mute">{t("card.testNote")}</p>
+        {cardOn ? <p className="px-1 text-body-sm text-mute">{t("card.testNote")}</p> : null}
       </aside>
     </div>
   )

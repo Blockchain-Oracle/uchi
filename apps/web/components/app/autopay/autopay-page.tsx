@@ -43,16 +43,17 @@ export function AutopayPage() {
         <h1 className="font-display text-page-title">{t("autopay.title")}</h1>
         <p className="mt-1.5 max-w-xl text-body-md text-mute">{t("autopay.line")}</p>
       </div>
+      {/* the tabs keep their words on one line; a narrow phone drops the Coming next chip instead */}
       <div className="flex gap-2">
         <span
           aria-current="page"
-          className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-on-ink"
+          className="inline-flex h-10 shrink-0 items-center rounded-full bg-ink px-4 text-[14px] font-semibold whitespace-nowrap text-on-ink"
         >
           {t("autopay.tab.ai")}
         </span>
-        <span className="inline-flex h-10 items-center gap-2 rounded-full bg-wash px-4 text-[14px] font-semibold text-mute">
+        <span className="inline-flex h-10 min-w-0 items-center gap-2 rounded-full bg-wash px-4 text-[14px] font-semibold whitespace-nowrap text-mute">
           {t("autopay.tab.topups")}
-          <SoonChip label={t("home.card.soon")} />
+          <SoonChip label={t("home.card.soon")} className="max-[379px]:hidden" />
         </span>
       </div>
       {member && q.isPending ? (
@@ -90,17 +91,38 @@ function GrantRow({ g }: { g: AgentGrantView }) {
   const href = useHref()
   const a = g.allowance
   const live = a?.state === "active"
+  const status: { word: string; on?: boolean; dot?: boolean } = g.revokedAt
+    ? { word: t("autopay.ai.pill.disconnected") }
+    : a?.state === "active"
+      ? { word: t("allowance.state.active"), on: true }
+      : a?.state === "stopping"
+        ? { word: t("allowance.state.stopping"), dot: true }
+        : a?.state === "stopped"
+          ? { word: t("allowance.state.stopped") }
+          : { word: t("autopay.ai.pill.readOnly") }
+  // one line saying what this connection may do now, in the allowance page's own words
   const line = g.revokedAt
-    ? t("autopay.ai.disconnected", { date: shortDate(g.revokedAt) })
+    ? null
     : live && a
-      ? a.left !== null && a.periodEndsAt
-        ? t("card.left", { left: usd(a.left), date: shortDate(a.periodEndsAt) })
-        : t("card.ends", { date: shortDate(a.endsAt) })
+      ? allowanceSentence(g.appName, termsOf(a))
       : a?.state === "stopped" && a.stoppedBy
         ? t(`allowance.stoppedBy.${a.stoppedBy}`, { date: shortDate(a.stoppedAt ?? a.endsAt) })
-        : a && (a.state === "stopped" || a.state === "stopping")
-          ? t(`allowance.state.${a.state}`)
-          : t("autopay.ai.readOnly")
+        : a
+          ? null
+          : t("connect.readOnly.body", { app: g.appName })
+  const spent = a && a.spent !== null && !g.revokedAt ? BigInt(a.spent) : null
+  const cap = a ? BigInt(a.cap) : 0n
+  const meta = [
+    g.revokedAt
+      ? t("autopay.ai.disconnected", { date: shortDate(g.revokedAt) })
+      : t("allowance.connected", { date: shortDate(g.createdAt) }),
+    g.lastUsedAt
+      ? t("autopay.ai.lastUsed", { date: shortDate(g.lastUsedAt) })
+      : t("autopay.ai.never"),
+    a?.cardId && !g.revokedAt ? t("autopay.ai.withCard") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
   return (
     <li>
       <Link
@@ -109,18 +131,37 @@ function GrantRow({ g }: { g: AgentGrantView }) {
       >
         <AppMark app={g} size="size-12" />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="truncate text-[16px] font-semibold">{g.appName}</span>
-            {live ? (
-              <span className="rounded-full bg-delivered-surface px-2 py-0.5 text-[12px] font-semibold text-delivered">
-                {t("allowance.state.active")}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 truncate text-[16px] font-semibold">{g.appName}</span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap",
+                status.on ? "bg-delivered-surface text-delivered" : "bg-wash text-mute",
+              )}
+            >
+              {status.dot ? <span aria-hidden className="size-1.5 rounded-full bg-live" /> : null}
+              {status.word}
+            </span>
+          </span>
+          {line ? (
+            <span className="mt-0.5 block text-body-sm text-pretty text-mute">{line}</span>
+          ) : null}
+          {spent !== null && cap > 0n ? (
+            <span className="mt-2 flex max-w-sm items-center gap-3">
+              {live ? (
+                <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-wash">
+                  <span
+                    className="block h-full rounded-full bg-ink"
+                    style={{ width: `${Math.min(100, Number((spent * 100n) / cap))}%` }}
+                  />
+                </span>
+              ) : null}
+              <span className="shrink-0 text-body-sm font-medium">
+                {t("autopay.ai.used", { spent: usd(spent), cap: usd(cap) })}
               </span>
-            ) : null}
-          </span>
-          <span className="mt-0.5 block text-body-sm text-pretty text-mute">
-            {live && a ? allowanceSentence(g.appName, termsOf(a)) : line}
-          </span>
-          {live ? <span className="mt-1 block text-body-sm font-medium">{line}</span> : null}
+            </span>
+          ) : null}
+          <span className="mt-1 block text-[13px] text-mute">{meta}</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden />
       </Link>
@@ -133,7 +174,7 @@ function Address({ className }: { className?: string }) {
     <Panel className={cn("flex flex-col gap-3", className)}>
       <Label>{t("autopay.ai.address")}</Label>
       <div className="flex flex-wrap items-center gap-3">
-        <code className="min-w-0 rounded-md bg-paper px-3 py-2 font-mono text-[14px] break-all">
+        <code className="min-w-0 rounded-md bg-paper px-3 py-2 font-mono text-[13px] break-all sm:text-[14px]">
           {MCP_ENDPOINT}
         </code>
         <CopyButton text={MCP_ENDPOINT} />

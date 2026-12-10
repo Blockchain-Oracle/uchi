@@ -9,7 +9,7 @@ import { useMe } from "@/components/app/providers"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { Panel, SectionHead, Skeleton } from "@/components/ui/panel"
 import { useHref } from "@/lib/app/base"
-import { faceState, leftLine, purchaseOpen } from "@/lib/app/card"
+import { faceState, isLive, leftLine, purchaseOpen } from "@/lib/app/card"
 import { api, keys } from "@/lib/app/client"
 import { cn } from "@/lib/app/cn"
 import { NewCard } from "./new-card"
@@ -41,7 +41,10 @@ export function CardsPage() {
 
   if (me && !member) return <Empty signedOut onGet={() => undefined} />
   if (!me || q.isPending) return <ListSkeleton />
-  const cards = q.data?.cards ?? []
+  // the cards that can still buy first, the person's own ahead of an AI app's; stopped ones after (newest first within)
+  const rank = (c: (typeof all)[number]) => (isLive(c) ? 0 : 2) + (c.agentGrantId ? 1 : 0)
+  const all = q.data?.cards ?? []
+  const cards = [...all].sort((a, b) => rank(a) - rank(b))
   const purchases = q.data?.purchases ?? []
 
   return (

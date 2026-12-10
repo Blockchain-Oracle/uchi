@@ -49,6 +49,8 @@ const link = (url: string, label: string, cls = "") =>
 // ------------------------------------------------------------------ views
 
 const FINAL = new Set(["delivered", "refunded", "refused", "expired", "cancelled", "not_funded"])
+/** Stages where no dollars left the account: no receipt, and nobody "paid". */
+const UNPAID = new Set(["quote", "link", "paying", "refused", "expired", "cancelled", "not_funded"])
 const STEPS = ["quote", "paying", "held", "delivered"] as const
 
 function steps(stage: string): string {
@@ -90,22 +92,35 @@ function pill(stage: string): string {
   return `<span class="pill"><span class="dot"></span>${word}</span>`
 }
 
-function strip(s: McpStrip | null, bought = false): string {
+/** Who is acting, under what: "Paid by …" only once dollars moved; before that (or when nothing moved) a plain label. */
+type Who = "paid" | "bought" | "bill" | "card"
+function strip(s: McpStrip | null, who: Who): string {
   if (!s) return ""
   if (s.state === "stopped" || s.state === "stopping")
-    return `<footer class="strip"><span class="who">${esc(
+    return `<footer class="strip"><span><span class="who">${esc(
       s.state === "stopping" ? t("mcpCard.stopping") : t("mcpCard.stopped"),
-    )}</span><span class="nums">${esc(t("mcpCard.allowance", { app: s.appName }))}</span></footer>`
+    )}</span><br><span class="nums">${esc(t("mcpCard.allowance", { app: s.appName }))}</span></span>${
+      s.state === "stopped"
+        ? `<span class="links">${s.revokeTx ? link(tx(s.revokeTx), t("mcpCard.onAevum"), "plain") : ""}${link(
+            s.allowanceUrl,
+            t("mcpCard.allowAgain"),
+            "plain",
+          )}</span>`
+        : ""
+    }</footer>`
   if (s.state !== "active") return ""
   const nums = [
     t("mcpCard.used", { spent: usd(s.spent ?? "0"), cap: usd(s.cap) }),
     t("mcpCard.resets", { date: day(s.resetAt) }),
     t("mcpCard.ends", { date: day(s.endsAt) }),
   ].join(" · ")
-  const who = bought
-    ? t("mcpCard.boughtBy", { app: s.appName })
-    : t("mcpCard.paidBy", { app: s.appName })
-  return `<footer class="strip"><span><span class="who">${esc(who)}</span><br><span class="nums">${esc(nums)}</span></span>${stopControl(s.appName)}</footer>`
+  const words = {
+    paid: t("mcpCard.paidBy", { app: s.appName }),
+    bought: t("mcpCard.boughtBy", { app: s.appName }),
+    bill: t("mcpCard.underAllowance", { app: s.appName }),
+    card: t("mcpCard.itsCard", { app: s.appName }),
+  }[who]
+  return `<footer class="strip"><span><span class="who">${esc(words)}</span><br><span class="nums">${esc(nums)}</span></span>${stopControl(s.appName)}</footer>`
 }
 
 function stopControl(appName: string): string {
@@ -175,10 +190,18 @@ function billView(b: McpBill): string {
     )
   }
   const links: string[] = []
-  if (b.payUrl) links.push(link(b.payUrl, t("mcpCard.payLink"), "primary"))
+  if (b.payUrl)
+    links.push(
+      link(
+        b.payUrl,
+        b.stage === "refused" ? t("mcpCard.payYourself") : t("mcpCard.payLink"),
+        "primary",
+      ),
+    )
   const hash = b.refundTx ?? b.releaseTx ?? b.fundTx
   if (hash && !b.refusal) links.push(link(tx(hash), t("mcpCard.onAevum")))
-  if (b.receiptUrl && b.paymentId) links.push(link(b.receiptUrl, t("mcpCard.receipt")))
+  if (b.receiptUrl && b.paymentId && !UNPAID.has(b.stage))
+    links.push(link(b.receiptUrl, t("mcpCard.receipt")))
   return `<article class="sheet"><div class="body">
     <header class="row">${logo(b.serviceId)}<div class="grow"><p class="title">${esc(b.serviceName)}${
       b.plan ? ` · ${esc(b.plan)}` : ""
@@ -190,7 +213,7 @@ function billView(b: McpBill): string {
     ${stopAsk(app)}
     ${links.length ? `<div class="actions">${links.join("")}</div>` : ""}
     <p class="foot"><span>${esc(t("mcpCard.test"))}</span></p>
-  </div>${strip(b.strip)}</article>`
+  </div>${strip(b.strip, UNPAID.has(b.stage) ? "bill" : "paid")}</article>`
 }
 
 /** A refusal's numbers as people read them: base units as dollars, Unix seconds as a day. */
@@ -240,7 +263,9 @@ function purchaseView(p: McpPurchase): string {
   if (p.reason) lines.push(`<p class="line mute">“${esc(p.reason)}”</p>`)
   if (p.decline)
     lines.push(
-      `<div class="box bad"><span class="label">${esc(t("mcpCard.refusals"))}</span><p class="line">${esc(
+      `<div class="box bad"><span class="label">${esc(
+        p.refusalTx ? t("mcpCard.declinedOnAevum") : t("pstatus.declined"),
+      )}</span><p class="line">${esc(
         declineWords(p.decline.reason, p.decline.values),
       )}</p><div class="actions">${p.refusalTx ? link(tx(p.refusalTx), t("mcpCard.onAevum")) : ""}${
         p.strip ? link(p.strip.allowanceUrl, t("mcpCard.fix"), "plain") : ""
@@ -256,14 +281,14 @@ function purchaseView(p: McpPurchase): string {
     }</p></div>${pillHtml}</header>
     <div class="amount"><span class="naira">${esc(usd(amount))}</span>${
       p.decidedMs !== null && !p.decline
-        ? `<span class="usd">${esc((p.decidedMs / 1000).toFixed(1))} s</span>`
+        ? `<span class="usd">${esc(t("mcpCard.heldIn", { s: (p.decidedMs / 1000).toFixed(1) }))}</span>`
         : ""
     }</div>
     ${lines.join("")}
     ${stopAsk(p.strip?.appName ?? "")}
     ${links}
     <p class="foot"><span>${esc(t("mcpCard.test"))}</span></p>
-  </div>${strip(p.strip, true)}</article>`
+  </div>${strip(p.strip, status === "declined" || status === "deciding" ? "card" : "bought")}</article>`
 }
 
 function allowanceView(a: McpAllowance): string {

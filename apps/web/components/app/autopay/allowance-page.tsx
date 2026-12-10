@@ -70,6 +70,13 @@ export function AllowancePage({ grantId }: { grantId: string }) {
   // the allowance at the top is never also listed as an earlier one
   const earlier = history.filter((h) => h.id !== a?.id)
   const ended = !!g.revokedAt
+  // never allowed to pay and nothing happened yet (read only): no empty sections that can't fill
+  const quiet =
+    !a &&
+    earlier.length === 0 &&
+    refusals.length === 0 &&
+    payments.length === 0 &&
+    purchases.length === 0
 
   async function stop(disconnect: boolean) {
     setBusy(true)
@@ -152,12 +159,13 @@ export function AllowancePage({ grantId }: { grantId: string }) {
           {card ? (
             <Panel className="flex flex-col gap-4">
               <SectionHead title={t("allowance.card")} />
-              <div className="flex items-center gap-4">
+              {/* the words sit beside the face, or under it when the panel is too narrow for both */}
+              <div className="flex flex-wrap items-center gap-4">
                 {/* the face fills its box: the box sets its width */}
                 <div className="w-36 shrink-0 sm:w-40">
                   <CardFace name={card.name} last4={card.last4} state={faceState(card)} />
                 </div>
-                <p className="text-body-md text-pretty">
+                <p className="min-w-[12rem] flex-1 text-body-md text-pretty">
                   {card.state === "stopped" || card.state === "ended"
                     ? t("allowance.card.over")
                     : t("allowance.card.line", { kinds: listOf(card.shopKinds.map(kindShort)) })}
@@ -165,22 +173,25 @@ export function AllowancePage({ grantId }: { grantId: string }) {
               </div>
             </Panel>
           ) : null}
-          <Refusals refusals={refusals} appName={g.appName} />
+          {quiet ? null : <Refusals refusals={refusals} appName={g.appName} />}
         </div>
 
         <div className="flex flex-col gap-6">
-          <section className="flex flex-col gap-2">
-            <SectionHead title={t("allowance.paid", { app: g.appName })} />
-            {payments.length === 0 ? (
-              <Panel className="text-body-md text-mute">{t("allowance.paid.empty")}</Panel>
-            ) : (
-              <ul className="overflow-hidden rounded-xl border border-rule bg-card">
-                {payments.map((p) => (
-                  <PaymentRow key={p.id} p={p} />
-                ))}
-              </ul>
-            )}
-          </section>
+          {quiet ? null : (
+            <section className="flex flex-col gap-2">
+              <SectionHead title={t("allowance.paid", { app: g.appName })} />
+              {payments.length === 0 ? (
+                <Panel className="text-body-md text-mute">{t("allowance.paid.empty")}</Panel>
+              ) : (
+                <ul className="overflow-hidden rounded-xl border border-rule bg-card">
+                  {payments.map((p) => (
+                    // #13: this column is narrow even at 1200: the row keeps its phone layout so the bill keeps its name
+                    <PaymentRow key={p.id} p={p} compact />
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           {purchases.length > 0 ? (
             <section className="flex flex-col gap-2">
               <SectionHead title={t("allowance.bought")} />
@@ -203,9 +214,11 @@ export function AllowancePage({ grantId }: { grantId: string }) {
               {shortAddress(g.agentKey)}
               <ArrowUpRight className="size-4" aria-hidden />
             </a>
-            <p className="text-body-sm text-mute text-pretty">
-              {t("connect.stopNote", { app: g.appName })}
-            </p>
+            {live ? (
+              <p className="text-body-sm text-mute text-pretty">
+                {t("connect.stopNote", { app: g.appName })}
+              </p>
+            ) : null}
             {!ended ? (
               <Button variant="secondary" className="w-fit" onClick={() => setSheet("disconnect")}>
                 {t("allowance.disconnect")}
@@ -303,10 +316,15 @@ function Live({
   return (
     <section className="flex flex-col gap-5 rounded-xl bg-ink p-6 text-on-ink sm:p-7">
       <div className="flex items-center justify-between gap-3">
-        <Label className="text-on-ink/60">{t(`allowance.state.${a.state}`)}</Label>
-        {a.approveTx ? (
+        {/* a stopped allowance's line already says so: the label names what it is instead */}
+        <Label className="text-on-ink/60">
+          {live || a.state === "stopping"
+            ? t(`allowance.state.${a.state}`)
+            : t("allowance.label.was")}
+        </Label>
+        {(live ? a.approveTx : (a.revokeTx ?? a.approveTx)) ? (
           <a
-            href={tx(a.approveTx)}
+            href={tx((live ? a.approveTx : (a.revokeTx ?? a.approveTx)) as string)}
             target="_blank"
             rel="noopener"
             className="inline-flex items-center gap-1 text-body-sm font-semibold text-on-ink/80 underline-offset-4 hover:underline"
@@ -319,11 +337,24 @@ function Live({
       <p className="font-display text-[22px] leading-snug font-semibold tracking-[-0.02em] text-balance sm:text-[24px]">
         {live ? allowanceSentence(appName, termsOf(a)) : stoppedLine(a)}
       </p>
+      {!live && a.state === "stopped" ? (
+        <div className="flex flex-col gap-1 text-body-sm text-on-ink/60">
+          <p className="text-pretty">{allowanceSentence(appName, termsOf(a))}</p>
+          {a.spent !== null ? (
+            <p className="font-medium text-on-ink/80">
+              {t("allowance.spentWas", { spent: usd(a.spent), cap: usd(a.cap) })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {live ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-display text-[30px] font-semibold tracking-[-0.03em]">
-              {usd(a.left ?? "0")}
+              {usd(a.left ?? "0")}{" "}
+              <span className="font-sans text-body-sm font-medium tracking-normal text-on-ink/70">
+                {t("allowance.leftWord")}
+              </span>
             </span>
             <span className="text-body-sm text-on-ink/70">
               {t("allowance.spent", { spent: usd(a.spent ?? "0"), cap: usd(a.cap) })}

@@ -1,5 +1,6 @@
 import {
   AEVUM_EXPLORER_URL,
+  AGENT_PROOF,
   APP_ORIGIN,
   MCP_ENDPOINT,
   MCP_ORIGIN,
@@ -9,6 +10,7 @@ import { type MessageKey, t } from "@uchi/i18n"
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   CreditCard,
   Eye,
   FileSearch,
@@ -18,9 +20,12 @@ import {
   Zap,
 } from "lucide-react"
 import type { Metadata } from "next"
+import { CardFace } from "@/components/app/card-teaser"
+import { LogoDisc } from "@/components/coin"
 import { Nav, type Role, SiteFooter } from "@/components/site/chrome"
 import { CopyButton } from "@/components/ui/copy"
 import { LiveDot } from "@/components/ui/panel"
+import { BILLER_LOGO } from "@/lib/biller-logos"
 
 export const metadata: Metadata = {
   title: t("guide.meta"),
@@ -173,6 +178,7 @@ export default function GuidePage() {
                 <ArrowRight className="size-4" aria-hidden />
               </a>
             </div>
+            <InTheChat />
           </main>
         </div>
       </div>
@@ -296,5 +302,91 @@ export default function GuidePage() {
 
       <SiteFooter />
     </>
+  )
+}
+
+/**
+ * The first screen's proof (the card is core): what Uchi shows in the chat, drawn from the 10 Dec walk on Aevum. The
+ * ask, the bill at Delivered with its allowance strip and Stop, beside the AI app's own card and a refusal Aevum mined.
+ */
+function InTheChat() {
+  return (
+    <figure className="mt-12 w-full max-w-[880px] text-left sm:mt-14">
+      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
+        <div className="flex flex-col gap-3">
+          <p className="max-w-[80%] self-end rounded-2xl rounded-br-md bg-on-ink/12 px-4 py-2.5 text-[15px] text-on-ink">
+            {t("guide.show.ask")}
+          </p>
+          <div className="overflow-hidden rounded-[24px] bg-card text-ink shadow-pop">
+            <div className="flex flex-col gap-3.5 p-5">
+              <div className="flex items-center gap-3">
+                <LogoDisc
+                  src={BILLER_LOGO["portharcourt-electric"]}
+                  className="size-10 ring-1 ring-rule"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{t("biller.portharcourt-electric")}</p>
+                  <p className="digits truncate text-[13px] text-mute">{t("guide.show.detail")}</p>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-delivered-surface px-2.5 py-1 text-[12px] font-semibold text-delivered">
+                  <Check className="size-3.5" aria-hidden />
+                  {t("status.delivered")}
+                </span>
+              </div>
+              <p className="font-display text-[34px] leading-none font-semibold tracking-[-0.03em]">
+                ₦100{" "}
+                <span className="text-[17px] font-medium tracking-normal text-mute">$0.07</span>
+              </p>
+              <div className="grid grid-cols-4 gap-1.5" aria-hidden>
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className="h-1 rounded-full bg-ink" />
+                ))}
+              </div>
+              <div className="rounded-md border border-dashed border-input bg-paper px-3 py-2.5">
+                <p className="label text-mute">{t("holding.receipt.tokenLabel")}</p>
+                <p className="digits mt-1 text-[15px] whitespace-nowrap max-[359px]:text-[13px]">
+                  {t("guide.show.token")}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3 bg-ink px-5 py-3.5 text-on-ink">
+              <div className="min-w-0">
+                <p className="text-[14px] font-semibold">{t("guide.show.paid")}</p>
+                <p className="text-[13px] text-on-ink/65">{t("guide.show.used")}</p>
+              </div>
+              <span className="inline-flex h-9 shrink-0 items-center rounded-full bg-on-ink px-4 text-[14px] font-semibold text-ink">
+                {t("guide.show.stop")}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 max-lg:mx-auto max-lg:w-full max-lg:max-w-[340px]">
+          <CardFace
+            name={t("guide.show.cardName")}
+            last4="4837"
+            className="ring-1 ring-white/10 lg:rotate-[4deg]"
+          />
+          <div className="rounded-2xl bg-on-ink/8 p-4 ring-1 ring-on-ink/12">
+            <p className="label text-on-ink/55">{t("guide.show.refusedLabel")}</p>
+            <p className="mt-1.5 text-[14px] leading-snug text-on-ink/85 text-pretty">
+              {t("guide.show.refused")}
+            </p>
+            <a
+              href={`${AEVUM_EXPLORER_URL}/tx/${AGENT_PROOF.overLimit}`}
+              target="_blank"
+              rel="noopener"
+              className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-on-ink underline-offset-4 hover:underline"
+            >
+              {t("guide.show.onAevum")}
+              <ArrowUpRight className="size-3.5" aria-hidden />
+              <span className="sr-only">{t("nav.newTab")}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <figcaption className="mt-5 text-center text-[13px] text-on-ink/50 text-pretty">
+        {t("guide.show.caption")}
+      </figcaption>
+    </figure>
   )
 }

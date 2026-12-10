@@ -282,6 +282,17 @@ button:focus-visible {
   color: var(--ink);
   height: 30px;
 }
+.strip .links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.strip button.plain {
+  background: none;
+  color: var(--on-ink);
+  height: auto;
+  padding: 0;
+}
 .bar {
   height: 6px;
   border-radius: 999px;

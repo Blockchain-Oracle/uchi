@@ -21,3 +21,14 @@ export const CARD_HOLD_TIMING = {
   worstMs: 3032,
   issuerWaitMs: 6000,
 } as const
+
+/**
+ * An AI app paying inside its allowance, walked on Aevum on 10 Dec (`context/acceptance/S05.md`): each refusal is a
+ * mined, failed transaction that Aevum itself refused, and Stop is one transaction from the chat.
+ */
+export const AGENT_PROOF = {
+  overLimit: "0x0d5674ce83471b9006674bf35afcc9282c8aef1d79677e16ab93d2b53c9260b5",
+  newMeter: "0xddaa35133b242508de256700790f74fde202f7bdd32993ed37e90e3b42d3c61c",
+  shopKindOff: "0xc5e6c47c183b3f68e49ab285c6aed34f3b39d487e551e72e8ed4400d119fa060",
+  stopped: "0xbc11b400ea49f5420f673da04b62584e0c08c91f80681115a95cb01d3480ebf2",
+} as const

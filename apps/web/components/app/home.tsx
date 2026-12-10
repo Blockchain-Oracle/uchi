@@ -648,9 +648,13 @@ function RefusedRow({ r }: { r: AccountRefusalView }) {
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-danger-surface text-danger">
           <OctagonX className="size-4" aria-hidden />
         </span>
-        <p className="min-w-0 flex-1 text-body-sm text-pretty">
-          {t("home.needs.refused", { app: r.appName, words: refusalWords(r, r.appName) })}
-        </p>
+        {/* who and when, then why: two refusals with the same reason are told apart by their time */}
+        <span className="min-w-0 flex-1 text-body-sm">
+          <span className="block font-semibold">
+            {t("home.needs.refused", { app: r.appName, time: clock(r.createdAt) })}
+          </span>
+          <span className="line-clamp-2 text-mute text-pretty">{refusalWords(r, r.appName)}</span>
+        </span>
         <span className={buttonClass("quiet", "sm")}>{t("home.needs.open")}</span>
       </Link>
     </li>

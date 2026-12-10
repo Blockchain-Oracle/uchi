@@ -35,7 +35,19 @@ export const en = {
   "guide.add.title": "Add Uchi to your AI app",
   "guide.add.line":
     "The first time it pays, it opens Uchi: you sign in, choose what it may pay and allow it with Face ID.",
-  "guide.add.card": "Draws Uchi's card",
+  "guide.show.caption":
+    "In the chat: real test payments on Aevum from 10 Dec, one paid and one refused, by an AI app inside its allowance.",
+  "guide.show.ask": "Pay Mum's flat light ₦100",
+  "guide.show.detail": "•••• 1111 · Testmeter1",
+  "guide.show.token": "3541 •••• •••• •••• 1832",
+  "guide.show.paid": "Paid by your AI app under your allowance",
+  "guide.show.used": "$0.07 of $0.10 used · ends 17 Dec",
+  "guide.show.stop": "Stop",
+  "guide.show.cardName": "Your AI app",
+  "guide.show.refusedLabel": "Refused on Aevum",
+  "guide.show.refused": "Your allowance refused it: $0.03 left until 11 Dec; this needs $0.07",
+  "guide.show.onAevum": "On Aevum",
+  "guide.add.card": "Shows Uchi in the chat",
   "guide.add.text": "Answers in text with the links",
   "guide.add.oneClick": "Add in one click",
   "guide.add.copy": "Copy the command",
@@ -63,7 +75,7 @@ export const en = {
   "guide.can.card":
     "Buy with its own card, at the kinds of shop you allowed. It never sees the card's number.",
   "guide.can.read": "Read your allowance, your saved bills and your latest payments.",
-  "guide.can.stop": "Stop itself, from its card in the chat.",
+  "guide.can.stop": "Stop itself, right in the chat.",
   "guide.chain.title": "The limit is on chain",
   "guide.chain.1":
     "When you allow an AI app, your account signs an allowance on Aevum: which bills, how much each period, until when, and its card's kinds of shop.",
@@ -74,7 +86,7 @@ export const en = {
   "guide.chain.docs": "The allowances contract on Aevum",
   "guide.stop.title": "To stop it paying, press Stop",
   "guide.stop.body":
-    "Removing the connector in your AI app doesn't end its allowance. Press Stop on its card in the chat, or on its page in Uchi (Autopay → AI apps): Aevum ends it at once, and its card closes.",
+    "Removing the connector in your AI app doesn't end its allowance. Press Stop in the chat, or on its page in Uchi (Autopay → AI apps): Aevum ends it at once, and its card closes.",
   "guide.stop.cta": "Your AI apps",
   "guide.token":
     "A connected AI app's sign-in can pay inside your allowance, so treat it like a key: only add Uchi to apps you use.",

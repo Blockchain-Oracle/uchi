@@ -782,6 +782,8 @@ export type McpStrip = {
   resetAt: string | null
   endsAt: string
   allowanceUrl: string
+  /** Stop's transaction on Aevum, once stopped. */
+  revokeTx: string | null
 }
 
 /** A refusal as the card and the text say it: the graph's condition with its numbers, and the failed transaction. */

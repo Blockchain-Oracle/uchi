@@ -128,6 +128,7 @@ async function stripOf(ctx: AgentCtx, row: AllowanceRow | null): Promise<McpStri
     resetAt: v.periodEndsAt,
     endsAt: v.endsAt,
     allowanceUrl: appUrl(`/autopay/${ctx.grant.id}`),
+    revokeTx: v.revokeTx,
   }
 }
 
@@ -211,6 +212,22 @@ async function billOfPayment(
   const own = !!ctx && ctx.viewer.accountId === p.accountId
   const secrets =
     own && p.secretsEnc ? openJson<NonNullable<PrivatePayment["secrets"]>>(p.secretsEnc) : null
+  // a refused bill can still be paid by its owner: the saved bill's page (an id, never the number the model could read)
+  let payYourself: string | null = null
+  if (refusal && own) {
+    const ask = q.ask as BillAsk
+    const [saved] = await db
+      .select({ id: savedBill.id })
+      .from(savedBill)
+      .where(
+        and(
+          eq(savedBill.accountId, p.accountId),
+          eq(savedBill.serviceId, ask.serviceId),
+          eq(savedBill.number, ask.number),
+        ),
+      )
+    payYourself = appUrl(saved ? `/bills/${saved.id}` : `/pay/${p.kind}`)
+  }
   return {
     card: {
       view: "bill",
@@ -228,7 +245,7 @@ async function billOfPayment(
       usd: p.usd.toString(),
       expiresAt: null,
       deliverBy: p.deliverBy?.toISOString() ?? null,
-      payUrl: null,
+      payUrl: payYourself,
       receiptUrl: `${env.siteOrigin()}/r/${p.receiptSlug}`,
       fundTx: p.fundTx,
       releaseTx: p.releaseTx,
