@@ -112,6 +112,7 @@ export const enApp = {
   "condition.no-account": "Making a passkey here creates your account",
   "condition.passkeys-unsupported": "This browser can't use passkeys",
   "condition.signature-cancelled": "Nothing was sent",
+  "condition.system": "That didn't go through on our side · nothing was taken, try again",
   "condition.signature-cancelled.fix": "Try again",
   "condition.session-expired": "Your sign-in ended",
   "condition.session-expired.fix": "Continue with Face ID",
@@ -2291,5 +2292,6 @@ export const enApp = {
   "invoice.timeline.remindersOff": "Reminders stopped",
   "invoices.empty.ai": 'Or ask your AI app: "Invoice Acme $300 for the logo"',
   "condition.invoice-fix": "{n} things to fix above",
+  "condition.invoice-fix-one": "One thing to fix above",
   "condition.invoice-due-date": "Pick a date from today to a year ahead",
 } as const

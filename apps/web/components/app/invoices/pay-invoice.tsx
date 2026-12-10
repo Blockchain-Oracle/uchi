@@ -288,7 +288,8 @@ export function PayInvoice({ initial }: { initial: InvoicePublicView }) {
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-delivered" aria-hidden />
                 {t("i.shield", { first })}
               </p>
-              {inv.own ? null : (
+              {/* only a signed-in payer is known: a wallet may have paid before without Uchi knowing it */}
+              {inv.own || !me?.signedIn ? null : (
                 <p className="mt-2 text-[12px] text-mute">
                   {inv.paidBefore ? t("i.paidBefore", { first }) : t("i.firstTime", { first })}
                 </p>

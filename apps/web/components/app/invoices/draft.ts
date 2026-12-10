@@ -103,7 +103,8 @@ export function errorsOf(f: FormState, now = Date.now()): Map<string, string> {
     })),
     due: f.due,
     note: f.note,
-    reminders: f.reminders,
+    // as the switch shows and the draft saves: with no email there are no reminders to ask an email for
+    reminders: f.reminders && Boolean(f.client.email.trim()),
   }
   const out = new Map<string, string>()
   for (const e of checkInvoice(form, lagosDate(now)))

@@ -3,6 +3,7 @@ import { test } from "node:test"
 import {
   canonicalSnapshot,
   checkInvoice,
+  daysOverdue,
   dueAtOf,
   dueDateOf,
   type InvoiceForm,
@@ -66,6 +67,13 @@ test("due dates count from today in Lagos; dueAt is 23:59:59 Lagos", () => {
   assert.equal(dueDateOf({ kind: "date", date: "2026-11-10" }, "2026-12-10"), "2026-11-10")
   assert.equal(dueDateOf({ kind: "date", date: "2026-11-09" }, "2026-12-10"), null)
   assert.equal(new Date(dueAtOf("2026-12-24") * 1000).toISOString(), "2026-12-24T22:59:59.000Z")
+})
+
+test("overdue counts calendar days in Lagos", () => {
+  const dueAt = new Date(dueAtOf("2026-12-05") * 1000)
+  assert.equal(daysOverdue(dueAt, Date.parse("2026-12-05T20:00:00Z")), 0)
+  assert.equal(daysOverdue(dueAt, Date.parse("2026-12-05T23:30:00Z")), 1)
+  assert.equal(daysOverdue(dueAt, Date.parse("2026-12-10T17:25:00Z")), 5)
 })
 
 test("reminders: 21, 24, 27 and 31 Dec at 09:00 Lagos for a 24 Dec due date; only after sending", () => {

@@ -257,5 +257,12 @@ export function invoiceState(
 }
 
 /** Whole days an invoice is past its due date (0 on the day). */
+/** Calendar days past the due date in Lagos, as people count them: due Sat 5 Dec reads 5 days overdue on Thu 10. */
 export const daysOverdue = (dueAt: Date, now: number) =>
-  Math.max(0, Math.floor((now - dueAt.getTime()) / DAY_MS))
+  now <= dueAt.getTime()
+    ? 0
+    : Math.round(
+        (Date.parse(`${lagosDate(now)}T00:00:00Z`) -
+          Date.parse(`${lagosDate(dueAt.getTime())}T00:00:00Z`)) /
+          DAY_MS,
+      )

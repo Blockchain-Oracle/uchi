@@ -238,7 +238,11 @@ function Form({
       {readBack}
       {problem ? <ConditionLine id={problem.id} values={problem.values} /> : null}
       {tried && errors.size ? (
-        <ConditionLine id="invoice-fix" values={{ n: String(errors.size) }} field />
+        <ConditionLine
+          id={errors.size === 1 ? "invoice-fix-one" : "invoice-fix"}
+          values={{ n: String(errors.size) }}
+          field
+        />
       ) : null}
       <Button size="lg" className="w-full" busy={busy} disabled={busy} onClick={() => void sign()}>
         <ScanFace className="size-5" aria-hidden />
