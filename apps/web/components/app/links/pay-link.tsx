@@ -15,7 +15,7 @@ import {
   Wallet,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { EmailField } from "@/components/app/email-field"
 import { Review } from "@/components/app/pay/review"
 import { specFor } from "@/components/app/pay/spec"
@@ -72,6 +72,18 @@ export function PayLink({ initial }: { initial: LinkView }) {
     },
     { poll: () => q.refetch().then(() => undefined), done },
   )
+
+  // a payer's hold ends by the clock, not by a change anyone is told about: read the link again when it does, so the
+  // live dot goes and "Someone is paying this now" reopens for everyone else
+  const leaseEnds = link.state === "being_paid" ? link.leaseUntil : null
+  useEffect(() => {
+    if (!leaseEnds) return
+    const id = setTimeout(
+      () => void q.refetch(),
+      Math.max(0, Date.parse(leaseEnds) - Date.now()) + 1_000,
+    )
+    return () => clearTimeout(id)
+  }, [leaseEnds, q.refetch])
 
   // the payer's own attempt before its money moved (Face ID or the wallet still signing) or one that took nothing: the
   // ways to pay stay on the page, so the review or the wallet steps carry on and a refused attempt can be tried again

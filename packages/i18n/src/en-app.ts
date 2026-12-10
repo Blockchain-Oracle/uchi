@@ -638,6 +638,7 @@ export const enApp = {
   "send.missing.to": "Add the address to send to",
   "send.missing.amount": "Choose how much to send",
   "send.sending": "Sending {usd}…",
+  "send.onTheWay": "On its way on Aevum · a few seconds",
   "send.sent": "Sent {usd}",
   "send.sentTo": "to",
   "send.view": "View on Aevum",

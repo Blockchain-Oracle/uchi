@@ -54,6 +54,7 @@ function SendBody({ onClose }: { onClose: () => void }) {
   const [sent, setSent] = useState<SendView | null>(null)
   const [tried, setTried] = useState(false)
   const toRef = useRef<HTMLTextAreaElement>(null)
+  const href = useHref()
   const canPaste = typeof navigator !== "undefined" && "clipboard" in navigator
 
   if (!me?.signedIn) return <p className="text-body-md">{t("send.none")}</p>
@@ -225,7 +226,21 @@ function SendBody({ onClose }: { onClose: () => void }) {
           {t("send.cancelled")}
         </p>
       ) : problem && !addressProblem ? (
-        <ConditionLine id={problem.id} values={problem.values} />
+        <ConditionLine
+          id={problem.id}
+          values={problem.values}
+          action={
+            problem.id === "payment-in-flight" && problem.values?.id ? (
+              <Link
+                href={href(`/payments/${problem.values.id}`)}
+                onClick={onClose}
+                className="font-semibold text-ink underline underline-offset-4"
+              >
+                {fixLabel(problem.id)}
+              </Link>
+            ) : null
+          }
+        />
       ) : null}
       <div className="flex flex-col gap-2">
         <Button
@@ -277,7 +292,7 @@ function Sent({ first, onDone }: { first: SendView; onDone: () => void }) {
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
         <span
-          className={`grid size-12 shrink-0 place-items-center rounded-full ${failed ? "bg-wash text-ink" : s.status === "sent" ? "bg-delivered text-white" : "bg-butter text-ink"}`}
+          className={`grid size-12 shrink-0 place-items-center rounded-full ${s.status === "sent" ? "bg-delivered text-white" : "bg-wash text-ink"}`}
         >
           {s.status === "sent" ? (
             <Check className="size-6" aria-hidden />
@@ -305,7 +320,7 @@ function Sent({ first, onDone }: { first: SendView; onDone: () => void }) {
       ) : s.status === "sending" ? (
         <p role="status" className="flex items-center gap-2 text-body-sm text-mute">
           <LiveDot />
-          {t("send.sending", { usd: usd(s.amount) })}
+          {t("send.onTheWay")}
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-body-sm font-semibold">
