@@ -38,14 +38,14 @@ export const AGENT_PROOF = {
 } as const
 
 /**
- * The demo film on YouTube (recorded and published 11 Dec, 4:02), played on /demo. Chapters start on Abu's first word
+ * The demo film on YouTube (recorded and published 11 Dec, 4:03 as YouTube shows it), played on /demo. Chapters start on Abu's first word
  * of each part (seconds into the film). `proof` is what the film recorded on Aevum that day, each mined: Mum's meter
  * held then delivered, Claude's allowance approved, refused over its cap (a failed transaction Aevum itself refused),
  * then stopped.
  */
 export const DEMO_FILM = {
   videoId: "VlhRsccLvvo",
-  seconds: 242,
+  seconds: 243,
   recorded: "2026-12-11",
   chapters: [
     { at: 0, key: "intro" },
