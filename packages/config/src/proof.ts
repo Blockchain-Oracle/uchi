@@ -36,3 +36,36 @@ export const AGENT_PROOF = {
   shopKindOff: "0xc5e6c47c183b3f68e49ab285c6aed34f3b39d487e551e72e8ed4400d119fa060",
   stopped: "0xbc11b400ea49f5420f673da04b62584e0c08c91f80681115a95cb01d3480ebf2",
 } as const
+
+/**
+ * The demo film on YouTube (recorded and published 11 Dec, 4:02), played on /demo. Chapters start on Abu's first word
+ * of each part (seconds into the film). `proof` is what the film recorded on Aevum that day, each mined: Mum's meter
+ * held then delivered, Claude's allowance approved, refused over its cap (a failed transaction Aevum itself refused),
+ * then stopped.
+ */
+export const DEMO_FILM = {
+  videoId: "VlhRsccLvvo",
+  seconds: 242,
+  recorded: "2026-12-11",
+  chapters: [
+    { at: 0, key: "intro" },
+    { at: 25, key: "why" },
+    { at: 46, key: "parts" },
+    { at: 61, key: "paid" },
+    { at: 80, key: "bills" },
+    { at: 107, key: "held" },
+    { at: 124, key: "delivered" },
+    { at: 135, key: "card" },
+    { at: 159, key: "someone" },
+    { at: 176, key: "refused" },
+    { at: 189, key: "money" },
+    { at: 224, key: "try" },
+  ],
+  proof: [
+    { key: "held", tx: "0x1138d4fd029270cfab6cd53ca3416986a60c6e5b74dfc59b31404f679d5b4ec1" },
+    { key: "delivered", tx: "0x4ab47225115d5162215468ddcfbab90474a92afa457dca12dfd111e8b72b0528" },
+    { key: "allowed", tx: "0x0850ae684a88cb13aba512bef08dad444d1bc5db9d586ff999b31e37cf6e8f69" },
+    { key: "refused", tx: "0x78ba28a958dff492eb71ac584190f4d33e3c588555ba43d171bc5919fe886817" },
+    { key: "stopped", tx: "0x3aa6b8f6ed635c28f5e261d9b9a9788a9562c99b0a6f1504d93173ed0baf6330" },
+  ],
+} as const

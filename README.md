@@ -41,6 +41,7 @@ Built for the **QDay Aevum Builder Challenge #1** · Invoice Payments · Confirm
 | **Real and test** | Real integrations, in their test systems: Paybeta and VTpass for Nigerian bills, Africa's Talking for airtime in six countries, Lithic for the card. Test dollars on Aevum testnet; nothing real is bought |
 | **Proof** | [Transactions on the explorer](#transactions), a [live status page](https://uchipay.xyz/status) from real payments, 118 contract tests plus 8 fork tests against Aevum, 72 TypeScript tests |
 | **Size** | About 83,000 lines of TypeScript, Solidity and CSS (5,960 of Solidity), written from 9 Dec 2026 (first commit `783a786`) |
+| **Demo video** | [youtu.be/VlhRsccLvvo](https://youtu.be/VlhRsccLvvo) (4:02), also on [uchipay.xyz/demo](https://uchipay.xyz/demo) with chapters and every transaction it recorded |
 | **Try it** | [uchipay.xyz/demo](https://uchipay.xyz/demo): pay a test meter, buy with the card, send an invoice, give an AI app an allowance. Your first payment makes your account |
 
 **Reviewing with an AI assistant?** Give it this README and [`uchipay.xyz/llms.txt`](https://uchipay.xyz/llms.txt). Every claim below links to the code that does it; [Everything Uchi does](#everything-uchi-does) and [Under the hood](#under-the-hood) are the full reference, and the [code map](#code-map) says where each piece lives.
@@ -96,10 +97,17 @@ Your job becomes: sign once. Sign an invoice and your client pays it. Sign a bil
 ## Demo video
 
 <p align="center">
-  <a href="https://uchipay.xyz/demo"><img src=".github/assets/demo-cover.png" alt="Play the Uchi demo" width="80%"></a>
+  <a href="https://uchipay.xyz/demo"><img src=".github/assets/demo-cover.jpg" alt="Play the Uchi demo: Abu beside a delivered Ikeja Electric receipt and the Uchi test card, over a globe with Nigeria lit" width="88%"></a>
 </p>
 
-Follow the proof on the live app ([uchipay.xyz/demo](https://uchipay.xyz/demo)):
+**Watch on YouTube: https://youtu.be/VlhRsccLvvo** (4:02), or with chapters on [uchipay.xyz/demo](https://uchipay.xyz/demo). Abu introduces Uchi, then uses it on Aevum's test network: an invoice, a bill held until it's delivered, the card, a pay link and Claude inside an allowance, with drawings of how each part works. What the film recorded on Aevum on 11 Dec:
+
+1. **1:47 · Mum's meter, held.** $0.68 waits on Aevum until the token arrives ([`0x1138d4fd…`](https://explorer-test.qday.info/tx/0x1138d4fd029270cfab6cd53ca3416986a60c6e5b74dfc59b31404f679d5b4ec1)).
+2. **2:04 · Delivered.** The token arrives and the $0.68 moves on ([`0x4ab47225…`](https://explorer-test.qday.info/tx/0x4ab47225115d5162215468ddcfbab90474a92afa457dca12dfd111e8b72b0528)); at 2:11 the film opens this one on Aevum's explorer.
+3. **2:39 · Claude's allowance.** Mum's meter only, up to $0.15 at a time, approved with Touch ID ([`0x0850ae68…`](https://explorer-test.qday.info/tx/0x0850ae684a88cb13aba512bef08dad444d1bc5db9d586ff999b31e37cf6e8f69)).
+4. **2:56 · Refused on Aevum.** Claude asks to pay $0.68 and Aevum refuses it, a mined, failed transaction ([`0x78ba28a9…`](https://explorer-test.qday.info/tx/0x78ba28a958dff492eb71ac584190f4d33e3c588555ba43d171bc5919fe886817)); then **Stop** ends the allowance at once ([`0x3aa6b8f6…`](https://explorer-test.qday.info/tx/0x3aa6b8f6ed635c28f5e261d9b9a9788a9562c99b0a6f1504d93173ed0baf6330)).
+
+Then try it yourself on the live app ([uchipay.xyz/demo](https://uchipay.xyz/demo)):
 
 1. **Pay a test meter.** See whose meter it is, pay with Face ID, watch the dollars wait on Aevum until the token arrives. Your first payment makes your account and its gas is paid for you.
 2. **Buy with the card.** Make a card with a limit, then a test purchase in "Now be the shop": it is approved only once the hold is mined on Aevum.

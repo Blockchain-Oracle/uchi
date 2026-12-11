@@ -12,7 +12,7 @@ For the QDay Aevum Builder Challenge #1 on DoraHacks. The long description is [`
 | GitHub | https://github.com/Blockchain-Oracle/uchi | |
 | Project website | https://uchipay.xyz | |
 | Live app | https://app.uchipay.xyz (try it: https://uchipay.xyz/demo) | |
-| Demo video | Abu's YouTube link (public or unlisted, opens logged out, 2–3 min) | |
+| Demo video | https://youtu.be/VlhRsccLvvo (4:02; also on https://uchipay.xyz/demo with chapters) | |
 | Docs | https://github.com/Blockchain-Oracle/uchi#readme · for AI reviewers: https://uchipay.xyz/llms.txt | |
 | Track | Entered in Decentralized Payments (DoraHacks takes one track per entry); also covers Invoice Payments, Confirmation of Payee and Native AI Assistants | |
 | Tech | Solidity, Foundry, OpenZeppelin 5.7, ERC-4337 v0.7, WebAuthn passkeys, EIP-712, EIP-3009, ERC-1271, MCP, OAuth 2.1, Next.js, TypeScript, PostgreSQL, Ponder, viem | |
@@ -28,5 +28,5 @@ For the QDay Aevum Builder Challenge #1 on DoraHacks. The long description is [`
 | "Evidence that your application utilizes the QDay infrastructure" | 8 contracts on Aevum testnet, QDay's bundler, tUSD8; transactions listed in the README and the description |
 | "A functional demo, prototype interface, or access to the packaged Docker image" | https://app.uchipay.xyz, with test numbers built in |
 | "A brief overview explaining the problem … system architecture, the core workflows, and a list of technologies used" | README and the description |
-| Demo video ("Demo Video Required"; "Your 2–3 minute submission video"; the link must work without login) | Abu is recording it |
+| Demo video ("Demo Video Required"; "Your 2–3 minute submission video"; the link must work without login) | https://youtu.be/VlhRsccLvvo, opens logged out; on https://uchipay.xyz/demo with chapters and the transactions it recorded |
 | "All team members are listed and registered" | Solo |

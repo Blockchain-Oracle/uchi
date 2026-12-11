@@ -2,9 +2,11 @@
 
 **A digital dollar account and card for Africans.** Get paid by invoice, pay bills back home, and spend with a virtual card, all from one passkey account on Aevum. Every bill and every card purchase is held on chain until it lands, or comes back by itself.
 
-| Try it | Live app | Live status | AI apps | Code |
-|---|---|---|---|---|
-| [uchipay.xyz/demo](https://uchipay.xyz/demo) | [app.uchipay.xyz](https://app.uchipay.xyz) | [uchipay.xyz/status](https://uchipay.xyz/status) | [mcp.uchipay.xyz](https://mcp.uchipay.xyz) | [GitHub](https://github.com/Blockchain-Oracle/uchi) |
+| Demo video | Try it | Live app | Live status | AI apps | Code |
+|---|---|---|---|---|---|
+| [youtu.be/VlhRsccLvvo](https://youtu.be/VlhRsccLvvo) | [uchipay.xyz/demo](https://uchipay.xyz/demo) | [app.uchipay.xyz](https://app.uchipay.xyz) | [uchipay.xyz/status](https://uchipay.xyz/status) | [mcp.uchipay.xyz](https://mcp.uchipay.xyz) | [GitHub](https://github.com/Blockchain-Oracle/uchi) |
+
+[![Watch the Uchi demo (4:02)](https://raw.githubusercontent.com/Blockchain-Oracle/uchi/main/.github/assets/demo-cover.jpg)](https://youtu.be/VlhRsccLvvo)
 
 **Reviewing with an AI assistant?** Give it the [README](https://github.com/Blockchain-Oracle/uchi#readme) and [uchipay.xyz/llms.txt](https://uchipay.xyz/llms.txt): every claim links to the code that does it.
 
