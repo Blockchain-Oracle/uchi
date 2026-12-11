@@ -1,0 +1,30 @@
+---
+title: Card controls
+description: "Freeze, show the number for 60 seconds, change the limit on Aevum, stop a subscription shop, settle what you owe, or stop the card for good."
+icon: SlidersHorizontal
+---
+
+<Shot src="card-detail" eager alt="A card's controls on a desktop: Freeze and Show details under the card, the Limit sentence, kinds of shop, Enforced by Aevum: see the limit, and Change the limit." caption="Everything about a card is on its own page." />
+
+| Control | What it does |
+|---|---|
+| **Freeze** / **Unfreeze** | Purchases decline until you unfreeze. "Holds already made still finish." |
+| **Show details** | After a fresh passkey, the card issuer's own frame shows the number, expiry and security code, hidden again in 60 seconds. Uchi never sees them on screen, and you're told when they're opened |
+| **Enforced by Aevum: see the limit** | Opens the allowance on the explorer |
+| **Change the limit** | "One confirmation with Face ID stops the old limit and puts this one on Aevum. Its first period starts today; the end date stays." **Earlier limits** lists the old ones |
+| **Subscriptions** | Shops that charge the card again and again, with the last charge and the next. **Stop this shop** declines that shop from then on; **Allow again** undoes it |
+| **You owe** | If a shop charged more than was held, Uchi paid the rest: "New purchases decline until it's paid." **Pay with Face ID** settles it |
+| **Share this card** | [Someone at home](/docs/card/share) |
+| **Stop this card** | "Purchases are declined from now on, for good. Holds already made still finish or come back." One passkey stops its allowance on Aevum |
+
+## The limit, read from Aevum
+
+The card's page writes the limit as a sentence: "This card can spend up to $0.45 every 30 days, at most $0.25 a purchase, until 9 Jan 2027." The same numbers are in the `Allowances` contract, and each purchase checks them there: the period's cap, the most per purchase, the lifetime cap, the start and end, and the kind of shop.
+
+<Callout title="A known limit of the contract" type="warn">
+When a hold comes back late, `Allowances.credit` returns it to the period's budget but not to the card's lifetime cap. Many late holds wear the lifetime cap down until **Change the limit** grants it again. Uchi pads each card's lifetime cap by one extra period to soften this; a real fix means redeploying the contract.
+</Callout>
+
+## The weekly note
+
+Each card sends a weekly notice: how many purchases went through, how many were declined, and how much of the limit is used.

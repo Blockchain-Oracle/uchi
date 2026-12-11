@@ -1,0 +1,31 @@
+{
+  "title": "Guide",
+  "description": "Every screen of Uchi",
+  "icon": "BookOpen",
+  "root": true,
+  "pages": [
+    "index",
+    "quickstart",
+    "how-it-works",
+    "---Pay bills---",
+    "pay-a-bill",
+    "name-check",
+    "what-you-can-pay",
+    "payment-states",
+    "saved-bills",
+    "auto-top-ups",
+    "---Family pays---",
+    "pay-links",
+    "tap-stickers",
+    "---Your money---",
+    "add-money",
+    "send",
+    "activity",
+    "---Get paid---",
+    "invoices",
+    "client-checkout",
+    "---Your account---",
+    "account",
+    "settings"
+  ]
+}

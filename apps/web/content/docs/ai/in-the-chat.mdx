@@ -1,0 +1,29 @@
+---
+title: In the chat
+description: "Apps that draw MCP Apps show Uchi's own card in the conversation: the bill as it moves to Delivered, a refusal with its numbers, a card purchase held, and Stop."
+icon: MessagesSquare
+---
+
+Claude, ChatGPT, VS Code and Cursor draw MCP Apps. For `quote`, `pay_bill`, `order_status`, `card_purchase` and `my_allowance`, they show Uchi's card instead of plain text. The card follows the payment by itself and carries **Stop**. Claude Code, Codex and Gemini CLI answer in text.
+
+<Crop src="host/host-bill-delivered" width={800} height={600} alt="Uchi's card in an MCP host after quote: Port Harcourt Electric, ₦100, Mum asked for light tonight, Delivered, with the token and links On Aevum and Receipt." caption="A saved bill paid by the app: Delivered, with the token." />
+
+<Crop src="host/host-bill-refused" width={800} height={600} alt="Uchi's card in an MCP host after a refused payment: Refused on Aevum, the allowance refused it with what was left and what it needed, On Aevum and Fix it in Uchi." caption="Refused on Aevum: the numbers, the transaction, and where to fix it." />
+
+## What each card shows
+
+| After | The card shows |
+|---|---|
+| `quote` | The bill, the amount in naira and dollars, the reason, and whether the allowance covers it |
+| `pay_bill`, `order_status` | Priced → Paying on Aevum → Held on Aevum until the biller delivers → Delivered, with the token to copy |
+| A refusal on chain | **Refused on Aevum**, the condition with its numbers, **On Aevum** and **Fix it in Uchi** |
+| `card_purchase` | The shop, the amount, **Held**, the card's kind of shop, and the purchase's link |
+| `my_allowance` | The limit, what's used and left, the saved bills, the card, and **Stop** |
+
+<Crop src="host/host-purchase-held" width={800} height={600} alt="Uchi's card in an MCP host after card_purchase: SPOTIFY, Subscriptions and apps, $0.01 held, Family plan this month, On Aevum, and Bought by Uchi walk with its own card with Stop." caption="A purchase with the app's own card, held on Aevum." />
+
+## Stop in the chat
+
+The card's **Stop** asks once, then signs `revokeAsSpender` with the app's own key: the allowance ends on Aevum and the app's card closes. The app can't undo it; only you can allow it again.
+
+<Crop src="host/host-stopped" width={800} height={600} alt="Uchi's card in an MCP host after Stop: a card purchase refused on Aevum because the allowance was stopped, with Stopped and Allow again in Uchi." caption="After Stop, the next purchase is refused on Aevum." />

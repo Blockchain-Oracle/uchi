@@ -1,4 +1,4 @@
-import { APP_ORIGIN, HOSTS, hostRole } from "@uchi/config"
+import { APP_ORIGIN, DOCS_ORIGIN, HOSTS, hostRole } from "@uchi/config"
 import { type NextRequest, NextResponse } from "next/server"
 
 /**
@@ -6,7 +6,8 @@ import { type NextRequest, NextResponse } from "next/server"
  * rewritten there (on localhost the same pages open as `/app/…`). API routes, assets and the public receipt are
  * shared by every host. A pay link, a tap sticker, a shared card or an invoice typed on the apex (uchipay.xyz/p/…) opens on the
  * app, where its page lives. The MCP host answers AI apps at `/mcp` and shows people the guide at `/` (S05); the
- * OAuth sign-in (`/oauth/authorize`) is the same on every host.
+ * OAuth sign-in (`/oauth/authorize`) is the same on every host. The docs host shows the site's front page in its
+ * own words at `/` and the docs at `/docs/…`.
  */
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host")
@@ -14,6 +15,13 @@ export function proxy(request: NextRequest) {
   const apex = (host ?? "").toLowerCase().split(":")[0] === HOSTS.site
   if (apex && /^\/(p|t|c|i)\/[^/]+$/.test(request.nextUrl.pathname)) {
     return NextResponse.redirect(`${APP_ORIGIN}${request.nextUrl.pathname}`, 308)
+  }
+  // The docs live on their own address: /docs typed on the site or the app opens there.
+  const name = (host ?? "").toLowerCase().split(":")[0]
+  const docsPath =
+    request.nextUrl.pathname === "/docs" || request.nextUrl.pathname.startsWith("/docs/")
+  if (docsPath && (name === HOSTS.site || name === HOSTS.www || name === HOSTS.app)) {
+    return NextResponse.redirect(`${DOCS_ORIGIN}${request.nextUrl.pathname}`, 308)
   }
   if (role === "mcp") {
     const url = request.nextUrl.clone()
@@ -31,6 +39,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|logos|\\.well-known|oauth/|icon.svg|favicon.ico|llms.txt|sw.js|offline.html|manifest.webmanifest|r/|print/).*)",
+    "/((?!api|_next/static|_next/image|logos|\\.well-known|oauth/|icon.svg|favicon.ico|llms.txt|llms-full.txt|llms.mdx/|og/docs/|sw.js|offline.html|manifest.webmanifest|r/|print/).*)",
   ],
 }

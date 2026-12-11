@@ -1,0 +1,20 @@
+---
+title: Tests and CI
+description: "122 contract tests with fuzzing and five invariants, 8 fork tests against Aevum, 72 TypeScript tests for the rules that move money, and a CI that builds, scans and smoke-tests every push."
+icon: FlaskConical
+---
+
+| Suite | What's in it | Run |
+|---|---|---|
+| Contracts | 122 tests: `BillEscrow` 26, `Allowances` 22, `Invoices` 19, `BillAccount` 17, `InvoiceInboxes` 13, `CardHolds` 12, the Shanghai copy patch 8, invariants 5. Fuzzing at 256 runs | `pnpm --filter @uchi/contracts test` |
+| Fork | 8 tests against Aevum testnet with the real tUSD8 and EntryPoint | `pnpm --filter @uchi/contracts test:fork` |
+| TypeScript | 72 `node:test` cases: money maths, the payment, link, invoice and card state machines, the fulfilment rules, the availability graph, passkey encoding, the gateway's decisions, provider answer mappings | `pnpm run ci` |
+| The walk | Every contract path on Aevum with a throwaway passkey, recorded transaction by transaction | `pnpm --filter @uchi/contracts walk` |
+
+## Five invariants
+
+Over random call sequences: money stays where it belongs; each escrow holds exactly what it counts; settlement receives only delivered or charged money; holds add up; and allowances never pass their caps.
+
+## CI
+
+Every push runs Biome, the words check (no banned words in what people see, and every translation's placeholders match), typecheck, every test, and the build with a scan for opcodes Aevum doesn't have; the fork tests; a Docker build of the web image with a health check; and gitleaks over the whole history.

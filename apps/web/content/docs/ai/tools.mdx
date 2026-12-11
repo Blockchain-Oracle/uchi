@@ -1,0 +1,46 @@
+---
+title: Tools
+description: "The 12 tools an AI app sees through Uchi's MCP server, what each takes and returns, and the three more that only Uchi's in-chat card uses."
+icon: Wrench
+---
+
+Without signing in, an app can look and price. Paying needs your allowance. The model sees the last four digits of a number, never a full number, token, card number or key.
+
+## What the model sees
+
+| Tool | What it does |
+|---|---|
+| `list_services` | What Uchi pays, by kind: Nigerian bills priced in naira and airtime abroad, with each biller's plans |
+| `verify_recipient` | Who a meter, TV smartcard or JAMB profile belongs to: the holder's first name and initials, the minimum, what's owed, a TV card's renewal price |
+| `quote` | Prices a bill. With an allowance and a `savedBillId`: a quote the app may pay for 10 minutes, saying whether the allowance covers it. Otherwise: a pay link a person opens and pays |
+| `pay_bill` | Pays a quote inside the allowance, with a short reason the person reads. Safe to call twice with the same quote: it never pays twice |
+| `order_status` | Where a payment, quote or pay link stands: held, delivered with its token on the card, refunded, or refused on chain |
+| `cancel_bill` | Calls off a pay link nobody has paid |
+| `card_purchase` | Buys at a shop with the app's own card, inside its allowance (at most $5 on the test network), at a kind of shop: subscriptions, groceries, food, travel or other |
+| `my_allowance` | What the app may pay: the saved bills, the limit, what's left this period, the end date, its card and kinds of shop, recent payments and refusals |
+| `my_bills` | The person's saved bills (label, kind, biller, last four digits, holder's first name) and whether the allowance covers each |
+| `my_payments` | The last ten bill payments, who paid them and where each stands |
+| `draft_invoice` | Drafts an invoice to the person's client in dollars. It's saved as a Draft "Drafted by" the app: not numbered, signed or sent. Only the person sends it, with Face ID |
+| `my_invoices` | What clients owe, what's overdue and paid this month, and each invoice's state and total. Never a client's email |
+
+## What only the card uses
+
+`allowance_view`, `allowance_stop` and `purchase_status` are app-only tools: Uchi's in-chat card calls them for its Stop button and to follow a purchase. The model doesn't see them.
+
+## Paying a saved bill
+
+```text
+my_bills → quote { savedBillId, amount } → pay_bill { quoteId, reason } → order_status until Delivered
+```
+
+`pay_bill` waits up to 20 seconds while Uchi's worker signs for the app's key and the relayer sends `payBillWithSig` to `Allowances`. The money is then held in `BillEscrow` like any bill, and comes back by itself if the biller doesn't deliver.
+
+## When Uchi says no
+
+A refusal before anything is sent answers in one shape the app can read out:
+
+```json
+{ "ok": false, "condition": "…", "copy": "what to tell the person", "fix_url": "where they fix it" }
+```
+
+A refusal by the contract comes back as Uchi's card with the stage `refused`, the numbers, and its transaction. Apps are told never to retry a refused payment in a loop. Each app gets 3 mined refusals a day; after that, refusals are worked out by simulation and not sent to Aevum.

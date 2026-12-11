@@ -1,0 +1,7 @@
+{
+  "title": "AI apps",
+  "description": "An AI pays inside limits Aevum enforces",
+  "icon": "Bot",
+  "root": true,
+  "pages": ["index", "connect", "tools", "in-the-chat", "stop"]
+}

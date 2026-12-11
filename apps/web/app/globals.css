@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* The docs (docs.uchipay.xyz, app/docs): Fumadocs' layouts, mapped onto the paper tokens at the end of this file. */
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
 
 /*
  * Tokens: context/design/DESIGN.md (Uchi's paper look). Light only: there is no dark theme on any surface.
@@ -420,4 +423,71 @@
     animation-duration: 1s !important;
     animation-iteration-count: infinite !important;
   }
+}
+
+/*
+ * The docs wear the paper look (DESIGN.md): Fumadocs' colours are the app's tokens. Light only, so there is no
+ * `.dark` set. The sidebar and the page sit on paper, cards and popovers are white, the one accent is ink.
+ */
+@theme {
+  --color-fd-background: #f2efe9;
+  --color-fd-foreground: #161617;
+  --color-fd-muted: #ece8e0;
+  --color-fd-muted-foreground: #66635e;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #161617;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #161617;
+  --color-fd-border: #ddd7cc;
+  --color-fd-primary: #161617;
+  --color-fd-primary-foreground: #f2efe9;
+  --color-fd-secondary: #e9e4da;
+  --color-fd-secondary-foreground: #161617;
+  --color-fd-accent: #e9e4da;
+  --color-fd-accent-foreground: #161617;
+  --color-fd-ring: #161617;
+  --color-fd-overlay: rgb(22 22 23 / 0.3);
+  --color-fd-info: #2f5da8;
+  --color-fd-warning: #b7791f;
+  --color-fd-error: #c2412d;
+  --color-fd-success: #1e7a4e;
+  --color-fd-idea: #ff5a1f;
+}
+
+/* The docs' type: headings in Funnel Display like the app's page titles, code and labels in Geist Mono. */
+#nd-page h1,
+#nd-page h2,
+#nd-page h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+#nd-page h1 {
+  letter-spacing: -0.04em;
+}
+#nd-page .prose {
+  --tw-prose-body: var(--color-body);
+  --tw-prose-headings: var(--color-ink);
+  --tw-prose-links: var(--color-ink);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-counters: var(--color-mute);
+  --tw-prose-bullets: var(--color-second);
+  --tw-prose-quotes: var(--color-ink);
+  --tw-prose-code: var(--color-ink);
+  --tw-prose-th-borders: var(--color-rule);
+  --tw-prose-td-borders: var(--color-rule);
+}
+#nd-page .prose a:not([data-card]) {
+  text-decoration-color: color-mix(in oklab, var(--color-live) 70%, transparent);
+  text-underline-offset: 3px;
+}
+#nd-page .prose table {
+  font-size: 14px;
+}
+#nd-page .prose th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-mute);
 }

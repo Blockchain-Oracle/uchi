@@ -1,0 +1,67 @@
+---
+title: A purchase
+description: "Try the card from the card's own page, watch the hold land on Aevum, then play the shop: charge it, charge less, add a tip, cancel, refund or let it run out."
+icon: ShoppingBag
+---
+
+<Phones>
+  <Phone src="card-detail" eager alt="A card on a phone with Try the card: Groceries $0.25, Streaming $0.10, Dinner with a tip $0.20, Taxi $0.15, Over your limit and A kind of shop that's off." caption="Try the card: six test purchases." />
+  <Phone src="purchase" alt="A purchase on a phone: Declined at UCHI GROCER, card purchases are paused for a few minutes, Declined · nothing was held." caption="A declined purchase says why, and nothing was held." />
+</Phones>
+
+## Try the card
+
+On the card's page, **Try the card** sends a real authorization through the card issuer's test system, which asks Uchi's gateway exactly as a shop's would:
+
+| Button | What it shows |
+|---|---|
+| Groceries $0.25, Streaming $0.10, Taxi $0.15 | A purchase held on Aevum, then approved |
+| Dinner with a tip $0.20 | A restaurant: held with a 20% margin for the tip |
+| Over your limit | Declined on Aevum, with what's left and what it needed |
+| A kind of shop that's off | Declined on Aevum: "This card doesn't pay for …" |
+
+## Now be the shop
+
+A held purchase opens **Now be the shop**: what does the shop do with the money held?
+
+| Button | What happens on Aevum |
+|---|---|
+| **Charge it** | The hold is captured to settlement: **Paid** |
+| **Charge less** | Part is captured; the rest stays held until it ends: **Paid · some held** |
+| **Charge a tip** | More than the bill, inside the margin, is captured |
+| **Cancel it** | The hold is released back to you |
+| **Refund it** | A charged purchase is refunded from Uchi's reserve: **Refunded** (up to 180 days later) |
+| **Let the rest run out** | Nothing more is charged; the hold ends and comes back: **Back to you** |
+
+Uchi learns each of these by asking the card issuer every 15 seconds, then settles it on Aevum.
+
+## Purchase states
+
+| State | Meaning |
+|---|---|
+| **Deciding** | "Asking Aevum…" |
+| **Held** | Held for the shop; comes back by itself if the shop doesn't charge (30 minutes on the test card, 8 days otherwise) |
+| **Paid** | The shop charged it |
+| **Paid · some held** | The shop charged part; the rest is still held in case it charges more |
+| **Refunded** | The shop refunded it |
+| **Back to you** | The shop never charged, and the hold came back |
+| **You owe** | The shop charged more than was held; Uchi paid the difference |
+| **Declined** | Refused, with the reason and its fix |
+| **Didn't go through** | Held for a moment and back: the hold landed after the shop gave up |
+
+## Why it was declined
+
+| Reason | Fix button |
+|---|---|
+| What's left until the period ends isn't enough | **Change the limit** |
+| This card takes at most so much a purchase | **Change the limit** |
+| This card doesn't pay for that kind of shop | **Turn it on** |
+| You don't have enough dollars | **Add money** |
+| This card is frozen | **Unfreeze** |
+| You stopped this shop on this card | **Allow it again** |
+| You owe from an earlier purchase | **Pay what you owe** |
+| The network was slow. Nothing was taken | **Try again** |
+| Card purchases are paused for a few minutes | (Uchi paused purchases, or Aevum stopped) |
+| Stopped, ended, or a one-purchase card already used | **Get a new card** |
+
+Refusals by the contract are mined on Aevum, up to 5 a card a day, each linked from the purchase.

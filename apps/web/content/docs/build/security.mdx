@@ -1,0 +1,24 @@
+---
+title: Security and privacy
+description: "Passkeys that never leave the device, keys derived when needed and never stored, encrypted tokens, numbers that never reach the chain, and card numbers only in the issuer's frame."
+icon: Lock
+---
+
+| Area | What Uchi does |
+|---|---|
+| Passkeys | ES256 with user verification; the account checks the signature on chain. The passkey never leaves your device |
+| Sessions | A random token, stored only as its hash, for 30 days |
+| AI-app and schedule keys | Each allowance signs with its own key, derived from a master seed only the worker holds, when it signs. No private key is stored; the web knows only the public parent key |
+| Card keys | The same, from a seed only the card gateway holds |
+| Tokens and PINs | Encrypted at rest (AES-256-GCM), with providers' answers and email secrets |
+| Numbers on chain | A meter or phone number is never on Aevum: orders carry a hash salted with your account's own secret |
+| Public receipts | The number's last four digits, and whether the name was checked |
+| Card numbers | Shown only in Lithic's frame after a fresh passkey, for 60 seconds; you're told when they're opened. Uchi stores none. On the test system, the purchase simulator reads the number in memory to call Lithic, and never stores, logs or returns it |
+| The AI app | Sees the last four digits, never a full number, token, card number or key |
+| OAuth | PKCE, codes for 60 s, access for an hour, refresh tokens rotated on use; a replayed token ends the grant and stops the allowance |
+| Operators | Every change signed with a fresh passkey over that change; an audit log that's never deleted |
+| Secrets in the repo | gitleaks scans the whole history in CI |
+
+## What the contracts guarantee
+
+Held money has two ways out, the payer or one settlement address fixed at deploy; anyone can send it back after its deadline; a pause never stops a give-back; and the admin can move only tokens above what is held. Allowances have no admin at all. [Held money](/docs/aevum/held-money) and [Allowances](/docs/aevum/allowances) show each rule.

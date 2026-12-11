@@ -1,0 +1,29 @@
+---
+title: Stop an AI app
+description: "Removing Uchi from an AI app doesn't end its allowance. Stop does: in the chat or in Uchi, Aevum ends it at once and closes its card."
+icon: OctagonX
+---
+
+<Shot src="autopay" eager alt="Autopay on a desktop: the AI apps and Auto top-ups tabs, Uchi walk marked Read only with when it connected and was last used, and Uchi's address for AI apps with Copy and How to add Uchi." caption="Autopay → AI apps: every app that's connected, and what it may do." />
+
+<Callout title="Removing the connector isn't enough" type="warn">
+"Removing the connector in your AI app doesn't end its allowance. Press Stop in the chat, or on its page in Uchi (Autopay → AI apps): Aevum ends it at once, and its card closes."
+</Callout>
+
+## Ways to end it
+
+| Where | Button | On Aevum |
+|---|---|---|
+| In the chat | **Stop** on Uchi's card | `revokeAsSpender`, signed with the app's own key |
+| In Uchi, the app's page | **Stop** | `revoke`, signed with your passkey |
+| In Uchi, the app's page | **Disconnect** | Ends its sign-in, so it can't call Uchi at all |
+| Nobody | The end date passes | Anyone may call `closeEnded` |
+| Uchi's server | The app's sign-in is replayed | A reused sign-in code or refresh token ends the grant and stops the allowance |
+
+**Change** on the app's page signs a new allowance and stops the old one; **Earlier allowances** lists them.
+
+## Its sign-in
+
+The app signs in with OAuth 2.1 and PKCE. A code lasts 60 seconds, an access token an hour, and a refresh token 30 days, replaced on every use. "A connected AI app's sign-in can pay inside your allowance, so treat it like a key: only add Uchi to apps you use."
+
+Each app also sends a weekly note: how many payments it made, how many were refused, and how much of its limit it used.

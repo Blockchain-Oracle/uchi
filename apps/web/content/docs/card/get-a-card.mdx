@@ -1,0 +1,39 @@
+---
+title: Get a card
+description: "Name a card, choose how much it may spend, how often and where, and allow it with one passkey: the limit goes on Aevum before the card exists."
+icon: Plus
+---
+
+<Phones>
+  <Phone src="card" eager alt="Your cards on a phone: Get a card, the card Everyday •••• 1263 marked Live with $0.45 left until 9 Jan 2027, and its purchases." caption="Your cards." />
+  <Phone src="card-detail" alt="A card on a phone: Everyday •••• 1263, $0.45 left, Freeze, Show details, and Try the card with Groceries, Streaming, Dinner with a tip and Taxi." caption="One card, with Try the card." />
+</Phones>
+
+[Card](https://app.uchipay.xyz/card) → **Get a card**. One sheet builds the card's sentence as you choose:
+
+| Choice | Options |
+|---|---|
+| **Name it** | "Everyday", "Netflix", "Mum" |
+| **Spend up to** | An amount; suggested at $5 or your balance, whichever is less |
+| **Every** | Day, week or 30 days |
+| **At most, a purchase** | Optional: a cap on any single purchase |
+| **Until** | 7, 30 or 90 days |
+| **Kinds of shop** | Subscriptions and apps, Groceries and shops, Food and drink, Travel and transport, Everything else |
+| **Just one purchase** | The card closes after its first purchase |
+
+The sheet reads it back: "Your dollars stay in your account until you buy something. The card can't spend past this limit, and you can freeze or stop it any time." Press **Allow with Face ID**.
+
+## What happens next
+
+| Step | Where |
+|---|---|
+| Your passkey signs an allowance for the card's own key | Aevum (`Allowances`) |
+| The card issuer makes the card, paused | Lithic |
+| Once the allowance is mined, Uchi opens the card | "Making your card… Your limit is on Aevum; the card issuer is making the card." |
+| The card shows **Live** | Ready to use |
+
+Each card signs its holds with its own key, derived when it's needed from a seed only the card gateway holds. Up to 5 cards per account.
+
+<Callout title="A test card">
+"Test card: purchases go through the card issuer's test system. No real shop takes this card yet." There's no plastic and no Apple or Google Pay; purchases come from **Try the card** and from AI apps.
+</Callout>

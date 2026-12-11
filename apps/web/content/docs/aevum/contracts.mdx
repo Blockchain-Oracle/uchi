@@ -1,0 +1,38 @@
+---
+title: Contracts
+description: "The eight contracts Uchi deployed on Aevum testnet, each with its address and job, plus the token and EntryPoint they use. Read live from the app's own configuration."
+icon: FileCode
+---
+
+<Contracts />
+
+Each address opens on QDay's explorer. These are read from the same configuration the app runs on, so a redeploy updates this page.
+
+## What each one may do
+
+| Contract | Owner or roles | Can never |
+|---|---|---|
+| `BillEscrow` | A quoter signs prices; a fulfiller releases or refunds; a refunder only refunds; an admin may pause new money | Send held money anywhere but settlement or the payer |
+| `CardHolds` | A settler captures and releases; a refunder releases; the same admin and pauser | The same |
+| `Allowances` | No owner, roles or admin | Pay anywhere but `BillEscrow` or `CardHolds` |
+| `Invoices` | No owner, roles or pause | Accept a payment the issuer didn't sign |
+| `InvoiceInboxes` | No owner | Send an inbox's money anywhere but its invoice or its issuer |
+| `BillAccount` | Your passkeys | Drop its last passkey |
+| `BillAccountFactory` | None | Make an account at another address than its passkey gives |
+| `BillPaymaster` | An owner who can withdraw its gas deposit | Sponsor an operation Uchi's signer didn't sign, or one that costs over its cap |
+
+## Limits set at deploy
+
+| Limit | Value |
+|---|---|
+| A bill's delivery window | Between 2 minutes and 48 hours (Uchi uses 30 minutes, 3 on test numbers) |
+| A card hold's life | Between 60 seconds and 31 days (30 minutes on the test card, 8 days otherwise) |
+| Refund after delivery | Within 30 days for bills, 180 days for card purchases, paid from the reserve |
+| Largest single payment | $100 |
+| Held per account | $200 |
+| Held in all | $5,000 |
+| Paid out per day | $2,000 |
+
+Each limit can be lowered or raised by the admin only up to an immutable ceiling, ten times these values.
+
+The first `BillEscrow`, `CardHolds` and `Allowances` were deployed on 9 Dec and replaced on 10 Dec; `Invoices` came on 10 Dec and `InvoiceInboxes` that night. [Proof](/docs/aevum/proof) says which transactions ran on which.

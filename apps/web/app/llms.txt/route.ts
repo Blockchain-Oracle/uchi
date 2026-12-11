@@ -1,14 +1,19 @@
 import {
   AEVUM_EXPLORER_URL,
   APP_ORIGIN,
+  DOCS_ORIGIN,
   MCP_ENDPOINT,
   MCP_ORIGIN,
   SITE_ORIGIN,
   UCHI_CONTRACTS,
 } from "@uchi/config"
 import { t } from "@uchi/i18n"
+import { source } from "@/lib/docs/source"
 
-/** Uchi for AI readers (llmstxt.org): what it is, the MCP address, what the tools do and how the allowance holds. */
+/**
+ * Uchi for AI readers (llmstxt.org): what it is, the MCP address, what the tools do, how the allowance holds, and
+ * every docs page as Markdown with the whole docs in one file.
+ */
 export function GET() {
   const lines = [
     "# Uchi",
@@ -48,10 +53,21 @@ export function GET() {
     "",
     t("guide.stop.body"),
     "",
+    "## Docs",
+    "",
+    `- The whole docs in one file: ${DOCS_ORIGIN}/llms-full.txt`,
+    ...source
+      .getPages()
+      .map(
+        (page) =>
+          `- [${page.data.title}](${DOCS_ORIGIN}${page.url}.md): ${page.data.description ?? ""}`,
+      ),
+    "",
     "## Links",
     "",
     `- Site: ${SITE_ORIGIN}`,
     `- App: ${APP_ORIGIN}`,
+    `- Docs: ${DOCS_ORIGIN}/docs/guide`,
     `- ${t("guide.test")}`,
     "",
   ]

@@ -1,0 +1,41 @@
+---
+title: Whose bill it is
+description: "Before any money moves, Uchi reads the holder's name from the biller's own record and asks: Is this them? A wrong meter number never becomes a lost payment."
+icon: UserCheck
+---
+
+<Shot src="name-check" eager alt="Is this them? on a desktop: Ikeja Electric and meter 1111111111111 chosen, the holder's name from the company's record with its address, Yes, that's them and Change number." caption="The name comes from the electricity company's own record, not from Uchi." />
+
+Sending money home usually means typing a meter number from a WhatsApp message and hoping. Uchi checks the number with the biller first and shows you who it belongs to.
+
+## Where names are checked
+
+| Kind | What's checked | What you see |
+|---|---|---|
+| Electricity | The meter, prepaid or postpaid, with the company you picked | The holder's name and address, and **Owes** on postpaid meters |
+| TV: DStv, GOtv, StarTimes | The smartcard | The holder's name, the current plan, **Renew** or **Change plan** |
+| Exam PINs: JAMB | The 10-digit profile code | The candidate's name |
+| Airtime, data, Showmax, WAEC, airtime abroad | No holder to check | The network, read from the number |
+
+## The card
+
+**Is this them?** shows the name with where it came from ("From Ikeja Electric's record"), the minimum the biller takes, and two buttons: **Yes, that's them** and **Change number**. Signed in, you can **Save this bill** right there, so the next payment starts from the name you already checked.
+
+## It's checked again before buying
+
+Between your yes and the purchase, the worker checks the name and price again. If either moved, it doesn't buy: the escrow refunds you with the reason shown on the payment.
+
+| Reason on the payment | What happened |
+|---|---|
+| The name on this number changed before we could buy it | The holder on the record isn't the one you confirmed |
+| The biller's price changed before we could buy it | The bill now costs more than you were quoted |
+
+A saved bill whose holder has changed shows the new name and keeps **Pay** and **Ask someone to pay** off until you press **That's them**.
+
+## On Aevum, only a fingerprint
+
+The meter or phone number never appears on chain. The order carries a hash of the biller, the number and a salt that only your account knows, so nobody reading Aevum can tell which meter you paid or match two payments to it.
+
+<Callout title="Test systems invent names">
+Paybeta's test system makes up a new holder on every check. Uchi reuses its last answer for the same number, so the name stays steady while you test. Test numbers that are meant to fail or stay pending skip the name check.
+</Callout>

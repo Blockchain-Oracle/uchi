@@ -1,0 +1,50 @@
+---
+title: Held money
+description: "BillEscrow and CardHolds share one base contract with two ways out: one settlement address fixed at deploy, or back to whoever paid. Anyone can send it back after the deadline."
+icon: Vault
+---
+
+<Diagram name="bill-flow" alt="A bill's life: the name check, one passkey signature funds BillEscrow, the worker buys the token, then release to settlement on delivery, refund on failure, or refundExpired by anyone after the deadline." caption="A bill in BillEscrow: release, refund, or back by itself." />
+
+`HeldMoney` is the base of `BillEscrow` and `CardHolds`. Its token, settlement address and reserve are immutable.
+
+## The rules
+
+| Rule | How |
+|---|---|
+| Two ways out | `release`/`capture` pay the settlement address; `refund`/`release` of a hold pay the payer |
+| Anyone can give back after the deadline | `refundExpired` (bills) and `releaseExpired` (card holds) are open to every address |
+| Pausing never traps money | A pause stops new money in, and can stop payouts to settlement; a give-back is never paused |
+| The admin can't touch held money | `sweepExcess` moves only tokens above `totalHeld` |
+| A late refund comes from the reserve | After delivery, a refund is paid from the reserve, within 30 days for bills and 180 for card purchases, each reference once |
+| Limits have ceilings | Every limit is capped by an immutable ceiling |
+| The admin changes slowly | Handing over the admin role waits a day |
+
+## A bill
+
+| Function | Who | Rule |
+|---|---|---|
+| `fundBySender` | The payer's account | Needs the quoter's signature on the price; opens the order with its deadline |
+| `fundWithAuthorization` | Anyone (Uchi's relayer) | A wallet's EIP-3009 authorization, with the order id as its nonce |
+| `fundFromAllowance` | `Allowances` only | An AI app or a schedule, inside its limit |
+| `release(orderId, proofHash)` | The fulfiller | Refused at or after the deadline |
+| `refund(orderId, reason)` | The fulfiller or refunder | Works while paused; gives the allowance its window back |
+| `refundExpired` | Anyone | From the deadline |
+| `refundDelivered` | The fulfiller or refunder | From the reserve, in parts, within 30 days |
+
+## A card purchase
+
+| Function | Who | Rule |
+|---|---|---|
+| `hold` | `Allowances` only | Refused while the account owes |
+| `capture` | The settler | In parts, before the hold ends |
+| `release` | The settler or refunder | Works while paused |
+| `releaseExpired` | Anyone | From the hold's end |
+| `refundCaptured` | Uchi's card service | From the reserve, up to what was captured, within 180 days |
+| `recordOwed`, `payOwed` | The settler; anyone | When a shop charged more than was held |
+
+Each card issuer reference acts once, and the hold id on chain is a keyed hash, so Aevum never shows the issuer's own id.
+
+## Five invariants
+
+Random call sequences check, after every call: money stays where it belongs, each escrow holds exactly what it counts, settlement receives only delivered or charged money, holds add up, and allowances never pass their caps.

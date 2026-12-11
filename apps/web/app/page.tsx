@@ -125,11 +125,12 @@ export default async function HoldingPage() {
                 </p>
               </div>
               <div className="rise mt-6 flex flex-wrap justify-center gap-2 [animation-delay:240ms] sm:mt-8 sm:gap-3">
+                {/* the docs' own host leads into the docs; every other host into a test meter */}
                 <a
-                  href={`${app}/pay`}
+                  href={role === "docs" ? "/docs/guide" : `${app}/pay`}
                   className="inline-flex h-11 items-center gap-2 rounded-full bg-on-ink px-4 text-[15px] font-semibold text-ink transition-transform active:translate-y-px sm:h-12 sm:px-6 sm:text-base"
                 >
-                  {t("holding.cta.try")}
+                  {t(role === "docs" ? "holding.cta.docs" : "holding.cta.try")}
                   <ArrowRight className="size-4" aria-hidden />
                 </a>
                 <a

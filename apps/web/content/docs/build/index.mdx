@@ -1,0 +1,52 @@
+---
+title: Architecture
+description: "Four processes on one server, sharing Postgres and polling Aevum over HTTPS: the web app, the worker, the card gateway and the indexer, in one TypeScript monorepo with the contracts beside them."
+icon: Network
+---
+
+<Diagram name="system" alt="Who pays (you, family abroad, an AI app, a client) reaches Uchi's web app and MCP server, which sends user operations through QDay's bundler to a passkey account on Aevum. The account funds BillEscrow and Allowances; Allowances feeds BillEscrow and CardHolds. The worker buys from billers and releases or refunds; the card gateway answers Lithic only after a hold is mined." caption="The system: who pays, the four processes, and the contracts." />
+
+## Four processes
+
+| Process | What it does |
+|---|---|
+| **Web** (Next.js) | The site, the app, the payer pages (`/p`, `/t`, `/c`, `/i`), the MCP server and its OAuth, status, receipts and these docs. Signs prices and gas sponsorship; never holds a key that moves money |
+| **Worker** (pg-boss) | Buys from billers, follows them, releases and refunds; relays wallet signatures and AI-app payments; runs schedules, card follow-ups, emails and push; tops up the reserve and raises alarms |
+| **Card gateway** | Its own process, answering the card issuer's "approve?" only after the hold is mined, within 4.5 s |
+| **Indexer** (Ponder) | Reads contract events into Postgres: `BillEscrow`, `CardHolds`, `Allowances`, the account factory, EntryPoint (Uchi's paymaster only), `Invoices` and tUSD8 |
+
+They share Postgres (50 tables in one schema). Live pages update over server-sent events fed by Postgres `NOTIFY`. Aevum has no WebSocket RPC, so everything that waits on chain polls.
+
+## Code map
+
+```text
+apps/
+  web/        Next.js: landing, app (app.), payer pages, MCP server (mcp.), OAuth, status, receipts, docs (docs.)
+  worker/     queues: fulfil, sweep, relay, card-follow, card-sweep, auto, emails, push, upkeep
+  gateway/    the card's authorization server: hold first, answer within 4.5 s
+  indexer/    Ponder: contract events into Postgres
+packages/
+  contracts/  Solidity + Foundry
+  config/     chain, hosts, billers, countries, limits, timings, deployments, proof
+  core/       pure rules: payment and link states, fulfilment checks, invoices, cards, schedules
+  services/   the server's work: quotes, pay, fulfil, links, cards, invoices, agents, OAuth, lanes
+  chain/      passkey signatures, ERC-4337 user operations, ABIs
+  providers/  Paybeta, VTpass, Africa's Talking, exchange rates
+  issuers/    Lithic
+  db/         Drizzle schema and migrations
+  api/        zod request and answer contracts
+  i18n/       every word people see, in English, French and Swahili
+```
+
+`config`, `core`, `chain`, `api` and `i18n` import nothing Node-only or web-only, so a phone app can reuse them. Every constant lives in `config`; every word people see lives in `i18n`.
+
+## Every transaction is sent once
+
+Each signing key is a lane with a Postgres advisory lock and one transaction in flight. The signed bytes and hash are saved before broadcast. A stuck send is re-sent with the same bytes, then bumped 15% at most three times; after that the lane stops and raises an alarm. Done means two confirmations.
+
+<Cards>
+  <Card title="The bill pipeline" href="/docs/build/bill-pipeline" description="Never paid twice, never for the wrong thing." />
+  <Card title="The card gateway" href="/docs/build/card-gateway" description="A 4.5-second answer with a hold mined first." />
+  <Card title="Providers" href="/docs/build/providers" description="Who Uchi buys from, and how each one answers." />
+  <Card title="Run it" href="/docs/build/run-it" description="Clone, test, and run it yourself." />
+</Cards>

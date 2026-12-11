@@ -1,0 +1,41 @@
+---
+title: A card with no balance of its own
+description: "Uchi's virtual card spends the dollars in your account. Each purchase is a hold on Aevum, mined before the card issuer hears approve, inside a limit only you can change."
+icon: CreditCard
+---
+
+<Shot src="card-detail" eager alt="A card on a desktop: Everyday •••• 1263, $0.45 left until 9 Jan 2027, Freeze and Show details, its limit sentence with the kinds of shop, Enforced by Aevum: see the limit, Change the limit, Try the card, and its purchases." caption="A card: what's left, its limit on Aevum, and every purchase." />
+
+Most cards hold a balance you top up and hope to spend down. Uchi's card holds nothing. When a shop asks to charge it, the amount moves from your account into a hold on Aevum first, and the card issuer hears "approve" only after that hold is mined. What the shop doesn't take comes back by itself.
+
+<Diagram name="card-flow" alt="A card purchase: Lithic asks the gateway, the gateway holds the amount through Allowances into CardHolds, the hold is mined in about 2 seconds, then the gateway approves; a charge captures to settlement, a hold never charged comes back by itself." caption="A card purchase: held on Aevum, then approved." />
+
+## Inside the issuer's window
+
+The card issuer (Lithic, in its test system) waits 6 seconds for an answer. Uchi's card gateway gives itself 4.5 of them.
+
+| Measure | Value |
+|---|---|
+| Median time to a mined hold | 2.0 s |
+| Slowest of 20 timed holds | 3.0 s |
+| The gateway's budget | 4.5 s of the issuer's 6 s |
+| If the hold isn't mined in time | Declined as "The network was slow. Nothing was taken"; if the hold lands later, it comes back by itself |
+
+The 20 holds were timed on 9 Dec from Lagos over Aevum's public RPC. [Status](https://uchipay.xyz/status) shows the card's live median and slowest time.
+
+## What makes it different
+
+| | |
+|---|---|
+| **The limit lives on Aevum** | Spend up to an amount per day, week or 30 days, at most so much a purchase, until a date, only at the kinds of shop you allowed. Aevum checks it on every purchase |
+| **Gambling and cash are always off** | The contract never accepts those two kinds of shop |
+| **Tips fit** | Restaurants, taxis, fuel, hotels and car rental get a hold 20% above the bill, so a tip clears; the rest comes back |
+| **Numbers stay with the issuer** | The card number shows only inside the issuer's own frame, after a fresh passkey, for 60 seconds. Uchi stores no card number |
+| **Someone at home can use it** | [Share a card](/docs/card/share): they spend inside its limit and never see your balance |
+
+<Cards>
+  <Card title="Get a card" href="/docs/card/get-a-card" description="Name it, set its limit, allow it with your passkey." />
+  <Card title="A purchase" href="/docs/card/a-purchase" description="Try the card, then be the shop: charge, tip, refund." />
+  <Card title="Controls" href="/docs/card/controls" description="Freeze, change the limit, stop a subscription, stop the card." />
+  <Card title="The card gateway" href="/docs/build/card-gateway" description="How the 4.5-second answer is built." />
+</Cards>

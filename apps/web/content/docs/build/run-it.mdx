@@ -1,0 +1,46 @@
+---
+title: Run it yourself
+description: "Clone the repository, run every check and the contract tests with no account, then add Postgres and each provider's own sandbox keys to run the app."
+icon: Terminal
+---
+
+Needs Node 24 and pnpm 11 (through Corepack); Foundry 1.8 for the contracts.
+
+```bash
+git clone --recurse-submodules https://github.com/Blockchain-Oracle/uchi && cd uchi
+pnpm install
+pnpm run ci                                   # Biome, the words check, typecheck, every test, build
+pnpm --filter @uchi/contracts test            # contract unit, fuzz and invariant tests
+pnpm --filter @uchi/contracts test:fork       # against Aevum testnet (public RPC)
+```
+
+These need no account. To run the app (`pnpm dev`, on http://localhost:3300) it needs Postgres and these settings; each provider key comes from that provider's own sandbox sign-up.
+
+| Setting | Turns on |
+|---|---|
+| `DATABASE_URL` | Postgres for web, worker and gateway |
+| `AEVUM_RPC_URL` | Aevum's RPC (defaults to `https://rpc-test.qday.info`) |
+| `QUOTER_KEY`, `PAYMASTER_SIGNER_KEY` | Signing quotes and sponsoring gas (web) |
+| `FULFILLER_KEY`, `REFUNDER_KEY`, `RELAYER_KEY`, `TREASURY_KEY`, `SETTLEMENT_KEY`, `CARD_SETTLER_KEY` | The worker's send lanes |
+| `CARD_RELAYER_1_KEY` … `CARD_RELAYER_4_KEY`, `CARD_KEY_MASTER`, `CARD_KEYS_XPUB` | The card gateway's hold lanes and per-card keys |
+| `AGENT_KEY_MASTER`, `AGENT_KEYS_XPUB` | Per-allowance keys for AI apps and schedules |
+| `SECRETS_KEY` | Encrypting tokens and keys at rest |
+| `PAYBETA_API_KEY`, `PAYBETA_ENV` | Nigerian electricity and airtime |
+| `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY`, `VTPASS_ENV` | Data, TV, exam PINs; airtime in four countries |
+| `AFRICASTALKING_API_KEY`, `AFRICASTALKING_USERNAME`, `AFRICASTALKING_ENV`, `AFRICASTALKING_CALLBACK_SECRET` | Airtime in six countries |
+| `LITHIC_API_KEY`, `LITHIC_ENV` | The card |
+| `RESEND_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Email and web push |
+| `GOTENBERG_URL` | Invoice and statement PDFs |
+| `APP_ORIGIN`, `SITE_ORIGIN`, `WEBAUTHN_RP_ID`, `MCP_ENDPOINT` | Hosts and the passkey domain |
+
+## Deploy the contracts
+
+```bash
+pnpm --filter @uchi/contracts deploy:dry
+pnpm --filter @uchi/contracts deploy:aevum   # writes packages/config/src/deployments.ts
+pnpm --filter @uchi/contracts walk           # every path on Aevum, recorded
+```
+
+## Docs
+
+These docs live in the repository under `apps/web/content/docs`, built with Fumadocs inside the web app and served on docs.uchipay.xyz. The whole site is one text file at [`/llms-full.txt`](/llms-full.txt), and any page as Markdown by adding `.md` to its address.

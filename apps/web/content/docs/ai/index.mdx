@@ -1,0 +1,31 @@
+---
+title: AI apps pay within your allowance
+description: "Add Uchi to Claude, ChatGPT, Cursor or any MCP app. It can pay the saved bills you chose and buy with its own card, inside a limit that Aevum enforces, never past it."
+icon: Bot
+---
+
+<Shot src="ai-guide" url="mcp.uchipay.xyz" eager alt="Uchi for AI apps: AI apps pay within your allowance, the MCP address with Copy, Add to Claude, How to add it, and a payment card beside the AI app's own card." caption="mcp.uchipay.xyz: the address, one-click installs, and what the AI app may do." />
+
+An AI app that can pay is useful only if you can say exactly how far it goes. With Uchi you allow an app a list of saved bills, an amount per period, an end date and, if you like, a card of its own for certain kinds of shop. Your account signs that allowance on Aevum, and every payment the app asks for is checked there. A new meter, an amount over the limit or a kind of shop you didn't allow is refused by the contract, and the refusal is on the explorer.
+
+## How it fits together
+
+| Step | What happens |
+|---|---|
+| You add Uchi to the app | It connects to `https://mcp.uchipay.xyz/mcp` and you sign in with your passkey |
+| You allow it | One sheet: which bills, up to how much, how often, until when, a card or not. **Allow with Face ID** signs it on Aevum |
+| It gets its own key | Derived by Uchi's worker from a master seed when it signs; no private key is stored, and the app never sees one |
+| It pays | It asks for a quote, then `pay_bill`. The worker signs for the app's key and Aevum checks the allowance before any money moves |
+| It's refused | Outside the limit, Aevum refuses. The app shows the refusal with its numbers and a link to fix it |
+| You stop it | **Stop** in the chat, or on its page in Uchi: Aevum ends the allowance at once, and its card closes |
+
+## Without an allowance
+
+An app that's connected but not allowed can still look and price: list what Uchi pays, check whose meter it is, and quote a bill. The quote comes back as a [pay link](/docs/guide/pay-links) that you open and pay yourself.
+
+<Cards>
+  <Card title="Add Uchi to your app" href="/docs/ai/connect" description="Claude, ChatGPT, VS Code, Cursor, Claude Code, Codex, Gemini CLI, any MCP app." />
+  <Card title="Tools" href="/docs/ai/tools" description="The 12 tools the model sees, and what each one returns." />
+  <Card title="In the chat" href="/docs/ai/in-the-chat" description="Uchi's card inside the conversation, and how refusals look." />
+  <Card title="Allowances on Aevum" href="/docs/aevum/allowances" description="The contract that enforces the limit, with the refused transactions." />
+</Cards>

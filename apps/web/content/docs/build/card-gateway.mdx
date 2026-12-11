@@ -1,0 +1,36 @@
+---
+title: The card gateway
+description: "Lithic asks whether to approve; Uchi's gateway verifies the request, holds the money on Aevum through the card's own key, waits for it to be mined, and answers within 4.5 seconds."
+icon: Gauge
+---
+
+<Diagram name="card-flow" alt="A card purchase: Lithic asks the gateway, the gateway holds the amount through Allowances into CardHolds, the hold is mined in about 2 seconds, then the gateway approves; a charge captures to settlement, a hold never charged comes back by itself." caption="The gateway answers only after the hold is mined." />
+
+The gateway is its own process, never behind a web deploy or a shared queue, because the card issuer waits only 6 seconds.
+
+## One authorization
+
+| Step | What happens |
+|---|---|
+| Verify | Lithic's request is signed (Standard Webhooks HMAC). A bad signature is a 401 before anything is parsed |
+| Deadline | 4.5 seconds from arrival, less 150 ms for the reply |
+| Quick declines | Frozen, ended, stopped, a used one-purchase card, a stopped shop, purchases paused. Cards Uchi didn't make: `not-ours` |
+| Amount | The larger of what the shop asked and the issuer's hold, plus 20% for restaurants, taxis, fuel, hotels and car rental, rounded up to the cent |
+| Sign | The card's own key signs a `Hold`; its hold id is a keyed hash, so the chain never shows the issuer's id |
+| Send | One of four relayer lanes sends `holdWithSig`; the signed bytes are saved before sending |
+| Wait | The receipt is read every 100 ms until the deadline |
+| Answer | Mined: approve. Reverted: decline with the contract's reason. Not mined in time: decline as `aevum-late`. Any error: decline. It never approves on an error |
+
+A lane whose send isn't mined in 15 seconds is set aside. Repeated requests for the same authorization get the same answer.
+
+## After the answer
+
+The worker asks Lithic about every open purchase every 15 seconds and settles on Aevum: a clearing captures (and records what's owed if the shop charged more), a reversal or expiry releases, a refund pays from the reserve, and a hold past its end is released two minutes after. A hold that landed after a decline comes back as not approved.
+
+## Measured
+
+20 holds timed on 9 Dec, from Lagos over the public RPC: a median of 2.0 s, 3.0 s at worst and 1.5 s at best. [Status](https://uchipay.xyz/status) shows the live numbers from real purchases.
+
+<Callout title="What the issuer enforces">
+The limit, the most per purchase and the kinds of shop are enforced by Aevum alone. The card at Lithic has no spend limit or shop block of its own: the gateway's answer, and so the contract, is the only gate.
+</Callout>

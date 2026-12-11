@@ -1,0 +1,42 @@
+---
+title: A client pays
+description: "The page your client opens: pay with Uchi, from any wallet, or by plain transfer to the invoice's own address. No account, no gas, and it can only be paid once."
+icon: Receipt
+---
+
+<Shot src="client-invoice" url="app.uchipay.xyz/i/…" eager alt="An invoice's own page on a desktop, opened by its sender: Your invoice to Ada Okafor, signed with Walk's passkey, the invoice paper for $0.05, and a note that your own account can't pay it." caption="The invoice's page as its sender sees it. The client opens the same link and sees the ways to pay." />
+
+Your client needs no Uchi account and no gas. The page shows the invoice paper, **Signed with Walk's passkey** (your first name; the test account in these captures is called Walk), the amount due with its date, and the promise: signed on Aevum, paid once, straight to your account, and a changed invoice is refused.
+
+## Three ways to pay
+
+<Tabs items={["With Uchi", "From a wallet", "By transfer"]}>
+<Tab value="With Uchi">
+
+**Pay $0.05 with Face ID**, or **Sign in to pay with Face ID**. The client's own Uchi account approves `Invoices` and pays in one passkey operation; Uchi pays the gas.
+
+</Tab>
+<Tab value="From a wallet">
+
+**Pay from a wallet**: **Connect your wallet**, **Add Aevum to your wallet**, **Sign once · Uchi sends it for you**, **Paying on Aevum**. The wallet signs a tUSD8 authorization made out to the `Invoices` contract alone (EIP-3009), and Uchi's relayer sends it. The invoice is held for that payer for 10 minutes while they sign.
+
+</Tab>
+<Tab value="By transfer">
+
+**Send to the invoice's address** opens **Send from any wallet or exchange**. Each invoice has its own address on Aevum, shown with a QR code, the amount and the network. "Send it in tUSD8 on Aevum to this invoice's own address. Uchi sees it arrive and pays the invoice with it: nothing to sign in to or connect." A part payment shows what arrived and what's left; anything above the total goes on to you with the payment; anything sent after it's paid or cancelled can only go to you (Uchi sweeps it to you for 7 days after; after that anyone can call `sweep`).
+
+</Tab>
+</Tabs>
+
+## What protects the client
+
+| Risk | What stops it |
+|---|---|
+| A fake invoice in your name | Aevum checks your passkey's signature through your account before money moves; a page whose signature doesn't match says **Don't pay this invoice** |
+| Paying twice | The contract refuses a second payment; while someone is paying, the page says "Someone is paying this right now" |
+| A changed amount | The amount is part of what you signed; a corrected copy is a new invoice, and the old one says so |
+| A cancelled invoice | The page says it was cancelled and nothing was paid; Aevum refuses it |
+
+## After paying
+
+The client sees **You paid** with the transaction, **Download the receipt**, **Email me the receipt**, and **Get paid with Uchi**. You see **Paid** and **In your account**, with **Pay a bill** and **Your card** right there: money that came in from abroad goes straight to the bills back home.

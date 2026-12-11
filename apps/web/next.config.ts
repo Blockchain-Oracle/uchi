@@ -1,3 +1,4 @@
+import { createMDX } from "fumadocs-mdx/next"
 import type { NextConfig } from "next"
 
 const config: NextConfig = {
@@ -18,6 +19,10 @@ const config: NextConfig = {
   // server-only libraries with their own runtime loading: required at run time, not bundled
   serverExternalPackages: ["pg-boss", "postgres", "@simplewebauthn/server"],
   poweredByHeader: false,
+  // Every docs page as Markdown for AI readers: /docs/<page>.md (app/llms.mdx).
+  async rewrites() {
+    return [{ source: "/docs/:path*.md", destination: "/llms.mdx/docs/:path*" }]
+  },
   async headers() {
     return [
       {
@@ -33,4 +38,5 @@ const config: NextConfig = {
   },
 }
 
-export default config
+// MDX for the docs (content/docs), compiled by fumadocs-mdx.
+export default createMDX()(config)

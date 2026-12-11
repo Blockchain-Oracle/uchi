@@ -1,0 +1,64 @@
+---
+title: Invoices
+description: "Bill a client anywhere in dollars: sign the invoice with your passkey, share one link, and Aevum checks your signature before it lets anyone pay, once, straight to your account."
+icon: FileText
+---
+
+<Shot src="invoices" eager alt="Invoices on a desktop: Owed to you $0.05, Overdue $0.00, Paid this month $0.41, the tabs All, Open, Overdue, Paid, Drafts, Cancelled, and a list of invoices with their states." caption="Invoices: what's owed to you, what's late, what's paid this month." />
+
+Freelancers and small businesses back home get paid by foreign clients through a chain of apps that each take a cut and a few days. An Uchi invoice is paid in digital dollars, lands in the same account that pays your bills and backs your card, and can't be paid twice or tampered with.
+
+## Make one
+
+[New invoice](https://app.uchipay.xyz/invoices/new) is one page with the paper beside it, and **Edit** and **Preview** tabs on a phone.
+
+| Part | Rules |
+|---|---|
+| Who it's from | Your name, and optionally a business and address |
+| Who it's to | The client's name and, optionally, email |
+| What it's for | Up to 20 lines, quantity up to 999, from $0.01 to $10,000 in all |
+| Due | **On receipt**, **7**, **14** or **30 days**, or **Pick a date** up to a year ahead |
+| Reminders | Emailed to the client at 09:00 Lagos time, at most 4 |
+| Send | **Sign and send with Face ID** |
+
+<Phones>
+  <Phone src="invoice-new" alt="New invoice on a phone: the Edit and Preview tabs, Who it's from with Your name, Business and Address, Who it's to with Client and Their email." caption="New invoice, on a phone." />
+  <Phone src="invoice-open" alt="Invoice 0008 on a phone: Waiting, $0.05 owed by Ada Okafor, due Thu 17 Dec, Share and more, and What Ada sees." caption="Sent: waiting, with what the client sees." />
+  <Phone src="invoice-paid" alt="Invoice 0006 on a phone: Paid, In your account, $0.05, Pay a bill, Your card and Give it back." caption="Paid: in your account, ready to spend." />
+</Phones>
+
+Your passkey signs the invoice's EIP-712 hash (as ERC-7739 typed data). Signing moves no money and writes nothing on chain: Uchi keeps the signature with the invoice and emails it to your client, and a corrected copy is published on Aevum to cancel the one it replaces. Whenever anyone pays, the `Invoices` contract checks that signature through your account (ERC-1271) before it accepts the money. It refuses a second payment and a changed invoice, and it refuses your own account paying it directly. See [Invoices on Aevum](/docs/aevum/invoices-on-chain).
+
+Before you sign, **What Ada sees** shows both things your client gets, in **Invoice** and **Email** tabs.
+
+An AI app can draft one for you with `draft_invoice` ([its tools](/docs/ai/tools)). The draft waits under **Drafts** as "Drafted by Claude · waiting for you to sign it", and nothing goes to your client until you check it and sign.
+
+## After it's sent
+
+| Button | What it does |
+|---|---|
+| **Share** | The link, a QR code and the share sheet |
+| **Remind now** | One reminder email to the client, at most once a day |
+| **Download PDF** | The invoice on paper, with how to pay: QR, link and transfer address |
+| **Make a corrected copy** | A new invoice that replaces this one; the old link says so and can't be paid |
+| **Duplicate** | A new draft from this one |
+| **Send the next reminder now · test** | On the test network, sends the next scheduled reminder now |
+| **Cancel invoice** | Aevum refuses any payment on it from then on |
+| **Give it back** | After it's paid, sends the dollars back to whoever paid |
+
+Each invoice page has a timeline, **What happened**, with every step on Aevum, and **What the client sees**: the client's page, live.
+
+## The states
+
+| State | Meaning |
+|---|---|
+| Draft | Not signed yet |
+| Waiting | Signed and shared, not paid |
+| Someone is paying | A payer holds it for 10 minutes while they sign |
+| Overdue | Past its due date |
+| Paid | Paid once, into your account |
+| Cancelled | You cancelled it; nothing can pay it |
+| Given back | You sent the payment back |
+| Don't pay | Its signature doesn't match its sender: Aevum refuses it |
+
+Invoices start a [client's checkout](/docs/guide/client-checkout). Tabs: All, Open, Overdue, Paid, Drafts, Cancelled. Each invoice has a number (0001, 0002…) and its own six-character link, `app.uchipay.xyz/i/XXXXXX`.

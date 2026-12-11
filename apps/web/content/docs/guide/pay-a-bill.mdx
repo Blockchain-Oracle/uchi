@@ -1,0 +1,66 @@
+---
+title: Pay a bill
+description: "Pick what to pay, see whose it is, and pay in dollars with one passkey: no gas, a price held for 60 seconds, and the money held on Aevum until it arrives."
+icon: Zap
+---
+
+<Shot src="pay" eager alt="Pay a bill on a desktop: Electricity, Airtime, Data, TV, Exam PINs and Airtime abroad, each with its billers' logos." caption="Pay: six kinds of bill, each with the real billers' logos." />
+
+## Four steps
+
+<Steps>
+<Step>
+
+### Pick the kind and the biller
+
+[Pay](https://app.uchipay.xyz/pay) lists six kinds. Electricity, TV and exam PINs ask for the biller first; airtime and data start from the phone number and find the network.
+
+</Step>
+<Step>
+
+### Type the number
+
+A meter, a phone, a smartcard or a JAMB profile. Test chips under the field fill in [test numbers](/docs/guide/quickstart#test-numbers). For meters, smartcards and JAMB profiles Uchi answers **Is this them?** with the name on the biller's own record: see [Whose bill it is](/docs/guide/name-check).
+
+</Step>
+<Step>
+
+### Choose how much
+
+Amounts are in naira (or the country's own money abroad), with quick picks and **You pay $0.07** (the dollar price) underneath. If the amount is under the biller's minimum you see the minimum and a **Use ₦1,000** button (for that minimum).
+
+</Step>
+<Step>
+
+### Review and pay
+
+The review shows **To**, **Amount**, **Bill**, **Rate**, **Uchi fee $0.00** and **You pay**, with **Price held · 60 s** counting down and the promise: "Held until it arrives. Back to you by itself at 14:32 if it doesn't." Press **Pay** and confirm with your passkey.
+
+</Step>
+</Steps>
+
+<Phones>
+  <Phone src="pay-electricity" alt="Electricity on a phone: the biller chosen, Prepaid or Postpaid, the meter number field and its test chips." caption="Electricity: biller, meter type, number." />
+  <Phone src="name-check" alt="Is this them? on a phone: the holder's name read from the electricity company's record, with Yes, that's them and Change number." caption="Is this them? before any money moves." />
+  <Phone src="payment-delivered" alt="A delivered payment on a phone: Bill delivered!, ₦50 credited, the receipt and the updates on Aevum." caption="Delivered, with each step on Aevum." />
+</Phones>
+
+## What one payment does
+
+| Step | On Aevum |
+|---|---|
+| You confirm | Your passkey signs one operation; `BillPaymaster` pays its gas, so you need no other coin |
+| It's mined | The dollars move from your account into `BillEscrow`, with the payment's deadline |
+| Uchi buys it | The worker buys the token, units, PINs or plan from the biller |
+| It arrives | The escrow releases to settlement and the receipt shows the token |
+| It doesn't | The escrow pays you back: straight away if the biller says no, or at the deadline |
+
+Gas is on Uchi: up to 30 operations per account a day, and 2,000 across all accounts.
+
+## No account yet
+
+Your first payment makes your account. The review button then says **Create your account with Face ID** (or your device's passkey name): a passkey on this device becomes your account, with $0.35 of starter test dollars while they last. If you don't have enough, the review offers **Add money** and **Ask someone to pay**, which makes a [pay link](/docs/guide/pay-links) for the same bill.
+
+<Callout title="When Aevum stops" type="warn">
+If Aevum hasn't made a block for two minutes, Pay says "Aevum isn't making new blocks right now, so nothing can go through. Nothing was taken" before you sign anything. A payment signed on a stopped chain would only wait out its deadline. [When Aevum stops](/docs/aevum/when-aevum-stops) explains why.
+</Callout>

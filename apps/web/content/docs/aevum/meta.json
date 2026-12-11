@@ -1,0 +1,16 @@
+{
+  "title": "Aevum",
+  "description": "Every payment checked and held on chain",
+  "icon": "Blocks",
+  "root": true,
+  "pages": [
+    "index",
+    "contracts",
+    "passkey-account",
+    "held-money",
+    "allowances",
+    "invoices-on-chain",
+    "when-aevum-stops",
+    "proof"
+  ]
+}

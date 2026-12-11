@@ -1,10 +1,11 @@
 "use client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { AEVUM_EXPLORER_URL, SITE_ORIGIN } from "@uchi/config"
+import { AEVUM_EXPLORER_URL, DOCS_ORIGIN, SITE_ORIGIN } from "@uchi/config"
 import { t } from "@uchi/i18n"
 import {
   ArrowUpRight,
   Bookmark,
+  BookOpen,
   Check,
   ChevronsUpDown,
   CreditCard,
@@ -710,6 +711,19 @@ function AccountMenu({
             <Settings className="size-4" aria-hidden />
             {t("app.nav.settings")}
           </Link>
+          {/* how every screen works, on the docs' own host */}
+          <a
+            role="menuitem"
+            href={`${DOCS_ORIGIN}/docs/guide`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setOpen(false)}
+            className={row}
+          >
+            <BookOpen className="size-4" aria-hidden />
+            {t("nav.docs")}
+            <span className="sr-only">{t("app.newTab")}</span>
+          </a>
           <div className="px-1.5 py-1.5">
             <LangChoices />
           </div>

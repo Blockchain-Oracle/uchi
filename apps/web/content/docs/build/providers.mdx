@@ -1,0 +1,34 @@
+---
+title: Providers
+description: "Who Uchi buys from and how each answers: Paybeta and VTpass for Nigeria, Africa's Talking abroad, Lithic for the card, Paycrest for the naira rate, all in their test systems."
+icon: Cable
+---
+
+Every provider is real, used through its test system. Nothing is simulated by Uchi.
+
+| Provider | Job | How Uchi hears back |
+|---|---|---|
+| **Paybeta** | Nigerian electricity and airtime, and the meter name check | Asking: no webhook, pending purchases settle by query |
+| **VTpass** | Data, TV, exam PINs; airtime in Ghana, Cameroon, Rwanda and Eswatini; TV and JAMB name checks | Asking, on the requery ladder |
+| **Africa's Talking** | Airtime in Kenya, Uganda, Tanzania, South Africa, Zambia and Malawi | A callback to a secret URL |
+| **Lithic** | The virtual card: making it, the approve request, the details frame, the purchase simulator | The signed approve request to the gateway; everything after, by asking every 15 s |
+| **Paycrest** | The naira rate, read every minute | — |
+| An open rates service | Rates for the other countries | — |
+| **Resend** | Email from hello@uchipay.xyz | — |
+| Web Push | Notifications on the device | — |
+| **QDay** | Aevum's RPC, the bundler, the explorer (a second source for the newest block) | Polling over HTTPS |
+
+Fonbnk and Reloadly are wired in but switched off: neither has given Uchi working keys yet.
+
+## How a provider is kept honest
+
+| Guard | What it does |
+|---|---|
+| Health | Each biller's answers over the last 30 minutes; slow after 15 s, timed out after 60 s, down after 3 failures in a row. [Status](https://uchipay.xyz/status) shows it |
+| Float | Alarms when Uchi's balance at Paybeta or VTpass runs low |
+| Request ids | Each carries Uchi's own marker, so a shared sandbox account never confuses its purchases with another's |
+| Answers stored | Each provider's answer is kept, encrypted, with the attempt |
+
+## Test systems have bad days
+
+From 10 Dec at about 13:45 WAT VTpass's test system answered name checks and payments with errors; electricity and Nigerian airtime moved to Paybeta, and [Status](https://uchipay.xyz/status) names whatever is down. Paybeta's test system invents a new holder on every check, so Uchi reuses its last answer for a number there.

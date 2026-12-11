@@ -1,0 +1,42 @@
+---
+title: The passkey account
+description: "Each Uchi account is an ERC-4337 smart account on Aevum that checks a WebAuthn P-256 signature itself. Gas is sponsored, the first payment deploys it, and it can never lose its last passkey."
+icon: Fingerprint
+---
+
+## One operation, start to finish
+
+| Step | What happens |
+|---|---|
+| Price | Uchi's quoter signs the bill's price for 60 seconds |
+| Build | The server builds one user operation: `approve(tUSD8 → BillEscrow)` and `fundBySender`, batched. On the first payment it also carries the account's creation |
+| Sponsor | `BillPaymaster` data: a valid-after and valid-until window and Uchi's signature. The paymaster refuses anything costing over 0.05 tQDAY |
+| Sign | Your device's passkey signs the operation's hash (user verification required) |
+| Send | QDay's bundler sends it to EntryPoint v0.7; the account checks the P-256 signature on chain |
+| Follow | The server watches the receipt; only one operation per account is in flight at a time |
+
+## The account
+
+`BillAccount` is OpenZeppelin's `Account` with EIP-712, ERC-7739 (signatures that can't be replayed across apps) and ERC-7821 (batched calls). It stores passkeys as P-256 public keys.
+
+| Function | Who | Rule |
+|---|---|---|
+| `initialize` | The factory, once | Sets the first passkey |
+| `addPasskey` | The account itself | A new device adds a second signer |
+| `removePasskey` | The account itself | Refused for the last passkey |
+| `isValidSignature` | Anyone | ERC-1271: how `Invoices` and `Allowances` check your signature |
+
+`BillAccountFactory.createAccount(qx, qy, salt)` clones and initializes in one call, and `getAddress` gives the address before it exists. Uchi uses salt 0, so your address follows from your passkey's public key.
+
+<Callout title="A failed check costs as much as a good one">
+A signature that doesn't verify still runs a full P-256 verification. That keeps the bundler's gas estimate from a stub signature honest: an operation never runs out of gas because the real signature was the expensive path.
+</Callout>
+
+## Sponsored gas, within limits
+
+| Limit | Value |
+|---|---|
+| Operations per account per day | 30 |
+| Operations across all accounts per day | 2,000 |
+| Most gas cost per operation | 0.05 tQDAY |
+| An operation's lifetime | 10 minutes from the later of the latest block and the server's clock, because Aevum's public RPC can lag |

@@ -1,0 +1,43 @@
+---
+title: Auto top-ups
+description: "Pay a saved bill on a schedule, inside a 30-day limit that Aevum enforces: skip, pause, change or stop it, and get told the day before."
+icon: CalendarClock
+---
+
+<Shot src="s-auto-page-on" tall h={1600} eager alt="An auto top-up called Mum line: MTN •••• 1111, ₦100 every month on the 20th, its limit on Aevum, the heads-up the day before, and its top-ups." caption="An auto top-up: what it may do, its limit on Aevum and every run." />
+
+## Turn one on
+
+From a saved bill's **Automatic**, or **Turn on auto top-up** after a delivered payment. One sheet builds the sentence as you choose:
+
+| Choice | Options |
+|---|---|
+| Each top-up | An amount in naira |
+| When | **Every month** (day 1 to 28), **Every week**, **Every 2 weeks**, or for TV **Before it's due** (2 days before by default, 1 to 7) |
+| Limit each 30 days | Suggested at twice what the runs would cost, so a price rise doesn't stop it |
+| Ends | **In a year**, or **On a date** (at most 366 days) |
+| Tell me the day before | A heads-up 24 hours ahead, so you can skip |
+
+**Turn on with Face ID** signs one allowance on Aevum. The schedule gets its own key, and that key can pay only this bill, only into `BillEscrow`, only inside the limit.
+
+<Shot src="s-auto-setup" tall alt="Turn on auto top-up: Mum flat light, Each top-up ₦100, Every month on day 10, the next three dates, Limit each 30 days, Ends in a year, Tell me the day before." caption="The setup sheet: the next three dates are shown before you sign." />
+
+## Run it, skip it, stop it
+
+| Button | What it does |
+|---|---|
+| **Skip the next one** / **Skip this one** | Skips one run; **Undo** brings it back |
+| **Pause** / **Resume** | Holds every run until you resume |
+| **Change** | A new amount, day or limit, signed again |
+| **Stop** | Ends the allowance on Aevum; **Turn on again** starts a new one |
+| **Run the next one now** | Runs it now, so on the test network you can see it work today. Two minutes apart at least |
+
+## When a run can't pay
+
+| What happened | What Uchi does |
+|---|---|
+| Not enough dollars | Tries again every 10 minutes, then tells you |
+| The biller said no | Tries again an hour later, twice |
+| Over the limit on Aevum | Refuses before anything is sent, and shows it under **Needs you** on Home |
+
+Up to 10 auto top-ups per account. Exam PINs and airtime abroad can't be scheduled.

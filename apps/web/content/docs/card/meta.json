@@ -1,0 +1,7 @@
+{
+  "title": "Card",
+  "description": "A card with no balance of its own",
+  "icon": "CreditCard",
+  "root": true,
+  "pages": ["index", "get-a-card", "a-purchase", "controls", "share"]
+}

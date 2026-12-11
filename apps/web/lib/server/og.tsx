@@ -205,3 +205,124 @@ export async function shareImage(s: {
     { ...OG_SIZE, fonts: loaded },
   )
 }
+
+/**
+ * A docs page's link preview: paper, the wordmark with "Docs", the section as an ink chip, the page's title in Funnel
+ * Display and its one-line pitch, the docs' address at the foot.
+ */
+export async function docsImage(s: {
+  label: string
+  section: string
+  title: string
+  description: string
+  foot: string
+}): Promise<ImageResponse> {
+  const label = s.label.toUpperCase()
+  const [display, body] = await Promise.all([
+    font("Funnel Display", 600, `uchı${s.title}`),
+    font("Funnel Sans", 500, `${label}${s.section}${s.description}${s.foot}`),
+  ])
+  const loaded = [
+    display
+      ? { name: "Display", data: display, weight: 600 as const, style: "normal" as const }
+      : null,
+    body ? { name: "Body", data: body, weight: 500 as const, style: "normal" as const } : null,
+  ].filter((f) => f !== null)
+  return new ImageResponse(
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        background: PAPER,
+        color: INK,
+        padding: 64,
+        fontFamily: body ? "Body" : "sans-serif",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 18 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-end",
+              fontFamily: display ? "Display" : undefined,
+              fontSize: 52,
+              letterSpacing: -2.3,
+              lineHeight: 1,
+            }}
+          >
+            uch
+            <div style={{ display: "flex", position: "relative" }}>
+              ı
+              <div
+                style={{
+                  position: "absolute",
+                  top: 2,
+                  left: 3,
+                  width: 14,
+                  height: 14,
+                  borderRadius: 999,
+                  background: LIVE,
+                }}
+              />
+            </div>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              fontSize: 22,
+              letterSpacing: 2.5,
+              color: MUTE,
+              paddingBottom: 6,
+            }}
+          >
+            {label}
+          </div>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 28,
+            padding: "10px 26px",
+            borderRadius: 999,
+            ...CHIP.ink,
+          }}
+        >
+          {s.section}
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        <div
+          style={{
+            display: "flex",
+            fontFamily: display ? "Display" : undefined,
+            fontSize: s.title.length > 28 ? 76 : 96,
+            letterSpacing: -3.5,
+            lineHeight: 1.02,
+          }}
+        >
+          {s.title}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 34,
+            lineHeight: 1.3,
+            color: "#454340",
+            maxWidth: 1000,
+          }}
+        >
+          {s.description}
+        </div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 28, color: MUTE }}>
+        <div style={{ width: 12, height: 12, borderRadius: 999, background: LIVE }} />
+        {s.foot}
+      </div>
+    </div>,
+    { ...OG_SIZE, fonts: loaded },
+  )
+}

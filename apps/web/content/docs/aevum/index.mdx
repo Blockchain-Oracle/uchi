@@ -1,0 +1,32 @@
+---
+title: Built on Aevum
+description: "Every Uchi account, hold, refund, allowance and invoice payment lives on Aevum testnet: eight contracts written for Uchi, passkey accounts, sponsored gas and tUSD8."
+icon: Blocks
+---
+
+<Diagram name="system" alt="Who pays (you, family abroad, an AI app, a client) reaches Uchi's web app and MCP server, which sends user operations through QDay's bundler to a passkey account on Aevum. The account funds BillEscrow and Allowances; Allowances feeds BillEscrow and CardHolds. The worker buys from billers and releases or refunds; the card gateway answers Lithic only after a hold is mined." caption="Where Aevum sits: every arrow into the bottom row is a transaction anyone can open." />
+
+The QDay Aevum Builder Challenge asks for safe payments. In Uchi that means one rule kept by contracts rather than by Uchi's word: money waits on Aevum until the thing it pays for happens, and comes back by itself if it doesn't.
+
+## What Uchi uses
+
+| Piece | What Uchi does with it |
+|---|---|
+| Aevum testnet (chain 44005, Shanghai EVM, about 1 s blocks) | Every account, hold, refund, allowance and invoice payment |
+| tUSD8 (FiatToken v2.2) | The only money. `receiveWithAuthorization` (EIP-3009) lets a wallet pay a link or an invoice with one signature that Uchi's relayer sends |
+| QDay's bundler and EntryPoint v0.7 | Carry every passkey operation |
+| ERC-4337 passkey account | `BillAccount`: WebAuthn P-256 signers, ERC-7739 signatures, ERC-7821 batches; never fewer than one passkey |
+| A signer paymaster | `BillPaymaster` pays gas only for operations Uchi's server signed, inside a time window and a cost cap |
+| Scoped spending limits | `Allowances`: a cap per period, the most per spend, a lifetime cap, start and end, a Merkle root of allowed bills, allowed kinds of shop |
+| QDay's explorer | Every status, receipt and refusal in the app links its transaction |
+
+## Shanghai, not Cancun
+
+Aevum runs the Shanghai EVM: no `MCOPY`, no transient storage. OpenZeppelin 5.7 uses `mcopy` in a few places, so Uchi patches each one with an equivalent Yul copy, tests the patch, and scans every build for opcodes Aevum doesn't have. Aevum also has no WebSocket RPC and serves at most 1,000 blocks of logs per call, so every part of Uchi polls over HTTPS.
+
+<Cards>
+  <Card title="Contracts" href="/docs/aevum/contracts" description="Eight contracts, their addresses and jobs." />
+  <Card title="Held money" href="/docs/aevum/held-money" description="Two ways out, and nobody can take it." />
+  <Card title="Allowances" href="/docs/aevum/allowances" description="The limit an AI app, a card or a schedule can't pass." />
+  <Card title="Proof" href="/docs/aevum/proof" description="Real transactions for every path." />
+</Cards>

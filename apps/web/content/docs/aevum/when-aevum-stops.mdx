@@ -1,0 +1,31 @@
+---
+title: When Aevum stops
+description: "Aevum is one sequencer, and it has stopped making blocks for minutes or hours. Uchi notices within two minutes and refuses new payments up front, so nothing is signed onto a stalled chain."
+icon: OctagonPause
+---
+
+Aevum testnet is run by a single sequencer. During the challenge it stopped making blocks several times, once for hours, and it pauses about ten seconds every few minutes even when running. Its public RPC can also serve blocks seconds or minutes late.
+
+## How Uchi tells
+
+Uchi reads the newest block from its own RPC and from QDay's explorer, and takes the fresher of the two. When that block is two minutes old, Aevum counts as stopped.
+
+## What it refuses
+
+| Action | While stopped |
+|---|---|
+| Pay a bill, pay a link, pay an invoice | Refused before you sign: "Aevum isn't making new blocks right now, so nothing can go through. Nothing was taken" with **See status** |
+| Send, delete the account, make a card | Refused the same way |
+| Anything else that builds an operation | Refused by the server |
+| A card purchase | Declined: "Card purchases are paused for a few minutes" |
+| Money already held | Waits; it comes back at its deadline once blocks resume |
+
+The app's band says so on every page, including the pages a payer opens.
+
+## Why refuse instead of waiting
+
+An operation signed on a stopped chain can't be mined. It waits out its deadline while the account can't send another, so the person is stuck for ten minutes with nothing to show. Refusing up front costs nothing and says why.
+
+## A slow chain
+
+When blocks come but the RPC serves them late, a card hold can be mined after the 4.5 seconds the gateway has. The purchase declines as "The network was slow. Nothing was taken", and the hold comes back by itself once Uchi sees it.

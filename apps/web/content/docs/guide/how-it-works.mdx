@@ -1,0 +1,57 @@
+---
+title: Held until it lands
+description: "Every payment in Uchi is checked and held on Aevum first, and comes back by itself if it doesn't happen. Here is that promise, its clock, and who can move held money."
+icon: ShieldCheck
+---
+
+<Diagram name="system" alt="Who pays (you, family abroad, an AI app, a client) reaches Uchi's web app and MCP server, which sends user operations through QDay's bundler to a passkey account on Aevum. The account funds BillEscrow and Allowances; Allowances feeds BillEscrow and CardHolds. The worker buys from billers and releases or refunds; the card gateway answers Lithic only after a hold is mined." caption="Uchi on one page: who pays, the parts that run, and the contracts on Aevum." />
+
+## The promise
+
+Money never goes straight to a biller or a shop. It goes into a contract on Aevum first, and it has only two ways out: to the one settlement address fixed when the contract was deployed, once the thing you paid for arrived, or back to you.
+
+| You pay | Held in | Leaves when | Comes back when |
+|---|---|---|---|
+| A bill | `BillEscrow` | The biller delivers and the answer matches what you paid for | The biller says no, or nobody delivers by the deadline |
+| A card purchase | `CardHolds` | The shop charges | The shop cancels or refunds, or never charges before the hold ends |
+| An invoice | `Invoices` checks the issuer's signature first | Paid straight to the issuer, once | A second payment, a cancelled or replaced invoice is refused before any money moves |
+| Through an allowance | `Allowances`, then `BillEscrow` or `CardHolds` | As above | As above; a spend outside the limit is refused on Aevum |
+
+## The clock
+
+Every bill carries a deadline, written on Aevum when the money is held.
+
+| Moment | What you see |
+|---|---|
+| Signed | **Confirming**: "Signed with your passkey · Aevum is adding it to a block" |
+| Mined | **Held**: "$0.07 waits on Aevum until it arrives" |
+| 2 minutes without an answer | **Taking longer**: Uchi checks every minute |
+| The deadline: 30 minutes (3 on test numbers that never deliver) | **Back to you**: anyone can send it back, so nobody has to remember |
+| A minute past the deadline, still not back | **Take it back**: your own button, and it pays only you |
+| For 24 hours after a refund | A late check every 10 minutes, in case the bill arrived anyway. If it did: "Keep it: the refund is yours too." |
+
+## Who can move held money
+
+The challenge's theme is safe payments, so here is the whole permission table.
+
+| Who | Can | Can't |
+|---|---|---|
+| You | Pay, sign invoices, set limits, stop any allowance or card in one transaction | Spend past a limit you signed, even by mistake |
+| Uchi's worker | Release a funded bill to the one settlement address after delivery, or refund it to you | Send held money anywhere else |
+| Anyone | Call `refundExpired` or `releaseExpired` after the deadline: the money goes back to the payer | Take it themselves |
+| An AI app | Pay saved bills and buy with its own card inside its allowance | Pay a new meter, go over its cap, shop at a kind of shop that's off. Its first 3 refusals a day are mined on Aevum |
+| Someone holding your shared card | Buy inside its limit, see its own purchases | See your balance, change the limit |
+| The admin | Pause new money in (and payouts to settlement), move only tokens above what is held | Pause a refund or a give-back, touch held money |
+
+<Callout title="Pausing never traps money">
+A pause stops new money coming in. Refunds, releases and `refundExpired` keep working while it's on. [Held money](/docs/aevum/held-money) shows the contract code behind each row.
+</Callout>
+
+## A biller is never paid twice
+
+Before Uchi calls a biller it saves the attempt with its own request id. If the server stops halfway, it only ever asks the biller about that attempt again; it never sends a second purchase. When the answer comes it's compared with what you paid for (reference, number, naira, token), and the escrow releases only when they match. A mismatch keeps the money held and shows **Checking**. [The bill pipeline](/docs/build/bill-pipeline) goes deeper.
+
+<Cards>
+  <Card title="Payment states" href="/docs/guide/payment-states" description="Every word a payment shows, in order, and what it means." />
+  <Card title="Contracts on Aevum" href="/docs/aevum/contracts" description="Addresses, jobs and the transactions that prove each path." />
+</Cards>

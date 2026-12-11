@@ -1,0 +1,17 @@
+{
+  "title": "Build",
+  "description": "How Uchi is built and run",
+  "icon": "Wrench",
+  "root": true,
+  "pages": [
+    "index",
+    "bill-pipeline",
+    "card-gateway",
+    "providers",
+    "status-and-ops",
+    "security",
+    "tests",
+    "run-it",
+    "limits"
+  ]
+}

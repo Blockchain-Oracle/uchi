@@ -1,0 +1,89 @@
+---
+title: Add Uchi to your AI app
+description: "One click for Claude, VS Code and Cursor, one command for Claude Code, Codex and Gemini CLI, and an address for any other MCP app. Then allow it with your passkey."
+icon: Plug
+---
+
+Uchi's MCP address is `https://mcp.uchipay.xyz/mcp` (Streamable HTTP, OAuth 2.1). Every guide below is also on [mcp.uchipay.xyz](https://mcp.uchipay.xyz).
+
+<Tabs items={["Claude", "ChatGPT", "VS Code", "Cursor", "Claude Code", "Codex", "Gemini CLI", "Any other"]}>
+<Tab value="Claude">
+
+On the web and the desktop app: **Add to Claude** on mcp.uchipay.xyz opens Claude's custom connector sheet with Uchi's name and address filled in. Claude draws Uchi's card in the chat.
+
+</Tab>
+<Tab value="ChatGPT">
+
+Settings → Apps → Advanced → turn on Developer mode, then **Create app** with Uchi's address. Sign in when it asks. ChatGPT draws Uchi's card in the chat.
+
+</Tab>
+<Tab value="VS Code">
+
+Copilot Chat: one click from mcp.uchipay.xyz installs Uchi as an HTTP MCP server.
+
+</Tab>
+<Tab value="Cursor">
+
+One click from mcp.uchipay.xyz opens Cursor's MCP install with Uchi's address.
+
+</Tab>
+<Tab value="Claude Code">
+
+```bash
+claude mcp add --transport http --scope user uchi https://mcp.uchipay.xyz/mcp
+```
+
+Or the plugin:
+
+```bash
+/plugin marketplace add https://mcp.uchipay.xyz/marketplace.json
+```
+
+</Tab>
+<Tab value="Codex">
+
+```bash
+codex mcp add uchi --url https://mcp.uchipay.xyz/mcp
+```
+
+</Tab>
+<Tab value="Gemini CLI">
+
+```bash
+gemini mcp add --transport http uchi https://mcp.uchipay.xyz/mcp
+```
+
+</Tab>
+<Tab value="Any other">
+
+Any app that adds a remote MCP server by its address: paste `https://mcp.uchipay.xyz/mcp`, then sign in when it asks.
+
+</Tab>
+</Tabs>
+
+## Allow it
+
+When the app connects, Uchi opens **Claude wants to pay bills for you** (with the app's own name):
+
+<Shot src="s-connect-ready" tall h={1564} alt="Uchi walk wants to pay bills for you: Bills it may pay with Mum flat light ticked, Up to $0.10, At most $0.08 at a time, Every 30 days, Until 7 days, A card of its own with Subscriptions and apps on, and the sentence it will sign with Allow with Touch ID." caption="The allowance sheet writes out what you're signing before you sign it." />
+
+| Choice | Options |
+|---|---|
+| **Bills it may pay** | Your saved bills, 1 to 16, each name-checked; **Add a bill** saves a new one |
+| **Up to** | The most it may spend each period |
+| **At most at a time** | Optional: the most for any one payment |
+| **Every** | Day, week or 30 days |
+| **Until** | 7, 30 or 90 days, or keep it until you stop it (90 days at most) |
+| **A card of its own** | Optional: the kinds of shop it may buy at, each purchase up to $5 on the test network |
+
+The sheet reads the sentence back ("Uchi walk may pay Mum flat light, up to $0.10 every 30 days, at most $0.08 at a time, until 17 Dec…"). Then:
+
+| Button | Result |
+|---|---|
+| **Allow with Face ID** | One operation signs the allowance on Aevum, with its gas paid by Uchi |
+| **Read only, no paying** | The app can look and price, and makes pay links for you to pay |
+| **Not now** | Nothing is allowed |
+
+The app's page in Uchi, under **Autopay → AI apps**, then shows what it paid, what it bought with its card, and **Refused on Aevum** with each refusal's transaction.
+
+<Shot src="s-allowance" tall h={1600} alt="An AI app's page in Uchi: Uchi walk's allowance on Aevum with what's left, Paid by Uchi walk, Bought with its card, its card, Refused on Aevum with three refusals, and Change, Stop and Disconnect." caption="The app's page: what it paid, what it bought, and what Aevum refused." />

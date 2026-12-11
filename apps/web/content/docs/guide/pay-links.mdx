@@ -1,0 +1,54 @@
+---
+title: Pay links
+description: "Ask family to pay a bill: a 72-hour link they open on any phone, paid with a passkey or from any wallet, and held on Aevum like every other payment."
+icon: Link
+---
+
+<Shot src="s-ask-sheet" tall eager alt="Ask someone to pay: Port Harcourt Electric, Testmeter1, They pay about $0.07, Your name on the link Ada, a note, and Make the link." caption="Ask someone to pay: the bill, your name and a note." />
+
+## Make a link
+
+From a saved bill or the review sheet, press **Ask someone to pay** (a tap sticker's own page offers it to its owner as **Ask family to pay**):
+
+| Field | What it's for |
+|---|---|
+| **They pay** | The amount in naira; the dollars are set when they pay |
+| **Your name on the link** | They see it as **Asked by** |
+| **Note** | Optional, up to 80 characters: "Light is almost out 🙏" |
+
+**Make the link** gives you the link, a QR code, **Copy link**, **WhatsApp**, **Telegram**, **More** and **Download QR**. A link stays open for 72 hours, one payer at a time; you can make 50 a day.
+
+<Shot src="s-p-owner-open" tall h={1600} alt="The owner's view of a pay link: Asked by Ada, Testmeter1, ₦100, This is your link with its QR code and share buttons, Email me when it's paid, Edit and Cancel link." caption="Your own link: share it, edit it, cancel it." />
+
+## What the payer sees
+
+The payer opens the link with no account. They see **Pay this bill**, **Asked by** your name, the holder's name checked just now, the amount in naira and dollars, and the same promise: "Held on Aevum until it arrives. Back to whoever paid by itself if it doesn't."
+
+<Tabs items={["With a passkey", "From a wallet"]}>
+<Tab value="With a passkey">
+
+**Pay $0.07 with Face ID** (their own device's passkey). If they have no Uchi account, the same review makes one with a passkey on their phone, exactly as for [your own first payment](/docs/guide/pay-a-bill#no-account-yet).
+
+</Tab>
+<Tab value="From a wallet">
+
+**Pay from a wallet** connects any browser wallet, a phone wallet through WalletConnect, or opens MetaMask, Trust, Coinbase Wallet or OKX by deep link. Then: **Add Aevum to your wallet**, **Sign once · Uchi sends it for you**, **Held on Aevum**. The wallet signs a tUSD8 authorization (EIP-3009) made out to `BillEscrow` alone, and Uchi's relayer sends it, so the payer needs no gas. The price is held for 10 minutes while they sign.
+
+</Tab>
+</Tabs>
+
+<Shot src="s-p-wallet-signing" tall alt="Paying a link from a wallet: Connect your wallet done, Add Aevum to your wallet done, Sign once · Uchi sends it for you, waiting for the wallet." caption="Paying from a wallet: one signature, no gas." />
+
+## Every state a link can be in
+
+| Owner sees | Payer sees |
+|---|---|
+| Waiting · time left | Pay this bill |
+| Someone is paying this now | Someone is paying this right now · check back in a few minutes |
+| Paid, or Paid from a wallet address | The payment itself: its state (Held, Delivered…), its updates and the receipt |
+| Not delivered · the payer was refunded | Not delivered last time · the money went back to whoever paid |
+| Nobody paid in 72 h | This link has expired · ask Ada for a new one |
+| Cancelled | This link was cancelled · nothing was paid |
+| Replaced by a newer link (after **Edit**) | There's a newer link for this bill |
+
+The owner can turn on **Email me when it's paid**; a payer can ask to have the token emailed.

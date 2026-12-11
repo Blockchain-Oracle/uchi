@@ -1,0 +1,17 @@
+---
+title: Proof
+description: "Real transactions on Aevum testnet for every path: a bill held, delivered, refunded and sent back at its deadline; a card hold; an AI app refused and stopped; an invoice paid once."
+icon: BadgeCheck
+---
+
+Every row opens on QDay's explorer. Failed transactions are failures on purpose: Aevum itself refused them.
+
+<Proof />
+
+## Which contracts
+
+The bill and card rows were walked on 9 Dec against the first `BillEscrow` and `CardHolds`, replaced on 10 Dec by the ones on [Contracts](/docs/aevum/contracts). The AI-app, invoice and demo-film rows ran on the current contracts.
+
+## Walk it yourself
+
+`pnpm --filter @uchi/contracts walk` runs every contract path on Aevum with a throwaway passkey and records each transaction: an account made by its first operation, two allowances, a grant by signature, a stop by the spender, a meter that isn't allowed, an amount over the most per spend, a kind of shop that's off, and an invoice paid, paid again, cancelled and paid after the cancel.

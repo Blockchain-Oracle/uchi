@@ -1,0 +1,47 @@
+---
+title: Allowances
+description: "One contract with no admin holds every limit in Uchi: an AI app's, a card's, a schedule's. It pays only into BillEscrow or CardHolds, and checks every spend against the limit you signed."
+icon: Scale
+---
+
+An allowance is what you signed: who may spend, how much per period, the most per spend, a lifetime cap, a start and an end, which bills (a Merkle root of their fingerprints) and which kinds of shop (a bitmask). AI apps, cards and auto top-ups each spend through one.
+
+## Every spend is checked
+
+| Check | Refusal |
+|---|---|
+| The spender's signature (EIP-712) | Not this allowance's key |
+| The bill is one you allowed (Merkle proof) | `RecipientNotAllowed` |
+| Under the most per spend | `OverMaxPerSpend` |
+| The period isn't skipped | |
+| Under the period's cap | Over the cap |
+| Under the lifetime cap | Over the lifetime |
+| Inside start and end | Not started, or ended |
+| The kind of shop is on (cards) | `ShopKindNotAllowed`; gambling and cash bits are never accepted |
+| You hold enough dollars | Not enough |
+| The reference is new | Used once already |
+
+Only then does it move the money, and only into `BillEscrow.fundFromAllowance` or `CardHolds.hold`. It never pays an address. Bills and card purchases of one allowance share one budget.
+
+## Card holds have a margin
+
+`holdWithSig` holds the asked amount plus up to 20% and a cent, for tips, shrunk to the room left in the limit. What the shop doesn't capture comes back.
+
+## Ending an allowance
+
+| Function | Who |
+|---|---|
+| `revoke` | Your account |
+| `revokeAsSpender` | The spender's own key: **Stop** in an AI app's chat |
+| `closeEnded` | Anyone, once it has ended |
+| `skipPeriod` | Your account: skip one run of a schedule |
+
+## What credit gives back
+
+When held money comes back (a refund, a released hold), `credit` returns it to the period's budget if that period is still open. It never restores the lifetime cap: many returned holds wear it down until a new limit is signed. Uchi signs each card's lifetime cap one period larger to soften this.
+
+## Refusals you can see
+
+The first 3 refusals a day for each AI app, and the first 5 a day for each card, are sent to Aevum and mined as failed transactions anyone can open. Past that budget, and for auto top-ups, Uchi works out the refusal by simulating the call, and sends nothing.
+
+<Proof only="An AI app's allowance" />

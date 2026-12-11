@@ -1,0 +1,19 @@
+---
+title: Honest limits
+description: "What runs on test systems, what isn't built yet, and the known limits of the contracts and the chain, in one place."
+icon: TriangleAlert
+---
+
+| Limit | What it means |
+|---|---|
+| **Test network, test systems** | Everything runs on Aevum testnet with tUSD8, and every provider is in its sandbox: Paybeta and VTpass for Nigeria, Africa's Talking for six countries, Lithic for the card. Nothing real is bought |
+| **The card's shop is a simulator** | Purchases come from **Try the card** and AI apps through Lithic's simulator: no plastic, no Apple or Google Pay |
+| **Six countries never confirm** | Africa's Talking's sandbox never confirms a top-up, so there a test payment comes back at its deadline |
+| **Sandboxes have bad days** | VTpass's test system failed from 10 Dec; Paybeta's invents holders' names. [Status](https://uchipay.xyz/status) names what's down |
+| **Starter dollars are small** | $0.35 per new account while Uchi's pool lasts; electricity's ₦1,000 minimum needs QDay's faucet (once per Discord account) |
+| **Aevum can stall or lag** | One sequencer: it has stopped for minutes and hours, and its public RPC can serve blocks late. New payments are refused while it's stopped; a card purchase on a slow chain declines and its hold comes back |
+| **The lifetime cap wears down** | `Allowances.credit` gives a returned hold back to the period, not to the lifetime cap; **Change the limit** grants it again. A real fix redeploys the contract |
+| **Mined refusals are budgeted** | 3 a day per AI app and 5 a day per card are sent to Aevum; beyond that, and for auto top-ups, refusals are simulated |
+| **Names are checked only where a biller has them** | Nigerian meters, TV smartcards and JAMB profiles; elsewhere only the network is known |
+| **Status doesn't watch everything** | It has no worker or indexer health, and no Aevum-stopped tile (the app's band has it) |
+| **No phone app yet** | The web app installs as a PWA with web push |

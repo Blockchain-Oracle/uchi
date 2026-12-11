@@ -36,5 +36,8 @@ export const ANDROID_PACKAGE = "xyz.uchipay.app"
 /** The Android app's signing-certificate fingerprints; set when its signing key is made (S09). */
 export const ANDROID_CERT_SHA256: readonly string[] = []
 
+/** The public source code (the docs' GitHub links, the README). */
+export const REPO_URL = "https://github.com/Blockchain-Oracle/uchi"
+
 /** Where "Get help" writes to. */
 export const SUPPORT_EMAIL = `help@${APEX_DOMAIN}`

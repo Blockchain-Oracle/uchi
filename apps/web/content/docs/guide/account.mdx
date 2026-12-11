@@ -1,0 +1,39 @@
+---
+title: Your account
+description: "One passkey is your account: a smart account on Aevum that checks your Face ID signature itself. No seed phrase, no password, no gas, and more devices when you want them."
+icon: Fingerprint
+---
+
+<Shot src="home" eager alt="Home on a desktop: the balance on Aevum with Ready to spend, Held and Owed to you, Pay a bill, Get paid, Add money, Send, Card, the card beside it, and the kinds of bill." caption="Home: one balance for bills, the card and invoices." />
+
+## Made by your first payment
+
+There's no sign-up page. The first time you pay (or pay someone's link), the review button says **Create your account with Face ID**. Your device makes a passkey for `uchipay.xyz`, and the account is created on Aevum in the same operation as the payment. Its address comes from your passkey's public key, so it's the same address every time.
+
+| What | How it works |
+|---|---|
+| The key | A passkey on your device (Face ID, Touch ID, Windows Hello or a security key). Its private key stays with your device's passkey manager; Uchi never sees it |
+| The account | `BillAccount` on Aevum, an ERC-4337 smart account that checks your passkey's P-256 signature on chain |
+| Gas | Paid by `BillPaymaster` for operations Uchi's server approved: 30 a day per account |
+| Session | Signing in keeps you in for 30 days; every payment still asks for the passkey |
+
+## Sign in
+
+[Sign in](https://app.uchipay.xyz/sign-in): "One passkey is your account: your dollars, your bills and your card." Press **Sign in with Face ID**. A passkey Uchi doesn't know says so and offers to pay a bill instead, which makes an account.
+
+## Home
+
+| Part | What it shows |
+|---|---|
+| **Balance on Aevum** | **Ready to spend**, **Held** (in escrow or card holds) and **Owed to you** (open invoices) |
+| Actions | **Pay a bill**, **Get paid**, **Add money**, **Send**, **Card** |
+| **Needs you** | Payments taking longer, auto top-ups that need you, recent refusals |
+| The rest | Your card, the kinds of bill, saved bills, your links and recent payments. **Get started** (in the sidebar) stays until you've paid and saved a bill |
+
+Signed out, Home offers **Try a test meter**, **Sign in** and "Someone sent you a link?".
+
+## More devices
+
+Settings → Devices → **Add a device** shows a QR code that works once, for 10 minutes. The new device opens it, makes its own passkey, and shows a match code; you check it shows the same code and press **Add with Face ID**. Aevum adds the new passkey as a second signer on the same account. You can remove any device except the last: the contract never lets the account have no passkey.
+
+<Shot src="settings-devices" alt="Settings, Devices on a desktop: each device signs in with its own passkey, the Mac marked This device with when it was added, and Add a device." caption="Devices: each one is its own passkey on the same account." />

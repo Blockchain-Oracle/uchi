@@ -1,0 +1,44 @@
+---
+title: What Uchi is
+description: "A digital dollar account and card for Africans: get paid by invoice, pay bills back home and spend with a card, every payment held on Aevum until it lands."
+icon: House
+---
+
+<Shot src="home" eager alt="Uchi's Home on a desktop: the balance on Aevum, Pay a bill, Get paid, Add money, Send, the card, and the six kinds of bill." caption="Home, signed in: the balance on Aevum, the card beside the bills, and every way to pay." />
+
+Uchi is one account of digital dollars (tUSD8 on Aevum testnet), opened with a passkey: Face ID or Touch ID, no seed phrase, no gas. From that account you:
+
+| | What it does | Read |
+|---|---|---|
+| **Pay bills back home** | Electricity, airtime, data, TV and exam PINs in Nigeria, airtime in 10 more African countries. You see whose meter it is before you pay; the dollars wait on Aevum until the biller delivers, or come back by themselves | [Pay a bill](/docs/guide/pay-a-bill) |
+| **Spend with a card** | A virtual card with no balance of its own: each purchase is a hold on Aevum, mined before the card issuer hears "approve" | [The card](/docs/card) |
+| **Get paid** | Invoices signed with your passkey; the client pays once from any wallet, by plain transfer or with Uchi, and Aevum checks the signature first | [Invoices](/docs/guide/invoices) |
+| **Let others pay** | Family abroad from a link or a tap sticker, a schedule every month, an AI app like Claude inside an allowance a contract enforces | [Pay links](/docs/guide/pay-links), [AI apps](/docs/ai) |
+
+## One bill, end to end
+
+Pick Ikeja Electric and type a meter number. Uchi reads the holder's name from the electricity company's own record and prices the bill in dollars. One Face ID moves the dollars into `BillEscrow` on Aevum, with the network fee paid for you. Uchi's worker buys the token and checks that what came back matches what you paid for; only then does the escrow release. If the company says no, or says nothing until the deadline, the dollars come back by themselves: anyone can send them back once the deadline passes, so nobody has to remember.
+
+<Diagram name="bill-flow" alt="A bill's life: the name check, one passkey signature funds BillEscrow, the worker buys the token, then release on delivery, refund on failure, or refundExpired by anyone after the deadline." caption="A bill's life on Aevum." />
+
+## Where Uchi lives
+
+| Address | What's there |
+|---|---|
+| [uchipay.xyz](https://uchipay.xyz) | The site, [Try it in two minutes](https://uchipay.xyz/demo) and [Status](https://uchipay.xyz/status) |
+| [app.uchipay.xyz](https://app.uchipay.xyz) | The app: Home, Pay, Bills, Card, Invoices, Activity, Autopay, Settings. The pages a payer opens (`/p`, `/t`, `/c`, `/i`) live here too |
+| [mcp.uchipay.xyz](https://mcp.uchipay.xyz) | Uchi for AI apps: the MCP address and how to add it to Claude, ChatGPT and others |
+| docs.uchipay.xyz | These docs. The whole site as one text file for AI readers: [`/llms-full.txt`](/llms-full.txt) |
+
+<Callout title="A test network, real systems">
+Uchi runs on Aevum testnet with test dollars. Every biller and the card issuer is real, in its own test system: Paybeta and VTpass for Nigerian bills, Africa's Talking for airtime in six countries, Lithic for the card. Nothing real is bought.
+</Callout>
+
+Watch the [four-minute demo film](https://www.youtube.com/watch?v=VlhRsccLvvo): Mum's meter held then delivered, a card purchase approved on Aevum, and an AI app refused over its limit, then stopped. Every step it shows is a transaction on [Proof](/docs/aevum/proof).
+
+<Cards>
+  <Card title="Try it in two minutes" href="/docs/guide/quickstart" description="Pay a test meter, buy with the card, send an invoice, give an AI app an allowance." />
+  <Card title="Held until it lands" href="/docs/guide/how-it-works" description="The promise every payment keeps, and who can move held money." />
+  <Card title="Contracts on Aevum" href="/docs/aevum/contracts" description="Eight contracts written for Uchi, with their addresses." />
+  <Card title="Architecture" href="/docs/build" description="The web app, the worker, the card gateway and the indexer." />
+</Cards>

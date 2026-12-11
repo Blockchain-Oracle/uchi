@@ -18,6 +18,7 @@ Every bill and every card purchase is held on chain until it lands, or comes bac
   <a href="https://uchipay.xyz/demo"><b>Try it in two minutes</b></a> ·
   <a href="#demo-video"><b>Demo video</b></a> ·
   <a href="https://uchipay.xyz/status"><b>Live status</b></a> ·
+  <a href="https://docs.uchipay.xyz/docs/guide"><b>Docs</b></a> ·
   <a href="https://mcp.uchipay.xyz"><b>Add it to an AI app</b></a> ·
   <a href="#contracts-on-aevum-testnet"><b>Contracts</b></a>
 </p>
@@ -39,12 +40,12 @@ Built for the **QDay Aevum Builder Challenge #1** · Invoice Payments · Confirm
 | **On Aevum** | 8 contracts written for Uchi: a passkey ERC-4337 account and its factory, a paymaster, `BillEscrow`, `CardHolds`, `Allowances`, `Invoices`, `InvoiceInboxes` ([addresses](#contracts-on-aevum-testnet)). QDay's bundler (EntryPoint v0.7) carries every passkey payment |
 | **Safety** | Held money can go only back to the payer or to one settlement address fixed at deploy; pausing never blocks a refund; after the deadline anyone can send it back ([`HeldMoney.sol`](packages/contracts/src/HeldMoney.sol)). An AI app's or a card's limit is a contract's, and a refusal is a mined transaction |
 | **Real and test** | Real integrations, in their test systems: Paybeta and VTpass for Nigerian bills, Africa's Talking for airtime in six countries, Lithic for the card. Test dollars on Aevum testnet; nothing real is bought |
-| **Proof** | [Transactions on the explorer](#transactions), a [live status page](https://uchipay.xyz/status) from real payments, 118 contract tests plus 8 fork tests against Aevum, 72 TypeScript tests |
+| **Proof** | [Transactions on the explorer](#transactions), a [live status page](https://uchipay.xyz/status) from real payments, 122 contract tests plus 8 fork tests against Aevum, 72 TypeScript tests |
 | **Size** | About 83,000 lines of TypeScript, Solidity and CSS (5,960 of Solidity), written from 9 Dec 2026 (first commit `783a786`) |
 | **Demo video** | [youtu.be/VlhRsccLvvo](https://youtu.be/VlhRsccLvvo) (4:02), also on [uchipay.xyz/demo](https://uchipay.xyz/demo) with chapters and every transaction it recorded |
 | **Try it** | [uchipay.xyz/demo](https://uchipay.xyz/demo): pay a test meter, buy with the card, send an invoice, give an AI app an allowance. Your first payment makes your account |
 
-**Reviewing with an AI assistant?** Give it this README and [`uchipay.xyz/llms.txt`](https://uchipay.xyz/llms.txt). Every claim below links to the code that does it; [Everything Uchi does](#everything-uchi-does) and [Under the hood](#under-the-hood) are the full reference, and the [code map](#code-map) says where each piece lives.
+**Reviewing with an AI assistant?** Give it this README and the whole docs as one file, [`docs.uchipay.xyz/llms-full.txt`](https://docs.uchipay.xyz/llms-full.txt) (or [`uchipay.xyz/llms.txt`](https://uchipay.xyz/llms.txt) for the index). Every claim below links to the code that does it; [Everything Uchi does](#everything-uchi-does) and [Under the hood](#under-the-hood) are the full reference, and the [code map](#code-map) says where each piece lives.
 
 ## The problem
 
@@ -125,7 +126,7 @@ Then try it yourself on the live app ([uchipay.xyz/demo](https://uchipay.xyz/dem
   <br><sub><a href=".github/diagrams/system.mmd">Edit the Mermaid source</a> · <a href=".github/diagrams/README.md">How the diagrams are rendered</a></sub>
 </p>
 
-Four processes run on one server: the **web app** (Next.js: the app, the payer pages, the MCP server, OAuth), the **worker** (pg-boss queues that buy, requery, release, refund, relay wallet signatures and run schedules), the **card gateway** (answers the card issuer's "approve?" only after the hold is mined) and the **indexer** (Ponder, every contract event). They share Postgres and talk to Aevum over HTTPS: Aevum has no WebSocket RPC, so everything polls.
+Four processes run on one server: the **web app** (Next.js: the app, the payer pages, the MCP server, OAuth), the **worker** (pg-boss queues that buy, requery, release, refund, relay wallet signatures and run schedules), the **card gateway** (answers the card issuer's "approve?" only after the hold is mined) and the **indexer** (Ponder: escrow, hold, allowance, account, paymaster, invoice and tUSD8 events). They share Postgres and talk to Aevum over HTTPS: Aevum has no WebSocket RPC, so everything polls.
 
 <p align="center">
   <picture>
@@ -183,7 +184,7 @@ Code: [`billers.ts`](packages/config/src/billers.ts), [`providers.ts`](packages/
 
 - **Test numbers on every kind** ([`test-numbers.ts`](packages/config/src/test-numbers.ts)): electricity `1111111111111` delivers a token, `1010101010101` is postpaid, `1234567890123` fails and refunds, `201000000000` stays pending and comes back by itself in 3 minutes, `300000000000` gives no answer for 30 s.
 - **Payment states** people see: Held, On its way, Delivered, Refunded, Back by itself, Taking longer; each with its clock and its explorer link.
-- **After paying**: Save this bill, Pay again, Share receipt (a public `/r/<slug>` receipt), Take it back (while it can still be stopped).
+- **After paying**: Save this bill, Pay again, Share receipt (a public `/r/<slug>` receipt), Take it back (a minute past the deadline, if the money isn't back yet).
 - **Saved bills**: Rename, Check again (the name is read again from the biller), Ask someone to pay, Tokens, Make a tap sticker, Automatic.
 - A provider that stops answering takes down only the billers it sells: the worker probes each every minute and `/status` says what still works through the other ([`provider-health.ts`](packages/services/src/provider-health.ts)).
 
@@ -200,7 +201,7 @@ Code: [`apps/gateway`](apps/gateway/src), [`CardHolds.sol`](packages/contracts/s
 | A purchase | Lithic asks the gateway; the gateway holds the amount from your account through `Allowances` into `CardHolds` and answers "approve" only once the hold is mined, within 4.5 s of Lithic's 6 s. Measured: 2.0 s median, 3.0 s worst over 20 holds ([`proof.ts`](packages/config/src/proof.ts)) |
 | Then | Charged (to settlement), charged less (the rest comes back), a tip inside a 20% margin, cancelled, refunded, or never charged (comes back by itself). "Now be the shop" lets you play the shop with Lithic's simulator |
 | Controls | Freeze, Change the limit, Stop this card (ends it on chain and at Lithic), Subscriptions / Stop this shop |
-| The number | Shown only inside Lithic's own frame after a fresh Face ID; card numbers never touch Uchi's servers or logs |
+| The number | Shown only inside Lithic's own frame after a fresh Face ID; Uchi never stores or logs a card number (on the test system, the purchase simulator reads it in memory only) |
 | Share it | "Share this card" makes a private link; the person at home taps "Keep this card on this phone" and spends inside its limit without seeing your balance |
 | Declines | Each has its reason: over the limit, over the most per purchase, a kind of shop that's off, not enough dollars, frozen, stopped, Aevum late, and more ([`card.ts`](packages/core/src/card.ts)) |
 
@@ -229,7 +230,7 @@ Code: [`server.ts`](apps/web/lib/server/mcp/server.ts), [`agents.ts`](packages/s
 | Connect | Uchi is its own OAuth 2.1 server for `https://mcp.uchipay.xyz/mcp` (Streamable HTTP): PKCE S256, client metadata documents or registration, rotating refresh tokens; a refresh token used twice ends the connection and stops the allowance on chain |
 | Allow | On `/connect` you pick the saved bills it may pay, "Up to" per period, "At most, at a time", an end date (90 days at most) and optionally "A card of its own", then "Allow with Face ID". Or "Read only, no paying" |
 | Tools | `list_services`, `verify_recipient`, `quote`, `pay_bill`, `order_status`, `cancel_bill`, `card_purchase`, `my_allowance`, `my_bills`, `my_payments`, `draft_invoice`, `my_invoices`; the chat card also uses `allowance_view`, `allowance_stop`, `purchase_status` |
-| On chain | Each allowance gets its own agent key, encrypted and held only by the worker. Every payment it asks for is a `payBillWithSig` or `holdWithSig` that `Allowances` checks; a new meter or an amount over the cap is a mined, refused transaction |
+| On chain | Each allowance gets its own agent key, derived when it signs from a seed only the worker holds and never stored. Every payment it asks for is a `payBillWithSig` or `holdWithSig` that `Allowances` checks; a new meter or an amount over the cap is a mined, refused transaction |
 | In the chat | An MCP Apps card shows the bill, its status to Delivered, and Stop: one tap revokes the allowance on Aevum and closes its card. The model never sees a card number or a full meter number; provider text reaches it as data fields |
 | Where | Guides for Claude, ChatGPT, Claude Code (a plugin marketplace), Codex, Cursor, VS Code and Gemini CLI |
 
@@ -318,7 +319,7 @@ Uchi's complete flow: quote a bill with the holder's name → fund `BillEscrow` 
 | **Demo Clear and well-structured (10)** | A delivered meter, a refund, a card hold, an invoice paid once, an AI app refused on chain, each with its explorer link | [Demo video](#demo-video) |
 | **Comprehensive documentation (10)** | This README: architecture diagrams, every contract and transaction, environment variables, limits | [Run it locally](#run-it-locally), [Honest limits](#honest-limits) |
 | **Innovation and originality (20)** | An escrow that refunds itself and that anyone can trigger; pay-for-me set up at home with the name check; a card whose every purchase is a hold on chain; AI apps paying inside a contract's allowance | [Under the hood](#under-the-hood) |
-| **Technical quality and platform integration (15)** | Uchi's own ERC-4337 passkey account built for Shanghai, a signer paymaster, scoped allowances with caps and expiry, idempotent fulfilment, send lanes, 118 contract tests and 8 fork tests on real tUSD8 | [Tests](#tests-and-ci) |
+| **Technical quality and platform integration (15)** | Uchi's own ERC-4337 passkey account built for Shanghai, a signer paymaster, scoped allowances with caps and expiry, idempotent fulfilment, send lanes, 122 contract tests and 8 fork tests on real tUSD8 | [Tests](#tests-and-ci) |
 | **Real-world utility and market potential (15)** | Real billers and a real card issuer in their test systems; a person pays $0 to Uchi; on mainnet the revenue is biller commission (VTpass pays API resellers a commission on every sale) and card interchange | [The problem](#the-problem) |
 | **Safety, trust and controls (15)** | Held money has two ways out; refunds can't be paused; allowances with caps, allowed bills, shop kinds and end dates; Stop in one tap; refusals mined on chain; card numbers only in the issuer's frame | [Who can see and do what](#the-idea) |
 
@@ -374,7 +375,7 @@ The 9 Dec bill and card transactions ran on the first deployment of the money co
 
 ### Tests and CI
 
-- **Contracts:** 118 tests pass (unit, fuzz at 256 runs, and 5 invariants over random call sequences): `pnpm --filter @uchi/contracts test`. Plus 8 fork tests against Aevum testnet with the real tUSD8 and EntryPoint: `test:fork` ([`Aevum.t.sol`](packages/contracts/test/fork/Aevum.t.sol)).
+- **Contracts:** 122 tests pass (unit, fuzz at 256 runs, and 5 invariants over random call sequences): `pnpm --filter @uchi/contracts test`. Plus 8 fork tests against Aevum testnet with the real tUSD8 and EntryPoint: `test:fork` ([`Aevum.t.sol`](packages/contracts/test/fork/Aevum.t.sol)).
 - **TypeScript:** 72 `node:test` tests for the money maths, the payment, link, invoice and card state machines, the fulfilment rules, the availability graph, passkey encoding and the provider answer mappings.
 - **CI** ([`ci.yml`](.github/workflows/ci.yml)): Biome, the words check, typecheck and every test, the build with the Shanghai opcode scan; the fork tests; a Docker build of the web image with a health smoke test; and gitleaks over the whole history.
 
@@ -385,7 +386,7 @@ apps/
   web/        Next.js: landing, app (app.), payer pages /p /t /c /i, MCP server (mcp.), OAuth, status, receipts
   worker/     pg-boss queues: fulfil, sweep, relay, card-follow, card-sweep, auto, emails, push, upkeep
   gateway/    the card's authorization server for Lithic: hold first, answer within 4.5 s
-  indexer/    Ponder: every contract event into Postgres
+  indexer/    Ponder: contract events into Postgres
 packages/
   contracts/  Solidity + Foundry: BillEscrow, CardHolds, Allowances, Invoices, InvoiceInboxes, BillAccount, BillPaymaster
   config/     chain, hosts, billers, countries, limits, timings, deployments, proof (every constant lives here)

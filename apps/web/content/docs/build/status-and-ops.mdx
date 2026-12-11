@@ -1,0 +1,28 @@
+---
+title: Status and operations
+description: "A public status page read from real payments, alarms for every balance that keeps Uchi running, and an operator console where every change needs a fresh passkey."
+icon: Activity
+---
+
+<Shot src="status" url="uchipay.xyz/status" eager alt="Status on a desktop: a band saying VTpass's test system is down, held now, delivered today, back today and the median time to deliver, each biller's answers, the card's times, and Aevum's pace." caption="Status, from the last 30 minutes of real payments, with whatever is down named at the top." />
+
+## Status
+
+[uchipay.xyz/status](https://uchipay.xyz/status) is built from real payments, cached for 30 seconds:
+
+| Part | What it shows |
+|---|---|
+| Bands | Paying paused, a provider down, card purchases paused, or all quiet |
+| Tiles | Held now, delivered today, back today, the median time to deliver |
+| Billers | Each one's answers over the last 30 minutes |
+| The card | Median and slowest time to a mined hold, approved and declined per hour, the 4.5 s budget |
+| Aevum | The newest block, how old it is, the gap between blocks |
+| Contracts | Each address on the explorer |
+
+## Alarms
+
+The worker checks every minute and alarms when: the reserve runs low, its approval to the escrows runs low, the paymaster's gas deposit runs low, the starter pool runs low, a signing key runs low on gas, a provider float runs low, or a send lane stops.
+
+## The operator console
+
+`/ops` answers 404 to anyone who isn't an operator. An operator can pause paying or card purchases, switch a biller off, ask a provider again, refund, refund after delivery (from the reserve), re-read a payment, and freeze a card. Every change is prepared, then signed with the operator's own passkey over that one change, within two minutes, and run once from its stored row. The audit log is never deleted.
