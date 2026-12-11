@@ -21,7 +21,7 @@ The quote resolves the bill, checks the provider is answering, runs the name che
 
 ## Check what came back
 
-The provider's answer is compared with what was paid for: reference, number, naira and, for electricity, the token. The escrow releases only when they match. A mismatch raises an alarm, shows **Checking**, and keeps the money held until it matches or the deadline sends it back.
+The provider's answer is compared with what was paid for: reference, number, naira and, for electricity, the token. The escrow releases only when they match. A mismatch raises an alarm, shows **Checking**, and keeps the money held. Nothing re-checks it: it comes back at the deadline, or sooner if an operator refunds it.
 
 ## Wait well
 
@@ -33,4 +33,4 @@ The provider's answer is compared with what was paid for: reference, number, nai
 | The deadline | The sweep (every 15 s) calls `refundExpired` |
 | 24 hours after a refund | A late check every 10 minutes; if the bill arrived anyway, you keep it and the refund |
 
-Tokens and PINs are stored encrypted (AES-256-GCM) and only shown to the payer; public receipts mask the number to its last four digits.
+Tokens and PINs are stored encrypted (AES-256-GCM) and shown only to the payer and, for a pay link or tap sticker, to the person who asked; public receipts mask the number to its last four digits.

@@ -25,4 +25,4 @@ The worker checks every minute and alarms when: the reserve runs low, its approv
 
 ## The operator console
 
-`/ops` answers 404 to anyone who isn't an operator. An operator can pause paying or card purchases, switch a biller off, ask a provider again, refund, refund after delivery (from the reserve), re-read a payment, and freeze a card. Every change is prepared, then signed with the operator's own passkey over that one change, within two minutes, and run once from its stored row. The audit log is never deleted.
+`/ops` answers 404 to anyone who isn't an operator. An operator can pause paying or card purchases, switch a biller off, ask a provider again, refund, refund after delivery (from the reserve), re-read a card purchase from the issuer, and freeze a card. Every change is prepared, then signed with the operator's own passkey over that one change, within two minutes, and run once from its stored row. The audit log is never deleted.

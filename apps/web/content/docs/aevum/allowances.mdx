@@ -13,11 +13,11 @@ An allowance is what you signed: who may spend, how much per period, the most pe
 | The spender's signature (EIP-712) | Not this allowance's key |
 | The bill is one you allowed (Merkle proof) | `RecipientNotAllowed` |
 | Under the most per spend | `OverMaxPerSpend` |
-| The period isn't skipped | |
+| The period isn't skipped | `PeriodIsSkipped` |
 | Under the period's cap | Over the cap |
 | Under the lifetime cap | Over the lifetime |
 | Inside start and end | Not started, or ended |
-| The kind of shop is on (cards) | `ShopKindNotAllowed`; gambling and cash bits are never accepted |
+| The kind of shop is on (cards) | `ShopKindNotAllowed`. Uchi never sets the gambling and cash bits when it builds an allowance, so purchases there are always refused (the contract itself takes whatever bits it is signed with) |
 | You hold enough dollars | Not enough |
 | The reference is new | Used once already |
 
@@ -34,14 +34,14 @@ Only then does it move the money, and only into `BillEscrow.fundFromAllowance` o
 | `revoke` | Your account |
 | `revokeAsSpender` | The spender's own key: **Stop** in an AI app's chat |
 | `closeEnded` | Anyone, once it has ended |
-| `skipPeriod` | Your account: skip one run of a schedule |
+| `skipPeriod` | Your account only: refuses every spend in one period (Uchi's **Skip** on an auto top-up is kept by its scheduler instead) |
 
 ## What credit gives back
 
-When held money comes back (a refund, a released hold), `credit` returns it to the period's budget if that period is still open. It never restores the lifetime cap: many returned holds wear it down until a new limit is signed. Uchi signs each card's lifetime cap one period larger to soften this.
+When held money comes back (a refund, a released hold), `credit` returns it to the period's budget if that period is still open. It never restores the lifetime cap: many returned holds wear it down until a new limit is signed. Uchi signs every lifetime cap (cards, AI apps, auto top-ups) one period larger to soften this; a one-purchase card gets exactly its amount.
 
 ## Refusals you can see
 
-The first 3 refusals a day for each AI app, and the first 5 a day for each card, are sent to Aevum and mined as failed transactions anyone can open. Past that budget, and for auto top-ups, Uchi works out the refusal by simulating the call, and sends nothing.
+The first 3 refusals a day for each AI app's allowance (40 a day across all apps), and the first 5 a day for each card, are sent to Aevum and mined as failed transactions anyone can open. Past that budget, and for auto top-ups, Uchi works out the refusal by simulating the call, and sends nothing.
 
 <Proof only="An AI app's allowance" />

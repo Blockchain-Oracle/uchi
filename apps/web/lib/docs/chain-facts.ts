@@ -94,7 +94,7 @@ export const PROOF: { group: string; rows: [string, string][] }[] = [
   {
     group: "A card purchase",
     rows: [
-      ["Hold mined before the approve", WALK_PROOF.cardHeld],
+      ["Card hold mined in CardHolds (contract walk)", WALK_PROOF.cardHeld],
       ["Never captured: back by itself", WALK_PROOF.cardLateBack],
     ],
   },
@@ -121,7 +121,7 @@ export const PROOF: { group: string; rows: [string, string][] }[] = [
       ["Mum's meter: money held", film("held")],
       ["Delivered: released to settlement", film("delivered")],
       ["Claude's allowance signed", film("allowed")],
-      ["Over its cap: refused by Aevum", film("refused")],
+      ["Over its most per payment ($0.15): refused by Aevum", film("refused")],
       ["Stopped from the chat", film("stopped")],
     ],
   },

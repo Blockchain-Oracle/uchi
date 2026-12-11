@@ -15,7 +15,7 @@ The gateway is its own process, never behind a web deploy or a shared queue, bec
 | Verify | Lithic's request is signed (Standard Webhooks HMAC). A bad signature is a 401 before anything is parsed |
 | Deadline | 4.5 seconds from arrival, less 150 ms for the reply |
 | Quick declines | Frozen, ended, stopped, a used one-purchase card, a stopped shop, purchases paused. Cards Uchi didn't make: `not-ours` |
-| Amount | The larger of what the shop asked and the issuer's hold, plus 20% for restaurants, taxis, fuel, hotels and car rental, rounded up to the cent |
+| Amount | What the shop asked, plus 20% (rounded up to the cent) for restaurants, taxis, fuel, hotels and car rental; if the issuer already holds more than the shop asked, that hold, with no margin on top |
 | Sign | The card's own key signs a `Hold`; its hold id is a keyed hash, so the chain never shows the issuer's id |
 | Send | One of four relayer lanes sends `holdWithSig`; the signed bytes are saved before sending |
 | Wait | The receipt is read every 100 ms until the deadline |

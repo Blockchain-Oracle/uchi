@@ -42,7 +42,7 @@ packages/
 
 ## Every transaction is sent once
 
-Each signing key is a lane with a Postgres advisory lock and one transaction in flight. The signed bytes and hash are saved before broadcast. A stuck send is re-sent with the same bytes, then bumped 15% at most three times; after that the lane stops and raises an alarm. Done means two confirmations.
+Each signing key is a lane with a Postgres advisory lock and one transaction in flight. The signed bytes and hash are saved before broadcast. A send saved but never broadcast (after a crash) goes out from its saved bytes. One still unmined after a minute is replaced at the same nonce, 15% dearer, at most three times; then the lane stops and raises an alarm, and it resumes by itself once the chain shows that nonce used. Done means two confirmations.
 
 <Cards>
   <Card title="The bill pipeline" href="/docs/build/bill-pipeline" description="Never paid twice, never for the wrong thing." />

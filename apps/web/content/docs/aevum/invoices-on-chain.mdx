@@ -13,7 +13,7 @@ icon: FileCheck
 | `pay` | The payer's account | Pays from the caller |
 | `payWithAuthorization` | Anyone (Uchi's relayer) | A wallet's EIP-3009 authorization, with the invoice id as its nonce |
 
-Before any money moves it checks the issuer's EIP-712 signature through the issuer's account (ERC-1271). It refuses a second payment, a cancelled invoice, an invoice replaced by a corrected copy, and the issuer paying their own invoice. Then it forwards everything to the issuer in the same transaction: nothing is held.
+Before any money moves it checks the issuer's EIP-712 signature through the issuer's account (ERC-1271). It refuses a second payment, a cancelled invoice, an invoice replaced by a corrected copy, and the issuer's own account calling `pay` (a plain transfer to the invoice's address is paid by its inbox, which that check doesn't catch). Then it forwards everything to the issuer in the same transaction: nothing is held.
 
 ## Changing it
 

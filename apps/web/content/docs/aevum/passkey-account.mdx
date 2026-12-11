@@ -17,7 +17,7 @@ icon: Fingerprint
 
 ## The account
 
-`BillAccount` is OpenZeppelin's `Account` with EIP-712, ERC-7739 (signatures that can't be replayed across apps) and ERC-7821 (batched calls). It stores passkeys as P-256 public keys.
+`BillAccount` is OpenZeppelin's `Account` with EIP-712, ERC-7739 (typed-data signatures bound to this account, so one can't be replayed on another account the same passkey controls) and ERC-7821 (batched calls). It stores passkeys as P-256 public keys.
 
 | Function | Who | Rule |
 |---|---|---|

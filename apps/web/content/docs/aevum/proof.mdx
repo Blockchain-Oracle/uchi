@@ -14,4 +14,4 @@ The bill and card rows were walked on 9 Dec against the first `BillEscrow` and `
 
 ## Walk it yourself
 
-`pnpm --filter @uchi/contracts walk` runs every contract path on Aevum with a throwaway passkey and records each transaction: an account made by its first operation, two allowances, a grant by signature, a stop by the spender, a meter that isn't allowed, an amount over the most per spend, a kind of shop that's off, and an invoice paid, paid again, cancelled and paid after the cancel.
+`pnpm --filter @uchi/contracts walk` runs the bill, card and allowance paths on Aevum with a throwaway passkey and records each transaction: an account made by its first operation; a bill paid, released, refunded, refunded after delivery, and funded twice (refused); card holds; two allowances, a grant by signature, a stop by the spender, a meter that isn't allowed, an amount over the most per spend and a kind of shop that's off. `pnpm --filter @uchi/contracts invoice:proof` pays an invoice, pays it again, cancels one and pays after the cancel.

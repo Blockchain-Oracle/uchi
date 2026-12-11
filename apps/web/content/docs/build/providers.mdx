@@ -10,7 +10,7 @@ Every provider is real, used through its test system. Nothing is simulated by Uc
 |---|---|---|
 | **Paybeta** | Nigerian electricity and airtime, and the meter name check | Asking: no webhook, pending purchases settle by query |
 | **VTpass** | Data, TV, exam PINs; airtime in Ghana, Cameroon, Rwanda and Eswatini; TV and JAMB name checks | Asking, on the requery ladder |
-| **Africa's Talking** | Airtime in Kenya, Uganda, Tanzania, South Africa, Zambia and Malawi | A callback to a secret URL |
+| **Africa's Talking** | Airtime in Kenya, Uganda, Tanzania, South Africa, Zambia and Malawi | A status callback to a secret URL; without one, Uchi asks again on the requery ladder |
 | **Lithic** | The virtual card: making it, the approve request, the details frame, the purchase simulator | The signed approve request to the gateway; everything after, by asking every 15 s |
 | **Paycrest** | The naira rate, read every minute | — |
 | An open rates service | Rates for the other countries | — |
@@ -18,7 +18,7 @@ Every provider is real, used through its test system. Nothing is simulated by Uc
 | Web Push | Notifications on the device | — |
 | **QDay** | Aevum's RPC, the bundler, the explorer (a second source for the newest block) | Polling over HTTPS |
 
-Fonbnk and Reloadly are wired in but switched off: neither has given Uchi working keys yet.
+Fonbnk and Reloadly aren't built: Reloadly refuses sign-ups from Nigeria, and Fonbnk hasn't issued keys while it reviews the business. Their switches in `PROVIDERS_ON` stay off.
 
 ## How a provider is kept honest
 

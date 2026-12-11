@@ -13,7 +13,7 @@ icon: TriangleAlert
 | **Starter dollars are small** | $0.35 per new account while Uchi's pool lasts; electricity's ₦1,000 minimum needs QDay's faucet (5 tUSD8 once per Discord account, or $1.00 a day from its web faucet) |
 | **Aevum can stall or lag** | One sequencer: it has stopped for minutes and hours, and its public RPC can serve blocks late. New payments are refused while it's stopped; a card purchase on a slow chain declines and its hold comes back |
 | **The lifetime cap wears down** | `Allowances.credit` gives a returned hold back to the period, not to the lifetime cap; **Change the limit** grants it again. A real fix redeploys the contract |
-| **Mined refusals are budgeted** | 3 a day per AI app and 5 a day per card are sent to Aevum; beyond that, and for auto top-ups, refusals are simulated |
-| **Names are checked only where a biller has them** | Nigerian meters, TV smartcards and JAMB profiles; elsewhere only the network is known |
+| **Mined refusals are budgeted** | 3 a day per AI app's allowance (40 across all apps) and 5 a day per card are sent to Aevum; beyond that, and for auto top-ups, refusals are simulated |
+| **Names are checked only where a biller has them** | Nigerian meters, TV smartcards and JAMB profiles; for airtime and data only the network is read from the number, and elsewhere nothing is checked |
 | **Status doesn't watch everything** | It has no worker or indexer health, and no Aevum-stopped tile (the app's band has it) |
 | **No phone app yet** | The web app installs as a PWA with web push |

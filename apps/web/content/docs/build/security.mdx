@@ -1,12 +1,12 @@
 ---
 title: Security and privacy
-description: "Passkeys that never leave the device, keys derived when needed and never stored, encrypted tokens, numbers that never reach the chain, and card numbers only in the issuer's frame."
+description: "Passkeys Uchi never sees, keys derived when needed and never stored, encrypted tokens, numbers that never reach the chain, and card numbers only in the issuer's frame."
 icon: Lock
 ---
 
 | Area | What Uchi does |
 |---|---|
-| Passkeys | ES256 with user verification; the account checks the signature on chain. The passkey never leaves your device |
+| Passkeys | ES256 with user verification; the account checks the signature on chain. The private key stays in your device's passkey manager (which may sync it to your other devices); Uchi never sees it |
 | Sessions | A random token, stored only as its hash, for 30 days |
 | AI-app and schedule keys | Each allowance signs with its own key, derived from a master seed only the worker holds, when it signs. No private key is stored; the web knows only the public parent key |
 | Card keys | The same, from a seed only the card gateway holds |
