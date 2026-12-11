@@ -12,7 +12,7 @@ import {
 } from "@uchi/config"
 import { type MessageKey, t } from "@uchi/i18n"
 import { type CardTiming, cardTiming } from "@uchi/services"
-import { ArrowRight, ArrowUpRight, Ban, Check, RotateCcw } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Ban, Check, FileText, RotateCcw } from "lucide-react"
 import { headers } from "next/headers"
 import type { ReactNode } from "react"
 import { CardFace } from "@/components/app/card-teaser"
@@ -22,6 +22,8 @@ import { Nav, type Role, SiteFooter } from "@/components/site/chrome"
 import { LiveDot } from "@/components/ui/panel"
 import { cn } from "@/lib/app/cn"
 import { BILLER_LOGO } from "@/lib/biller-logos"
+import { CONTRACT_ROWS } from "@/lib/docs/chain-facts"
+import { source } from "@/lib/docs/source"
 import { db } from "@/lib/server/db"
 
 /** Each address shows its own headline; `www` reads as the site. */
@@ -78,6 +80,41 @@ const KIND_TINT: Record<BillKind, string> = {
   tv: "bg-kind-tv",
   exam: "bg-kind-exam",
   "airtime-abroad": "bg-kind-airtime",
+}
+
+/** The docs' front page: each section with its key pages, in reading order. Names, icons and titles come from the docs. */
+const DOCS_SECTIONS = [
+  {
+    slug: "guide",
+    pages: [
+      "quickstart",
+      "how-it-works",
+      "pay-a-bill",
+      "name-check",
+      "payment-states",
+      "pay-links",
+      "invoices",
+      "add-money",
+    ],
+  },
+  { slug: "card", pages: ["get-a-card", "a-purchase", "controls", "share"] },
+  { slug: "ai", pages: ["connect", "tools", "stop"] },
+  { slug: "aevum", pages: ["contracts", "held-money", "proof"] },
+  { slug: "build", pages: ["bill-pipeline", "card-gateway", "run-it"] },
+] as const
+
+/** Four ways in, by what a visitor came to do; the AI one is the whole docs as one file. */
+const DOCS_START = [
+  { label: "holding.docs.start.use", page: ["guide", "quickstart"] },
+  { label: "holding.docs.start.build", page: ["build", "run-it"] },
+  { label: "holding.docs.start.chain", page: ["aevum", "proof"] },
+] as const satisfies readonly { label: MessageKey; page: readonly string[] }[]
+
+/** A docs page by its slugs; a missing one fails the build rather than linking nowhere. */
+function docsPage(slugs: readonly string[]) {
+  const page = source.getPage([...slugs])
+  if (!page) throw new Error(`docs page missing: ${slugs.join("/")}`)
+  return page
 }
 
 export default async function HoldingPage() {
@@ -154,12 +191,43 @@ export default async function HoldingPage() {
             "md:[clip-path:polygon(22px_0,calc(100%-22px)_0,100%_100%,0_100%)]",
           )}
         >
-          <Stat value={String(BRANDS.length)} label={t("holding.stat.billers")} />
-          <Stat value={t("holding.stat.fee")} label={t("holding.stat.feeLabel")} />
-          <Stat value={t("holding.stat.passkey")} label={t("holding.stat.passkeyLabel")} />
+          {role === "docs" ? (
+            <>
+              <Stat value={String(source.getPages().length)} label={t("holding.docs.stat.pages")} />
+              <Stat value={String(DOCS_SECTIONS.length)} label={t("holding.docs.stat.sections")} />
+              <Stat
+                value={String(CONTRACT_ROWS.filter((row) => row.ours).length)}
+                label={t("holding.docs.stat.contracts")}
+              />
+            </>
+          ) : (
+            <>
+              <Stat value={String(BRANDS.length)} label={t("holding.stat.billers")} />
+              <Stat value={t("holding.stat.fee")} label={t("holding.stat.feeLabel")} />
+              <Stat value={t("holding.stat.passkey")} label={t("holding.stat.passkeyLabel")} />
+            </>
+          )}
         </dl>
       </div>
 
+      {role === "docs" ? (
+        <>
+          <DocsSections />
+          <DocsStart />
+        </>
+      ) : (
+        <ProductSections app={app} timing={timing} />
+      )}
+
+      <SiteFooter />
+    </>
+  )
+}
+
+/** The site's two sections below the first screen: every kind of bill and the card, then each path proven on Aevum. */
+function ProductSections({ app, timing }: { app: string; timing: CardTiming | null }) {
+  return (
+    <>
       <section className="px-4 pt-14 pb-16 sm:px-6 md:pt-20 md:pb-24">
         <div className="mx-auto max-w-[1180px]">
           <SectionHead title={t("holding.kinds.title")} line={t("holding.kinds.body")} />
@@ -289,9 +357,210 @@ export default async function HoldingPage() {
           </div>
         </div>
       </section>
-
-      <SiteFooter />
     </>
+  )
+}
+
+/** The docs' five sections, each with its key pages; the card sits beside the guide, in ink. */
+function DocsSections() {
+  const tree = source.getPageTree()
+  return (
+    <section className="px-4 pt-14 pb-16 sm:px-6 md:pt-20 md:pb-24">
+      <div className="mx-auto max-w-[1180px]">
+        <SectionHead
+          title={t("holding.docs.sections.title")}
+          line={t("holding.docs.sections.line")}
+        />
+        <ul className="mt-10 grid gap-3 sm:grid-cols-2 md:mt-14 lg:grid-cols-3 lg:gap-4">
+          {DOCS_SECTIONS.map(({ slug, pages }) => {
+            const index = docsPage([slug])
+            const folder = tree.children.find(
+              (node) =>
+                node.type === "folder" &&
+                node.children.some((child) => child.type === "page" && child.url === index.url),
+            )
+            const count = source.getPages().filter((page) => page.slugs[0] === slug).length
+            const wide = slug === "guide"
+            const ink = slug === "card"
+            return (
+              <li key={slug} className={cn(wide && "sm:col-span-2")}>
+                <div
+                  className={cn(
+                    "group relative flex h-full flex-col overflow-hidden rounded-xl p-6 sm:min-h-[300px] transition-[translate,box-shadow,border-color] duration-200 hover:-translate-y-0.5",
+                    ink
+                      ? "bg-ink text-on-ink"
+                      : "border border-rule bg-card hover:border-ink/20 hover:shadow-lift",
+                  )}
+                >
+                  {ink ? <span className="glow" /> : null}
+                  <span className="relative flex items-start justify-between gap-3">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-11 place-items-center rounded-full [&_svg]:size-5",
+                        ink ? "bg-on-ink/10" : "bg-wash",
+                      )}
+                    >
+                      {folder?.type === "folder" ? folder.icon : null}
+                    </span>
+                    {ink ? null : (
+                      <span
+                        aria-hidden
+                        className="grid size-9 shrink-0 place-items-center rounded-full bg-wash transition-colors group-hover:bg-ink group-hover:text-on-ink"
+                      >
+                        <ArrowUpRight className="size-4" />
+                      </span>
+                    )}
+                  </span>
+                  {ink ? (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute -top-2 -right-14 w-[170px] rotate-[10deg] transition-transform duration-500 group-hover:rotate-[5deg] motion-reduce:transition-none sm:w-[190px]"
+                    >
+                      <CardFace className="ring-1 ring-white/10" />
+                    </span>
+                  ) : null}
+                  <span className="relative mt-8 block">
+                    {/* the title's link covers the card; the page links sit above it */}
+                    <a
+                      href={index.url}
+                      className="font-display text-[26px] leading-tight font-semibold tracking-[-0.04em] after:absolute after:inset-0 after:content-['']"
+                    >
+                      {folder?.type === "folder" ? folder.name : index.data.title}
+                    </a>
+                    <span
+                      className={cn(
+                        "mt-1 block text-body-sm text-pretty",
+                        ink ? "max-w-[78%] text-on-ink/65" : "text-mute",
+                      )}
+                    >
+                      {folder?.type === "folder" ? folder.description : index.data.description}
+                    </span>
+                    <span
+                      className={cn("label mt-2 block", ink ? "text-on-ink/45" : "text-second")}
+                    >
+                      {t("holding.docs.section.count", { count: String(count) })}
+                    </span>
+                  </span>
+                  <ul
+                    className={cn(
+                      "relative z-10 mt-auto grid pt-6",
+                      wide && "sm:grid-cols-2 sm:gap-x-6",
+                    )}
+                  >
+                    {pages.map((slugTail) => {
+                      const page = docsPage([slug, slugTail])
+                      return (
+                        <li key={slugTail}>
+                          <a
+                            href={page.url}
+                            className={cn(
+                              "flex items-center justify-between gap-3 border-t py-2.5 text-[15px] font-medium transition-colors",
+                              ink
+                                ? "border-on-ink/10 text-on-ink/80 hover:text-on-ink"
+                                : "border-rule text-ink/80 hover:text-ink",
+                            )}
+                          >
+                            {page.data.title}
+                            <ArrowRight
+                              aria-hidden
+                              className={cn(
+                                "size-3.5 shrink-0",
+                                ink ? "text-on-ink/45" : "text-second",
+                              )}
+                            />
+                          </a>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** Four ways in: using Uchi, building on it, handing the docs to an AI, and checking it on Aevum. */
+function DocsStart() {
+  const cards = DOCS_START.map(({ label, page }) => {
+    const doc = docsPage(page)
+    return {
+      label: t(label),
+      title: doc.data.title,
+      body: doc.data.description ?? "",
+      href: doc.url,
+    }
+  })
+  const [use, build, chain] = cards
+  const ai = {
+    label: t("holding.docs.start.ai"),
+    title: t("holding.docs.ai.title"),
+    body: t("holding.docs.ai.body"),
+    href: "/llms-full.txt",
+    ink: true,
+  }
+  return (
+    <section className="px-4 pb-16 sm:px-6 md:pb-24">
+      <div className="mx-auto max-w-[1180px]">
+        <SectionHead title={t("holding.docs.start.title")} line={t("holding.docs.start.line")} />
+        <ul className="mt-10 grid gap-3 sm:grid-cols-2 md:mt-12 lg:grid-cols-4 lg:gap-4">
+          {[use, build, ai, chain].map((card) =>
+            card ? (
+              <li key={card.href}>
+                <a
+                  href={card.href}
+                  className={cn(
+                    "group relative flex h-full flex-col overflow-hidden rounded-xl p-6 sm:min-h-[240px] transition-[translate,box-shadow,border-color] duration-200 hover:-translate-y-0.5",
+                    "ink" in card
+                      ? "bg-ink text-on-ink"
+                      : "border border-rule bg-card hover:border-ink/20 hover:shadow-lift",
+                  )}
+                >
+                  {"ink" in card ? <span className="glow" /> : null}
+                  <span className="relative flex items-start justify-between gap-3">
+                    <span className={cn("label", "ink" in card ? "text-on-ink/55" : "text-mute")}>
+                      {card.label}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-full transition-colors",
+                        "ink" in card
+                          ? "bg-on-ink/10 group-hover:bg-on-ink group-hover:text-ink"
+                          : "bg-wash group-hover:bg-ink group-hover:text-on-ink",
+                      )}
+                    >
+                      {"ink" in card ? (
+                        <FileText className="size-4" />
+                      ) : (
+                        <ArrowUpRight className="size-4" />
+                      )}
+                    </span>
+                  </span>
+                  <span className="relative mt-auto pt-8">
+                    <span className="block font-display text-[22px] leading-tight font-semibold tracking-[-0.03em]">
+                      {card.title}
+                    </span>
+                    <span
+                      className={cn(
+                        "mt-2 block text-body-sm text-pretty",
+                        "ink" in card ? "text-on-ink/65" : "text-mute",
+                      )}
+                    >
+                      {card.body}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      </div>
+    </section>
   )
 }
 

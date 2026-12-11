@@ -94,6 +94,22 @@ export const en = {
   "holding.docs.titleStart": "How Uchi",
   "holding.docs.titleEnd": "works.",
   "holding.docs.body": "Guides for people paying bills, and for developers building on Uchi.",
+  "holding.docs.stat.pages": "pages",
+  "holding.docs.stat.sections": "sections",
+  "holding.docs.stat.contracts": "contracts on Aevum",
+  "holding.docs.sections.title": "Five sections, from your first bill to the code",
+  "holding.docs.sections.line":
+    "Every screen and flow with real captures, every contract with its address. Search any page from the top bar.",
+  "holding.docs.section.count": "{count} pages",
+  "holding.docs.start.title": "Start where you are",
+  "holding.docs.start.line": "Four ways in, depending on what you came to do.",
+  "holding.docs.start.use": "Using Uchi",
+  "holding.docs.start.build": "Building on Uchi",
+  "holding.docs.start.ai": "Reviewing with an AI",
+  "holding.docs.start.chain": "Checking it on Aevum",
+  "holding.docs.ai.title": "The whole docs, one file",
+  "holding.docs.ai.body":
+    "Give llms-full.txt to Claude or ChatGPT, or add .md to any page's address for its Markdown.",
 
   "holding.scene":
     "A globe turned to Nigeria, with a light bill paid from London: Ikeja Electric, ₦1,000, delivered. Beside it, the Uchi card.",

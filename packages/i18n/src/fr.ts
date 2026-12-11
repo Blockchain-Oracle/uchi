@@ -97,6 +97,22 @@ export const fr = {
   "holding.docs.titleEnd": "fonctionne.",
   "holding.docs.body":
     "Des guides pour qui paie ses factures, et pour les développeurs qui construisent sur Uchi.",
+  "holding.docs.stat.pages": "pages",
+  "holding.docs.stat.sections": "sections",
+  "holding.docs.stat.contracts": "contrats sur Aevum",
+  "holding.docs.sections.title": "Cinq sections, de votre première facture jusqu'au code",
+  "holding.docs.sections.line":
+    "Chaque écran et chaque parcours en captures réelles, chaque contrat avec son adresse. Cherchez une page depuis la barre du haut. La documentation est en anglais.",
+  "holding.docs.section.count": "{count} pages",
+  "holding.docs.start.title": "Commencez là où vous en êtes",
+  "holding.docs.start.line": "Quatre entrées, selon ce que vous venez faire.",
+  "holding.docs.start.use": "Utiliser Uchi",
+  "holding.docs.start.build": "Construire sur Uchi",
+  "holding.docs.start.ai": "Relire avec une IA",
+  "holding.docs.start.chain": "Vérifier sur Aevum",
+  "holding.docs.ai.title": "Toute la documentation, en un fichier",
+  "holding.docs.ai.body":
+    "Donnez llms-full.txt à Claude ou ChatGPT, ou ajoutez .md à l'adresse d'une page pour son Markdown.",
   "holding.scene":
     "Un globe tourné vers le Nigeria, avec une facture d'électricité payée depuis Londres : Ikeja Electric, 1 000 ₦, livrée. À côté, la carte Uchi.",
   "holding.delivered": "Facture livrée !",

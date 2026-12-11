@@ -94,6 +94,22 @@ export const sw = {
   "holding.docs.titleStart": "Jinsi Uchi",
   "holding.docs.titleEnd": "inavyofanya kazi.",
   "holding.docs.body": "Miongozo kwa wanaolipa bili, na kwa wasanidi wanaojenga juu ya Uchi.",
+  "holding.docs.stat.pages": "kurasa",
+  "holding.docs.stat.sections": "sehemu",
+  "holding.docs.stat.contracts": "mikataba kwenye Aevum",
+  "holding.docs.sections.title": "Sehemu tano, kutoka bili yako ya kwanza hadi msimbo",
+  "holding.docs.sections.line":
+    "Kila skrini na kila hatua kwa picha halisi, kila mkataba na anwani yake. Tafuta ukurasa wowote kutoka upau wa juu. Nyaraka ziko kwa Kiingereza.",
+  "holding.docs.section.count": "kurasa {count}",
+  "holding.docs.start.title": "Anza ulipo",
+  "holding.docs.start.line": "Njia nne za kuingia, kulingana na ulichokuja kufanya.",
+  "holding.docs.start.use": "Kutumia Uchi",
+  "holding.docs.start.build": "Kujenga juu ya Uchi",
+  "holding.docs.start.ai": "Kukagua kwa AI",
+  "holding.docs.start.chain": "Kuthibitisha kwenye Aevum",
+  "holding.docs.ai.title": "Nyaraka zote, faili moja",
+  "holding.docs.ai.body":
+    "Mpe Claude au ChatGPT llms-full.txt, au ongeza .md kwenye anwani ya ukurasa wowote upate Markdown yake.",
   "holding.scene":
     "Dunia iliyogeuzwa kuelekea Nigeria, na bili ya umeme iliyolipwa kutoka London: Ikeja Electric, ₦1,000, imefika. Kando yake, kadi ya Uchi.",
   "holding.delivered": "Bili imefika!",
