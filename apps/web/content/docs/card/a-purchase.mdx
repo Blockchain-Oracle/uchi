@@ -5,7 +5,7 @@ icon: ShoppingBag
 ---
 
 <Phones>
-  <Phone src="card-detail" eager alt="A card on a phone with Try the card: Groceries $0.25, Streaming $0.10, Dinner with a tip $0.20, Taxi $0.15, Over your limit and A kind of shop that's off." caption="Try the card: six test purchases." />
+  <Phone src="card-detail" eager alt="A card on a phone with Try the card: Groceries $0.25, Streaming $0.10, Dinner with a tip $0.20, Taxi $0.15, and more below." caption="Try the card: six test purchases." />
   <Phone src="purchase" alt="A purchase on a phone: Declined at UCHI GROCER, card purchases are paused for a few minutes, Declined · nothing was held." caption="A declined purchase says why, and nothing was held." />
 </Phones>
 
@@ -17,7 +17,7 @@ On the card's page, **Try the card** sends a real authorization through the card
 |---|---|
 | Groceries $0.25, Streaming $0.10, Taxi $0.15 | A purchase held on Aevum, then approved |
 | Dinner with a tip $0.20 | A restaurant: held with a 20% margin for the tip |
-| Over your limit | Declined on Aevum, with what's left and what it needed |
+| Over your limit | Declined on Aevum: over what's left this period, or over the most a purchase, with the numbers |
 | A kind of shop that's off | Declined on Aevum: "This card doesn't pay for …" |
 
 ## Now be the shop
@@ -28,10 +28,10 @@ A held purchase opens **Now be the shop**: what does the shop do with the money 
 |---|---|
 | **Charge it** | The hold is captured to settlement: **Paid** |
 | **Charge less** | Part is captured; the rest stays held until it ends: **Paid · some held** |
-| **Charge a tip** | More than the bill, inside the margin, is captured |
-| **Cancel it** | The hold is released back to you |
+| **Charge a tip** | More than the bill: inside the margin at a restaurant or taxi; at other shops it goes past the hold and becomes **You owe** |
+| **Cancel it** | The hold is released back to you: **Refunded** |
 | **Refund it** | A charged purchase is refunded from Uchi's reserve: **Refunded** (up to 180 days later) |
-| **Let the rest run out** | Nothing more is charged; the hold ends and comes back: **Back to you** |
+| **Let the rest run out** | After **Charge less**: the shop drops the rest of its hold, the rest comes back to you from Aevum, and the purchase shows **Paid** |
 
 Uchi learns each of these by asking the card issuer every 15 seconds, then settles it on Aevum.
 
@@ -43,8 +43,8 @@ Uchi learns each of these by asking the card issuer every 15 seconds, then settl
 | **Held** | Held for the shop; comes back by itself if the shop doesn't charge (30 minutes on the test card, 8 days otherwise) |
 | **Paid** | The shop charged it |
 | **Paid · some held** | The shop charged part; the rest is still held in case it charges more |
-| **Refunded** | The shop refunded it |
-| **Back to you** | The shop never charged, and the hold came back |
+| **Refunded** | The shop cancelled or refunded it |
+| **Back to you** | The shop never charged, and the hold came back at its date |
 | **You owe** | The shop charged more than was held; Uchi paid the difference |
 | **Declined** | Refused, with the reason and its fix |
 | **Didn't go through** | Held for a moment and back: the hold landed after the shop gave up |
@@ -60,8 +60,8 @@ Uchi learns each of these by asking the card issuer every 15 seconds, then settl
 | This card is frozen | **Unfreeze** |
 | You stopped this shop on this card | **Allow it again** |
 | You owe from an earlier purchase | **Pay what you owe** |
-| The network was slow. Nothing was taken | **Try again** |
-| Card purchases are paused for a few minutes | (Uchi paused purchases, or Aevum stopped) |
+| The network was slow. Nothing was taken | **Try again** (also what a purchase gets while Aevum isn't making blocks) |
+| Card purchases are paused for a few minutes | (Uchi's operator paused card purchases, or the contract's intake is paused) |
 | Stopped, ended, or a one-purchase card already used | **Get a new card** |
 
-Refusals by the contract are mined on Aevum, up to 5 a card a day, each linked from the purchase.
+Refusals by the contract are mined on Aevum, up to 5 a card a day, each linked from the purchase. After that the same check runs as a simulation, and the decline links to no transaction.

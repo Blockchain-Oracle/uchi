@@ -6,13 +6,13 @@ icon: Bot
 
 <Shot src="ai-guide" url="mcp.uchipay.xyz" eager alt="Uchi for AI apps: AI apps pay within your allowance, the MCP address with Copy, Add to Claude, How to add it, and a payment card beside the AI app's own card." caption="mcp.uchipay.xyz: the address, one-click installs, and what the AI app may do." />
 
-An AI app that can pay is useful only if you can say exactly how far it goes. With Uchi you allow an app a list of saved bills, an amount per period, an end date and, if you like, a card of its own for certain kinds of shop. Your account signs that allowance on Aevum, and every payment the app asks for is checked there. A new meter, an amount over the limit or a kind of shop you didn't allow is refused by the contract, and the refusal is on the explorer.
+An AI app that can pay is useful only if you can say exactly how far it goes. With Uchi you allow an app a list of saved bills, an amount per period, an end date and, if you like, a card of its own for certain kinds of shop. Your account signs that allowance on Aevum, and every payment the app asks for is checked there. A new meter, an amount over the limit or a kind of shop you didn't allow is refused by the contract. The first 3 refusals a day for each allowance are mined, so they're on the explorer; after that, Uchi answers from a simulation of the same check without sending it. The app can also draft invoices for you (`draft_invoice`), which only you can sign and send.
 
 ## How it fits together
 
 | Step | What happens |
 |---|---|
-| You add Uchi to the app | It connects to `https://mcp.uchipay.xyz/mcp` and you sign in with your passkey |
+| You add Uchi to the app | It connects to `https://mcp.uchipay.xyz/mcp` and you sign in with your passkey (no account yet? the connect page makes one in the same step that signs the allowance) |
 | You allow it | One sheet: which bills, up to how much, how often, until when, a card or not. **Allow with Face ID** signs it on Aevum |
 | It gets its own key | Derived by Uchi's worker from a master seed when it signs; no private key is stored, and the app never sees one |
 | It pays | It asks for a quote, then `pay_bill`. The worker signs for the app's key and Aevum checks the allowance before any money moves |

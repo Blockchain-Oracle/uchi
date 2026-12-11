@@ -17,7 +17,7 @@ Uchi reads the newest block from its own RPC and from QDay's explorer, and takes
 | Pay a bill, pay a link, pay an invoice | Refused before you sign: "Aevum isn't making new blocks right now, so nothing can go through. Nothing was taken" with **See status** |
 | Send, delete the account, make a card | Refused the same way |
 | Anything else that builds an operation | Refused by the server |
-| A card purchase | Declined: "Card purchases are paused for a few minutes" |
+| A card purchase | Declined as `aevum-late`: "The network was slow. Nothing was taken", since no hold can be mined in time |
 | Money already held | Waits; it comes back at its deadline once blocks resume |
 
 The app's band says so on every page, including the pages a payer opens.

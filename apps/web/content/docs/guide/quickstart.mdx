@@ -11,7 +11,7 @@ Everything below runs on the live app with test numbers built in. There is no si
 
 ### Pay a test bill, and get an account with it
 
-Open [Pay → Airtime](https://app.uchipay.xyz/pay/airtime), pick MTN and tap the test chip `08011111111`. Keep the ₦100 that's offered and press **Review**. Because you have no account yet, the button says **Create your account with Face ID** (or Touch ID, or Windows Hello: it names your device's passkey). A passkey on this device becomes your account, and Uchi adds its starter test dollars. Then pay, and watch the payment go **Held → Sent → Delivered**.
+Open [Pay → Airtime](https://app.uchipay.xyz/pay/airtime), tap the test chip `08011111111` (Uchi picks MTN from the number). Keep the ₦100 that's offered and press **Review**. Because you have no account yet, the button says **Create your account with Face ID** (or Touch ID, or Windows Hello: it names your device's passkey). A passkey on this device becomes your account, and Uchi adds its starter test dollars. Then pay, and watch the payment go **Held → Sent → Delivered**.
 
 </Step>
 <Step>
@@ -25,7 +25,7 @@ A new account starts with $0.35 of test dollars while Uchi's pool lasts. Electri
 
 ### Pay a meter, with the name check
 
-On Home or Pay, press **Try a test meter**. Uchi lends you one of its test meters for five minutes and answers **Is this them?** with the holder's name from the electricity company's record. Press **Yes, that's them**, pay ₦1,000, and the token arrives on the receipt.
+On Pay, press **Try a test meter** (signed out, Home has it too). Uchi lends you one of its test meters for five minutes and answers **Is this them?** with the holder's name from the electricity company's record. Press **Yes, that's them**. The meter opens at ₦500, under Paybeta's ₦1,000 minimum, so press **Use ₦1,000**, pay, and the token arrives on the receipt.
 
 </Step>
 <Step>
@@ -46,7 +46,7 @@ Open [Invoices → New invoice](https://app.uchipay.xyz/invoices/new), add a lin
 
 ### Give an AI app an allowance
 
-At [mcp.uchipay.xyz](https://mcp.uchipay.xyz), add Uchi to Claude, ChatGPT or another app. Allow it one saved bill and a small limit, ask it to pay that bill, then ask it to pay a different meter: Aevum refuses, and the refusal links its transaction.
+At [mcp.uchipay.xyz](https://mcp.uchipay.xyz), add Uchi to Claude, ChatGPT or another app. Allow it one saved bill and a small limit, ask it to pay that bill, then ask it to pay a different meter: Aevum refuses, and the refusal links its transaction (the first 3 refusals a day are mined; after that Uchi simulates them).
 
 </Step>
 </Steps>
@@ -62,13 +62,13 @@ Every number field shows its test chips. What each one does:
 | `1111111111111` | Electricity, prepaid | Delivers a token |
 | `1010101010101` | Electricity, postpaid | Paid to the account, no token |
 | `1234567890123` | Electricity | The biller says no: refunded |
-| `08011111111` | Airtime, data, Showmax | Credited; Showmax delivers a voucher |
+| `08011111111` | Airtime, data, Showmax, WAEC | Credited; Showmax delivers a voucher; WAEC sends the PINs |
 | `08033333333` | Airtime | The biller says no: refunded |
 | `1212121212` | TV smartcard | Renews the plan |
 | `0123456789` | JAMB profile | Sends the PIN |
-| `201000000000` | Any Nigerian kind except exam PINs | Stays pending, then comes back by itself in 3 minutes |
+| `201000000000` | Any Nigerian kind except exam PINs, and airtime in Ghana, Cameroon, Rwanda and Eswatini | Stays pending, then comes back by itself in 3 minutes |
 | `300000000000` | Electricity and airtime | No answer for 30 s, then pending: back by itself in 3 minutes |
-| `300000000000` | Data | No answer at first, then a no: refunded |
+| `300000000000` | Data and TV | No answer at first, then a no: refunded |
 | A sample number per country | Airtime abroad | Credited by the test system |
 
 Numbers that never deliver get a 3-minute deadline instead of 30, so you can watch the money come back. Numbers that fail or stay pending skip the name check.

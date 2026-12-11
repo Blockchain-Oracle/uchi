@@ -11,7 +11,7 @@ icon: Lock
 | AI-app and schedule keys | Each allowance signs with its own key, derived from a master seed only the worker holds, when it signs. No private key is stored; the web knows only the public parent key |
 | Card keys | The same, from a seed only the card gateway holds |
 | Tokens and PINs | Encrypted at rest (AES-256-GCM), with providers' answers and email secrets |
-| Numbers on chain | A meter or phone number is never on Aevum: orders carry a hash salted with your account's own secret |
+| Numbers on chain | A meter or phone number is never on Aevum: orders carry a hash salted with a secret Uchi keeps for your account |
 | Public receipts | The number's last four digits, and whether the name was checked |
 | Card numbers | Shown only in Lithic's frame after a fresh passkey, for 60 seconds; you're told when they're opened. Uchi stores none. On the test system, the purchase simulator reads the number in memory to call Lithic, and never stores, logs or returns it |
 | The AI app | Sees the last four digits, never a full number, token, card number or key |

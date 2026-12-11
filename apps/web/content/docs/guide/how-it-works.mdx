@@ -24,8 +24,8 @@ Every bill carries a deadline, written on Aevum when the money is held.
 | Moment | What you see |
 |---|---|
 | Signed | **Confirming**: "Signed with your passkey · Aevum is adding it to a block" |
-| Mined | **Held**: "$0.07 waits on Aevum until it arrives" |
-| 2 minutes without an answer | **Taking longer**: Uchi checks every minute |
+| Mined | **Held**: "$0.68 waits on Aevum until it arrives" |
+| 2 minutes after it was sent, still no answer | **Taking longer**: Uchi asks the biller again about every 2 minutes |
 | The deadline: 30 minutes (3 on test numbers that never deliver) | **Back to you**: anyone can send it back, so nobody has to remember |
 | A minute past the deadline, still not back | **Take it back**: your own button, and it pays only you |
 | For 24 hours after a refund | A late check every 10 minutes, in case the bill arrived anyway. If it did: "Keep it: the refund is yours too." |
@@ -36,7 +36,7 @@ The challenge's theme is safe payments, so here is the whole permission table.
 
 | Who | Can | Can't |
 |---|---|---|
-| You | Pay, sign invoices, set limits, stop any allowance or card in one transaction | Spend past a limit you signed, even by mistake |
+| You | Pay, sign invoices, set limits, stop any allowance or card in one transaction | Let a card, an AI app or a schedule spend past a limit you signed |
 | Uchi's worker | Release a funded bill to the one settlement address after delivery, or refund it to you | Send held money anywhere else |
 | Anyone | Call `refundExpired` or `releaseExpired` after the deadline: the money goes back to the payer | Take it themselves |
 | An AI app | Pay saved bills and buy with its own card inside its allowance | Pay a new meter, go over its cap, shop at a kind of shop that's off. Its first 3 refusals a day are mined on Aevum |
@@ -44,7 +44,7 @@ The challenge's theme is safe payments, so here is the whole permission table.
 | The admin | Pause new money in (and payouts to settlement), move only tokens above what is held | Pause a refund or a give-back, touch held money |
 
 <Callout title="Pausing never traps money">
-A pause stops new money coming in. Refunds, releases and `refundExpired` keep working while it's on. [Held money](/docs/aevum/held-money) shows the contract code behind each row.
+A pause stops new money coming in, and can hold payouts to settlement. Give-backs (`refund`, `refundExpired`, a card hold's `release` and `releaseExpired`) keep working while it's on. [Held money](/docs/aevum/held-money) shows the contract code behind each row.
 </Callout>
 
 ## A biller is never paid twice

@@ -16,7 +16,7 @@ icon: OctagonX
 |---|---|---|
 | In the chat | **Stop** on Uchi's card | `revokeAsSpender`, signed with the app's own key |
 | In Uchi, the app's page | **Stop** | `revoke`, signed with your passkey |
-| In Uchi, the app's page | **Disconnect** | Ends its sign-in, so it can't call Uchi at all |
+| In Uchi, the app's page | **Disconnect** | `revoke` with your passkey, then its sign-in ends and its card closes |
 | Nobody | The end date passes | Anyone may call `closeEnded` |
 | Uchi's server | The app's sign-in is replayed | A reused sign-in code or refresh token ends the grant and stops the allowance |
 
@@ -26,4 +26,4 @@ icon: OctagonX
 
 The app signs in with OAuth 2.1 and PKCE. A code lasts 60 seconds, an access token an hour, and a refresh token 30 days, replaced on every use. "A connected AI app's sign-in can pay inside your allowance, so treat it like a key: only add Uchi to apps you use."
 
-Each app also sends a weekly note: how many payments it made, how many were refused, and how much of its limit it used.
+Each Monday, an app that had delivered payments that week sends a note: how many payments it made, how many were refused, and how much of its limit it used.

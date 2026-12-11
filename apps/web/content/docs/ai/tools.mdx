@@ -40,7 +40,7 @@ my_bills → quote { savedBillId, amount } → pay_bill { quoteId, reason } → 
 A refusal before anything is sent answers in one shape the app can read out:
 
 ```json
-{ "ok": false, "condition": "…", "copy": "what to tell the person", "fix_url": "where they fix it" }
+{ "ok": false, "condition": "…", "values": { … }, "copy": "what to tell the person", "fix_url": "where they fix it" }
 ```
 
-A refusal by the contract comes back as Uchi's card with the stage `refused`, the numbers, and its transaction. Apps are told never to retry a refused payment in a loop. Each app gets 3 mined refusals a day; after that, refusals are worked out by simulation and not sent to Aevum.
+A refusal by the contract comes back as Uchi's card with the stage `refused`, the numbers, and its transaction. Apps are told never to retry a refused payment in a loop. Each allowance gets 3 mined refusals a day, and all apps together 40; after that, refusals are worked out by simulation and not sent to Aevum.

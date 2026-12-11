@@ -26,7 +26,7 @@ From a saved bill's **Automatic**, or **Turn on auto top-up** after a delivered 
 
 | Button | What it does |
 |---|---|
-| **Skip the next one** / **Skip this one** | Skips one run; **Undo** brings it back |
+| **Skip the next one** / **Skip this one** | Skips one run; **Undo skip** brings it back |
 | **Pause** / **Resume** | Holds every run until you resume |
 | **Change** | A new amount, day or limit, signed again |
 | **Stop** | Ends the allowance on Aevum; **Turn on again** starts a new one |
@@ -36,8 +36,9 @@ From a saved bill's **Automatic**, or **Turn on auto top-up** after a delivered 
 
 | What happened | What Uchi does |
 |---|---|
-| Not enough dollars | Tries again every 10 minutes, then tells you |
-| The biller said no | Tries again an hour later, twice |
+| Not enough dollars | Tells you at once (**Needs you** on Home), tries again every 10 minutes for the rest of that day, then waits for the next date |
+| The biller said no (refunded) | Tries once more an hour later |
+| The biller isn't answering | Tries again an hour later, then the next day, then waits for the next date |
 | Over the limit on Aevum | Refuses before anything is sent, and shows it under **Needs you** on Home |
 
 Up to 10 auto top-ups per account. Exam PINs and airtime abroad can't be scheduled.

@@ -33,10 +33,11 @@ One click from mcp.uchipay.xyz opens Cursor's MCP install with Uchi's address.
 claude mcp add --transport http --scope user uchi https://mcp.uchipay.xyz/mcp
 ```
 
-Or the plugin:
+Or, inside Claude Code, the plugin:
 
-```bash
+```text
 /plugin marketplace add https://mcp.uchipay.xyz/marketplace.json
+/plugin install uchi@uchi
 ```
 
 </Tab>
@@ -65,18 +66,18 @@ Any app that adds a remote MCP server by its address: paste `https://mcp.uchipay
 
 When the app connects, Uchi opens **Claude wants to pay bills for you** (with the app's own name):
 
-<Shot src="s-connect-ready" tall h={1564} alt="Uchi walk wants to pay bills for you: Bills it may pay with Mum flat light ticked, Up to $0.10, At most $0.08 at a time, Every 30 days, Until 7 days, A card of its own with Subscriptions and apps on, and the sentence it will sign with Allow with Touch ID." caption="The allowance sheet writes out what you're signing before you sign it." />
+<Shot src="s-connect-ready" tall h={1564} alt="Uchi walk wants to pay bills for you: Bills it may pay with Mum flat light ticked, Up to $0.10, At most $0.08 at a time, Every day, Until 7 days, A card of its own with Subscriptions and apps on, and the sentence it will sign with Allow with Touch ID." caption="The allowance sheet writes out what you're signing before you sign it." />
 
 | Choice | Options |
 |---|---|
-| **Bills it may pay** | Your saved bills, 1 to 16, each name-checked; **Add a bill** saves a new one |
+| **Bills it may pay** | Your saved bills, 1 to 16 (meters, TV cards and JAMB profiles name-checked); **Add a bill** saves a new one |
 | **Up to** | The most it may spend each period |
-| **At most at a time** | Optional: the most for any one payment |
+| **At most, at a time** | Optional: the most for any one payment |
 | **Every** | Day, week or 30 days |
-| **Until** | 7, 30 or 90 days, or keep it until you stop it (90 days at most) |
+| **Until** | 7, 30 or 90 days; when you change an allowance, **Keep** leaves its end date as it is |
 | **A card of its own** | Optional: the kinds of shop it may buy at, each purchase up to $5 on the test network |
 
-The sheet reads the sentence back ("Uchi walk may pay Mum flat light, up to $0.10 every 30 days, at most $0.08 at a time, until 17 Dec…"). Then:
+The sheet reads the sentence back ("Uchi walk may pay Mum flat light, up to $0.10 every day, at most $0.08 at a time, until 17 Dec…"). Then:
 
 | Button | Result |
 |---|---|

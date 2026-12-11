@@ -43,4 +43,4 @@ flowchart TB
   Worker -- "buy" --> Billers
   Worker -- "release or refund" --> Escrow
   Lithic -- "approve?" --> Gateway
-  Gateway -- "hold first" --> Holds
+  Gateway -- "holdWithSig, hold first" --> Allow

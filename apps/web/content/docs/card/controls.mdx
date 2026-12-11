@@ -10,7 +10,7 @@ icon: SlidersHorizontal
 |---|---|
 | **Freeze** / **Unfreeze** | Purchases decline until you unfreeze. "Holds already made still finish." |
 | **Show details** | After a fresh passkey, the card issuer's own frame shows the number, expiry and security code, hidden again in 60 seconds. Uchi never sees them on screen, and you're told when they're opened |
-| **Enforced by Aevum: see the limit** | Opens the allowance on the explorer |
+| **Enforced by Aevum: see the limit** | Opens, on the explorer, the transaction that put the limit on Aevum |
 | **Change the limit** | "One confirmation with Face ID stops the old limit and puts this one on Aevum. Its first period starts today; the end date stays." **Earlier limits** lists the old ones |
 | **Subscriptions** | Shops that charge the card again and again, with the last charge and the next. **Stop this shop** declines that shop from then on; **Allow again** undoes it |
 | **You owe** | If a shop charged more than was held, Uchi paid the rest: "New purchases decline until it's paid." **Pay with Face ID** settles it |
@@ -27,4 +27,4 @@ When a hold comes back late, `Allowances.credit` returns it to the period's budg
 
 ## The weekly note
 
-Each card sends a weekly notice: how many purchases went through, how many were declined, and how much of the limit is used.
+Each Monday, a card that had purchases that week sends a note: how many went through, how many were declined, and how much of the limit is used.

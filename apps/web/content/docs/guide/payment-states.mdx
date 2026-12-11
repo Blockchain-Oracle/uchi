@@ -5,7 +5,7 @@ icon: ListChecks
 ---
 
 <Phones>
-  <Phone src="payment-delivered" eager alt="A payment on a phone: Delivered, Bill delivered!, ₦50 credited to •••• 1111, the receipt, and the updates Held on Aevum and Sent to MTN." caption="Delivered: each step links its transaction." />
+  <Phone src="payment-delivered" eager alt="A payment on a phone: Delivered, Bill delivered!, ₦50 credited to •••• 1111, the receipt, and the updates Held on Aevum and Sent to MTN." caption="Delivered: the hold and the release each link their transaction." />
   <Phone src="payment-back" alt="A payment on a phone: Back to you, Nobody delivered in time; $0.04 came back, with Held on Aevum, Sent to MTN and Back to you at the deadline." caption="Back to you: the deadline passed and the money came back." />
 </Phones>
 
@@ -17,8 +17,8 @@ icon: ListChecks
 | **Not paid** | Nothing was taken | Never moved |
 | **Held** | Held safely: the amount waits on Aevum until it arrives | In `BillEscrow` |
 | **Sent** | Sent to the biller · usually under a minute | In `BillEscrow` |
-| **Taking longer** | The biller hasn't confirmed yet: Uchi checks every minute | In `BillEscrow` |
-| **Checking** | Its answer didn't match what you paid for, so nothing is paid out | In `BillEscrow` until it matches, or back at the deadline |
+| **Taking longer** | The biller hasn't confirmed yet: Uchi asks again about every 2 minutes | In `BillEscrow` |
+| **Checking** | Its answer didn't match what you paid for, so nothing is paid out | In `BillEscrow`; back by itself at the deadline (an operator can refund it sooner) |
 | **Delivered** | Bill delivered! with the token, units, PINs or plan | Released to settlement |
 | **Refunding** | The biller couldn't deliver | On its way back |
 | **Refunded** | The amount is back in your account | Back, with the biller's reason |
@@ -31,7 +31,7 @@ If a biller delivers after a refund, the payment shows **Delivered** with "Keep 
 | Part | What's in it |
 |---|---|
 | The clock | "Back in 28 min" while it's held, then the time it comes back by itself |
-| Updates | Held on Aevum, Sent to the biller, Delivered (or Couldn't deliver, Refunded, Back to you at the deadline), each with **See it on Aevum** |
+| Updates | Held on Aevum, Sent to the biller, Delivered (or Couldn't deliver, Refunded, Back to you at the deadline). The steps on Aevum (held, delivered, refunded, back) each have **See it on Aevum** |
 | The secret | The token with **Copy token** and **Send to…**, key change codes when the meter needs them, PINs with serials, or a voucher |
 | Details | Rate, Priced at, Biller's reference, Proof, Proof salt, Escrow contract, Payment id on Aevum |
 | Actions | **Share receipt**, **Pay again**, **Get help** |
@@ -40,11 +40,11 @@ If a biller delivers after a refund, the payment shows **Delivered** with "Keep 
 
 | When | Button |
 |---|---|
-| Still not back a minute after the deadline | **Take it back**: "Take your dollars back now. It goes only to your account." |
+| Still not back a minute after the deadline | **Take it back**: "Take your $0.68 back now. It goes only to your account." |
 | Delivered, and the bill isn't saved | **Save this bill** with **Name it** |
 | Saved, delivered, and the kind can repeat | **Turn on auto top-up**: "Do this every month?" |
 | Paid by a schedule | "Paid by its auto top-up · Open it" |
 
 ## The public receipt
 
-**Share receipt** copies a link anyone can open without an account. It shows the same clock and updates with the number masked to its last four digits, the proof and its salt, **How to check** it yourself on Aevum, and its own **Take it back** that pays only the payer.
+**Share receipt** copies a link anyone can open without an account. It shows the same clock and updates with the number masked to its last four digits, the proof and its salt, **How to check this** on Aevum, and once the deadline has passed, **Send it back to the payer**: anyone can press it, with no account, and it pays only the payer. Or **Do it yourself**: call `refundExpired` on the escrow from any wallet.
