@@ -14,7 +14,7 @@ For the QDay Aevum Builder Challenge #1 on DoraHacks. The long description is [`
 | Live app | https://app.uchipay.xyz (try it: https://uchipay.xyz/demo) | |
 | Demo video | Abu's YouTube link (public or unlisted, opens logged out, 2–3 min) | |
 | Docs | https://github.com/Blockchain-Oracle/uchi#readme · for AI reviewers: https://uchipay.xyz/llms.txt | |
-| Tracks | Invoice Payments · Confirmation of Payee · Decentralized Payments · Native AI Assistants | |
+| Tracks | DoraHacks takes one track per entry; Uchi covers Invoice Payments · Confirmation of Payee · Decentralized Payments · Native AI Assistants | |
 | Tech | Solidity, Foundry, OpenZeppelin 5.7, ERC-4337 v0.7, WebAuthn passkeys, EIP-712, EIP-3009, ERC-1271, MCP, OAuth 2.1, Next.js, TypeScript, PostgreSQL, Ponder, viem | |
 | Is it an AI agent? | No: a payments app that AI agents can use, through its MCP server and on-chain allowances | |
 | Team | Solo: Blockchain Oracle | |
