@@ -25,7 +25,7 @@ Every bill and every card purchase is held on chain until it lands, or comes bac
 
 ---
 
-**Spend digital dollars on real life from one account: get paid by invoice, pay bills back home and buy with a card, with every bill and card purchase checked and held on Aevum first.** Uchi is a passkey account of tUSD8 on [Aevum testnet](https://explorer-test.qday.info). A freelancer signs an invoice with Face ID and the client pays it once, from any wallet or by plain transfer. The same dollars pay electricity, airtime, data, TV and exam PINs in Nigeria and top up phones in 10 more African countries: you see whose meter it is before you pay, and the money waits in an escrow contract until the biller delivers. The virtual card has no balance of its own: each purchase is a hold on Aevum, mined before the card issuer hears "approve". Family abroad can pay your bill from a link, a schedule can pay it every month, and Claude or ChatGPT can pay it inside an allowance that a contract enforces.
+**Spend digital dollars on real life from one account: get paid by invoice, pay bills back home and buy with a card, with every bill and card purchase checked and held on Aevum first.** Uchi is a passkey account of tUSD8 on [Aevum testnet](https://explorer-test.qday.info). You sign an invoice with Face ID and your client pays it once, from any wallet or by plain transfer. The same dollars pay electricity, airtime, data, TV and exam PINs in Nigeria and top up phones in 10 more African countries: you see whose meter it is before you pay, and the money waits in an escrow contract until the biller delivers. The virtual card has no balance of its own: each purchase is a hold on Aevum, mined before the card issuer hears "approve". Family abroad can pay your bill from a link, a schedule can pay it every month, and Claude or ChatGPT can pay it inside an allowance that a contract enforces.
 
 Built for the **QDay Aevum Builder Challenge #1** · Invoice Payments · Confirmation of Payee · Decentralized Payments · Native AI Assistants ([how it meets the challenge](#how-uchi-meets-the-hackathon)). *Uchi* means "home".
 
@@ -34,7 +34,7 @@ Built for the **QDay Aevum Builder Challenge #1** · Invoice Payments · Confirm
 | | |
 |---|---|
 | **What it is** | One dollar account (tUSD8 on Aevum) with three ways to spend and one way in: invoices in, bills and airtime out, a virtual card, and dollars sent to any Aevum address |
-| **Who it's for** | Africans who earn or hold dollars: a freelancer in Lagos paid by a client abroad, a nurse in London paying her mother's light in Ibadan |
+| **Who it's for** | Africans, wherever they live, who keep money in digital dollars and spend it on bills back home and online |
 | **What it pays** | Nigeria: 12 electricity companies, 4 airtime and 4 data networks, 4 TV services, WAEC and JAMB PINs ([`billers.ts`](packages/config/src/billers.ts)). Airtime in 10 more countries: Ghana, Cameroon, Rwanda, Eswatini, Kenya, Uganda, Tanzania, South Africa, Zambia, Malawi ([`countries.ts`](packages/config/src/countries.ts)) |
 | **Who can pay** | You (Face ID, no gas), family abroad (a pay link or a tap sticker, from any wallet), a client (an invoice), a schedule (auto top-up), and an AI app over MCP, each inside limits you sign once |
 | **On Aevum** | 8 contracts written for Uchi: a passkey ERC-4337 account and its factory, a paymaster, `BillEscrow`, `CardHolds`, `Allowances`, `Invoices`, `InvoiceInboxes` ([addresses](#contracts-on-aevum-testnet)). QDay's bundler (EntryPoint v0.7) carries every passkey payment |
@@ -49,15 +49,25 @@ Built for the **QDay Aevum Builder Challenge #1** · Invoice Payments · Confirm
 
 ## The problem
 
-Millions of Africans now hold dollars: freelancers paid by clients in Europe and America, and the families abroad who send money home. Spending those dollars on ordinary life back home is still a chain of hand-offs, and every link can lose the money.
+Every day, people across Africa pay for airtime, data, electricity and TV. More of them now keep their money in digital dollars, and crypto wallets already let them pay these bills from those dollars: MiniPay, one of them, [reports over 21 million activated wallets](https://minipay.to/), and its bills app [sells Nigerian airtime, data, electricity and TV](https://minipay.to/blog/buy-airtime-data-pay-bills-on-minipay-get-10-cashback-with-bitgifty).
 
-Take Amaka, a designer in Lagos with a client in Berlin. Today she sends a PDF invoice by email, the client wires money through a payments service, she waits days, converts to naira in another app at its rate, then opens a bank app to buy her mother's electricity token. She types a 13-digit meter number. If one digit is wrong the money is gone: the electricity company refuses to move it (IKEDC turned down a ₦300,000 reallocation). If the payment fails, the refund is a support ticket that takes a week or more. When her brother in London pays the same bill, he either sends money home (8.78% on average to send $200 into Sub-Saharan Africa) so someone there can buy the token, or he uses a diaspora app that works for one country or needs a pound account.
+In most apps, from a dollar wallet or a bank, a bill goes like this:
 
-What exists stops short. A stablecoin wallet holds dollars but can't pay a light bill. Bill-payment apps move naira, check the name at best, and refund by hand; Nigeria's regulators have drafted a rule asking for failed airtime and data to be refunded within 30 seconds with no action from the customer. African dollar cards are prepaid: you top them up and the card company holds the balance. An AI assistant can talk about paying a bill but has no safe way to pay one within a limit you set.
+1. Pick the electricity company and type the 13-digit meter number.
+2. Pay. The money leaves your account at once.
+3. Wait for the token, on screen or by SMS or email.
+
+If anything goes wrong, the money is already gone:
+
+- **One wrong digit** and the token lands on a stranger's meter. The company won't move it: Ikeja Electric [refused to re-allocate a ₦300,000 payment](https://www.legit.ng/people/1680118-electricity-lady-cries-mistakenly-recharging-s-meter-n300k/) in October 2025.
+- **A payment that fails** stays with the app until support answers. One OPay customer was [still chasing a refund after a week; another waited nine days](https://technext24.com/fintech/fintech-customer-complaints-social-media/). Nigeria's central bank and telecoms regulator have [drafted a rule](https://www.cbn.gov.ng/Out/2026/CCD/Exposure%20Draft%20of%20CBN_NCC%20Framework%20on%20Failed%20Airtime%20and%20Data%20Purchase%20Transactions%20%282%29.pdf) that failed airtime and data be refunded within 30 seconds, with no action from the customer.
+- **A dollar card** is prepaid: before you can buy anything, you move your dollars onto the card company's balance, and it holds them.
+
+Apps that take digital dollars for bills work the same way. Bitrefill [refunds a failed order by itself](https://docs.bitrefill.com/docs/refunds), but to store credit or a crypto address, and it never checks whose meter it is. Nothing holds the money in between and lets it go only when the bill has arrived.
 
 ## The idea
 
-Uchi keeps the dollars in one account and makes every payment out of it safe by construction. **Before** money moves, you see whose meter, smartcard or JAMB profile it is, read from the biller's own record. **While** the bill is on its way, the dollars wait in `BillEscrow` on Aevum. **After**, the escrow pays out only when the biller has delivered, and the money comes back by itself when it hasn't. The card follows the same rule: each purchase is a hold in `CardHolds`, inside a limit the contract enforces, and an uncharged hold comes back by itself.
+Uchi brings this to Aevum, the network QDay built: one account of digital dollars, and every payment out of it safe by construction. **Before** money moves, you see whose meter, smartcard or JAMB profile it is, read from the biller's own record. **While** the bill is on its way, the dollars wait in `BillEscrow` on Aevum. **After**, the escrow pays out only when the biller has delivered, and the money comes back by itself when it hasn't. The card follows the same rule: each purchase is a hold in `CardHolds`, inside a limit the contract enforces, and an uncharged hold comes back by itself.
 
 Your job becomes: sign once. Sign an invoice and your client pays it. Sign a bill and it is paid or refunded. Sign a limit and the card, a schedule, family or an AI app can pay inside it, and nothing outside it.
 

@@ -15,7 +15,7 @@
 | | |
 |---|---|
 | **What it is** | One passkey account of tUSD8 on Aevum: invoices in; bills, airtime and a virtual card out |
-| **Who it's for** | Africans who earn or hold dollars: a Lagos freelancer paid from Berlin, a nurse in London paying her mother's light in Ibadan |
+| **Who it's for** | Africans, wherever they live, who keep money in digital dollars and spend it on bills back home and online |
 | **What it pays** | Nigeria: 12 electricity companies, 4 airtime and 4 data networks, 4 TV services, WAEC and JAMB PINs. Airtime in 10 more African countries |
 | **Safe by construction** | You see whose meter it is before you pay; the dollars wait in an escrow on Aevum until the biller delivers, or come back by themselves |
 | **Who can pay** | You (Face ID, no gas), family abroad (a pay link, from any wallet), a client (an invoice), a schedule, and Claude or ChatGPT inside an allowance a contract enforces |
@@ -24,15 +24,25 @@
 
 ## The problem
 
-Millions of Africans now hold dollars: freelancers paid by clients in Europe and America, and the families abroad who send money home. Spending those dollars on ordinary life back home is still a chain of hand-offs, and every link can lose the money.
+Every day, people across Africa pay for airtime, data, electricity and TV. More of them now keep their money in digital dollars, and crypto wallets already let them pay these bills from those dollars: MiniPay, one of them, [reports over 21 million activated wallets](https://minipay.to/), and its bills app [sells Nigerian airtime, data, electricity and TV](https://minipay.to/blog/buy-airtime-data-pay-bills-on-minipay-get-10-cashback-with-bitgifty).
 
-Take Amaka, a designer in Lagos with a client in Berlin. She emails a PDF invoice, the client wires money through a payments service, she waits days, converts to naira in another app, then opens a bank app to buy her mother's electricity token. She types a 13-digit meter number. If one digit is wrong the money is gone: the electricity company won't move it. If the payment fails, the refund is a support ticket that takes a week or more. When her brother in London pays the same bill, he sends money home first (8.78% on average to send $200 into Sub-Saharan Africa) so someone there can buy the token.
+In most apps, from a dollar wallet or a bank, a bill goes like this:
 
-What exists stops short. A stablecoin wallet holds dollars but can't pay a light bill. Bill apps move naira, check the name at best, and refund by hand; Nigeria's regulators have drafted a rule asking for failed airtime and data to be refunded within 30 seconds with no action from the customer. African dollar cards are prepaid: the card company holds your balance. And an AI assistant has no safe way to pay a bill within a limit you set.
+1. Pick the electricity company and type the 13-digit meter number.
+2. Pay. The money leaves your account at once.
+3. Wait for the token, on screen or by SMS or email.
+
+If anything goes wrong, the money is already gone:
+
+- **One wrong digit** and the token lands on a stranger's meter. The company won't move it: Ikeja Electric [refused to re-allocate a ₦300,000 payment](https://www.legit.ng/people/1680118-electricity-lady-cries-mistakenly-recharging-s-meter-n300k/) in October 2025.
+- **A payment that fails** stays with the app until support answers. One OPay customer was [still chasing a refund after a week; another waited nine days](https://technext24.com/fintech/fintech-customer-complaints-social-media/). Nigeria's central bank and telecoms regulator have [drafted a rule](https://www.cbn.gov.ng/Out/2026/CCD/Exposure%20Draft%20of%20CBN_NCC%20Framework%20on%20Failed%20Airtime%20and%20Data%20Purchase%20Transactions%20%282%29.pdf) that failed airtime and data be refunded within 30 seconds, with no action from the customer.
+- **A dollar card** is prepaid: before you can buy anything, you move your dollars onto the card company's balance, and it holds them.
+
+Apps that take digital dollars for bills work the same way. Bitrefill [refunds a failed order by itself](https://docs.bitrefill.com/docs/refunds), but to store credit or a crypto address, and it never checks whose meter it is. Nothing holds the money in between and lets it go only when the bill has arrived.
 
 ## What Uchi does
 
-Uchi keeps the dollars (tUSD8) in one passkey account and makes every payment out of it safe by construction:
+Uchi brings this to Aevum, the network QDay built: the dollars (tUSD8) stay in one passkey account, and every payment out of it is safe by construction:
 
 - **Get paid.** Sign an invoice with Face ID (EIP-712, checked on Aevum through ERC-1271). The client pays it once: with Uchi, from any wallet with one signature, or by plain transfer to the invoice's own address. A second payment, or a payment after a cancel, is refused and nothing moves.
 - **Pay bills back home.** **Before** money moves you see whose meter it is, read from the biller's own record. **While** the bill is on its way, the dollars wait in `BillEscrow`. **After**, the escrow pays out only on delivery, and the money comes back by itself when it doesn't arrive.
