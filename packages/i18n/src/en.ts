@@ -384,7 +384,7 @@ export const en = {
   "demo.meta": "Watch and try Uchi",
   "demo.title": "Watch Uchi, then try it",
   "demo.lead":
-    "A four-minute film of real payments on Aevum's test network, then four things to try yourself. Your first payment makes your account.",
+    "Every payment in the film ran on Aevum's test network, and your first one makes your account.",
   "demo.meter.title": "Pay a test meter",
   "demo.meter.body":
     "See whose meter it is, pay, and watch the dollars wait on Aevum until the token arrives.",
@@ -403,6 +403,7 @@ export const en = {
   "demo.more": "Then see it all on {status}, from real payments.",
   "demo.film.label": "The film · {length}",
   "demo.film.frame": "Uchi, the demo film",
+  "demo.film.play": "Play the demo film",
   "demo.film.chapters": "Chapters",
   "demo.film.youtube": "Watch on YouTube",
   "demo.film.ch.intro": "What Uchi is",

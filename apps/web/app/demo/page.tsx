@@ -15,6 +15,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { CardFace } from "@/components/app/card-teaser"
 import { LogoDisc, LogoStack } from "@/components/coin"
+import { FilmPlayer } from "@/components/site/film-player"
 import { appBase, SitePage } from "@/components/site/site-page"
 import { cn } from "@/lib/app/cn"
 import { BILLER_LOGO } from "@/lib/biller-logos"
@@ -48,7 +49,6 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ t
   const asked = Number((await searchParams).t)
   const start = Number.isInteger(asked) && asked > 0 && asked < DEMO_FILM.seconds ? asked : null
   const playing = start === null ? null : DEMO_FILM.chapters.findLast((c) => start >= c.at)
-  // YouTube refuses an embed that arrives without a referrer (error 153): the frame sends the site's origin.
   const src = `https://www.youtube-nocookie.com/embed/${DEMO_FILM.videoId}?rel=0&modestbranding=1${
     start === null ? "" : `&start=${start}&autoplay=1`
   }`
@@ -107,16 +107,14 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ t
         className="scroll-mt-4 rounded-xl border border-rule bg-card p-2.5"
       >
         <figure className="flex min-w-0 flex-col gap-3">
-          <iframe
+          <FilmPlayer
             key={start ?? "top"}
-            className="aspect-video w-full rounded-lg bg-ink"
             src={src}
             title={t("demo.film.frame")}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
+            play={t("demo.film.play")}
+            started={start !== null}
           />
-          <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 pb-1.5 text-body-md">
+          <figcaption className="flex flex-wrap items-center justify-between gap-x-4 px-2.5 text-body-md">
             <span className="label text-mute">
               {t("demo.film.label", { length: clock(DEMO_FILM.seconds) })}
             </span>
@@ -124,7 +122,7 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ t
               href={`https://youtu.be/${DEMO_FILM.videoId}`}
               target="_blank"
               rel="noopener"
-              className="inline-flex items-center gap-1 font-semibold text-ink underline-offset-4 hover:underline"
+              className="inline-flex min-h-10 items-center gap-1 font-semibold text-ink underline-offset-4 hover:underline"
             >
               {t("demo.film.youtube")}
               <ArrowUpRight className="size-4" aria-hidden />
@@ -154,7 +152,12 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ t
                       on ? "bg-wash text-ink" : "text-ink/75 hover:bg-wash/60 hover:text-ink",
                     )}
                   >
-                    <span className="digits inline-flex w-11 shrink-0 items-center gap-1 text-[12px] text-live">
+                    <span
+                      className={cn(
+                        "digits inline-flex w-11 shrink-0 items-center gap-1 text-[12px]",
+                        on ? "text-ink" : "text-mute",
+                      )}
+                    >
                       {on ? <Play className="size-3 fill-current" aria-hidden /> : null}
                       {clock(c.at)}
                     </span>
@@ -167,9 +170,9 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ t
         </nav>
       </section>
 
-      <h2 className="label mt-12 mb-3 text-mute">{t("demo.try.label")}</h2>
+      <h2 className="mt-14 mb-4 font-display text-section-title">{t("demo.try.label")}</h2>
       <ul className="grid gap-4 md:grid-cols-2">
-        {tries.map((x, i) => (
+        {tries.map((x) => (
           <li key={x.key}>
             <a
               href={x.href}
@@ -178,9 +181,6 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ t
               {/* every try's art on the same wash panel, so four different marks read as one set */}
               <div className="relative grid h-[152px] place-items-center overflow-hidden rounded-lg bg-wash">
                 {x.art}
-                <span className="absolute top-3 left-4 font-mono text-[12px] text-mute">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
               </div>
               <div className="flex flex-1 flex-col gap-1.5 px-3.5 sm:px-4.5">
                 <h3 className="font-display text-section-title">
@@ -243,9 +243,9 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ t
                     href={`${AEVUM_EXPLORER_URL}/tx/${p.tx}`}
                     target="_blank"
                     rel="noopener"
-                    className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[12px] text-mute underline-offset-4 hover:text-ink hover:underline"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 font-mono text-[12px] text-mute underline-offset-4 hover:text-ink hover:underline"
                   >
-                    <span className="max-sm:sr-only">{t("guide.show.onAevum")}</span>
+                    <span>{t("guide.show.onAevum")}</span>
                     <span className="digits">
                       {p.tx.slice(0, 8)}…{p.tx.slice(-4)}
                     </span>

@@ -383,7 +383,7 @@ export const fr = {
   "demo.meta": "Voir et essayer Uchi",
   "demo.title": "Regardez Uchi, puis essayez-le",
   "demo.lead":
-    "Un film de quatre minutes de vrais paiements sur le réseau de test d'Aevum, puis quatre choses à essayer vous-même. Votre premier paiement crée votre compte.",
+    "Chaque paiement du film a eu lieu sur le réseau de test d'Aevum, et votre premier paiement crée votre compte.",
   "demo.meter.title": "Payer un compteur de test",
   "demo.meter.body":
     "Voyez à qui est le compteur, payez, et regardez les dollars attendre sur Aevum jusqu'à l'arrivée du jeton.",
@@ -401,8 +401,9 @@ export const fr = {
     "Connectez Claude ou ChatGPT et laissez-le payer des factures dans une limite qu'Aevum fait respecter.",
   "demo.ai.cta": "Connecter une app d'IA",
   "demo.more": "Puis voyez tout sur {status}, d'après de vrais paiements.",
-  "demo.film.label": "Le film · {length}",
+  "demo.film.label": "Le film, en anglais · {length}",
   "demo.film.frame": "Uchi, le film de démonstration",
+  "demo.film.play": "Lire le film de démonstration",
   "demo.film.chapters": "Chapitres",
   "demo.film.youtube": "Regarder sur YouTube",
   "demo.film.ch.intro": "Ce qu'est Uchi",

@@ -25,6 +25,7 @@ export const NAV: readonly { role: Role; href: string; label: MessageKey }[] = [
 
 /** The site's own pages beside the four addresses, in the foot only (S07). */
 const MORE: readonly { href: string; label: MessageKey }[] = [
+  { href: `${SITE_ORIGIN}/demo`, label: "nav.demo" },
   { href: `${SITE_ORIGIN}/status`, label: "nav.status" },
   { href: `${SITE_ORIGIN}/terms`, label: "nav.terms" },
   { href: `${SITE_ORIGIN}/privacy`, label: "nav.privacy" },
@@ -143,7 +144,7 @@ export function Nav({ role, app, current = true }: { role: Role; app: string; cu
 export function SiteFooter() {
   return (
     <footer className="px-2.5 pb-2.5">
-      <div className="mx-auto flex flex-col gap-6 rounded-frame bg-ink px-6 py-8 text-on-ink md:flex-row md:items-center md:justify-between md:px-10">
+      <div className="mx-auto flex flex-col gap-6 rounded-frame bg-ink px-6 py-8 text-on-ink md:px-10 lg:flex-row lg:items-center lg:justify-between">
         <a href={SITE_ORIGIN} className="flex items-center gap-2.5" aria-label={t("brand.home")}>
           <UchiMark className="size-8 [&_rect]:fill-on-ink [&_path]:stroke-ink" />
           <Wordmark />

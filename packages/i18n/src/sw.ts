@@ -379,7 +379,7 @@ export const sw = {
   "demo.meta": "Tazama na ujaribu Uchi",
   "demo.title": "Tazama Uchi, kisha uijaribu",
   "demo.lead":
-    "Filamu ya dakika nne ya malipo halisi kwenye mtandao wa majaribio wa Aevum, kisha mambo manne ya kujaribu mwenyewe. Malipo yako ya kwanza yanatengeneza akaunti yako.",
+    "Kila malipo katika filamu yalifanyika kwenye mtandao wa majaribio wa Aevum, na malipo yako ya kwanza yanatengeneza akaunti yako.",
   "demo.meter.title": "Lipia mita ya majaribio",
   "demo.meter.body":
     "Ona mita ni ya nani, lipa, na utazame dola zikisubiri kwenye Aevum hadi tokeni ifike.",
@@ -397,8 +397,9 @@ export const sw = {
     "Unganisha Claude au ChatGPT na uiruhusu kulipa bili ndani ya kikomo kinachosimamiwa na Aevum.",
   "demo.ai.cta": "Unganisha programu ya AI",
   "demo.more": "Kisha ona yote kwenye {status}, kutoka kwenye malipo halisi.",
-  "demo.film.label": "Filamu · {length}",
+  "demo.film.label": "Filamu, kwa Kiingereza · {length}",
   "demo.film.frame": "Uchi, filamu ya maonyesho",
+  "demo.film.play": "Cheza filamu ya maonyesho",
   "demo.film.chapters": "Sura",
   "demo.film.youtube": "Tazama kwenye YouTube",
   "demo.film.ch.intro": "Uchi ni nini",
