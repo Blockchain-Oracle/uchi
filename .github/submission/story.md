@@ -4,7 +4,10 @@
 
 **Try it:** [uchipay.xyz/demo](https://uchipay.xyz/demo) · **App:** [app.uchipay.xyz](https://app.uchipay.xyz) · **Live status:** [uchipay.xyz/status](https://uchipay.xyz/status) · **AI apps:** [mcp.uchipay.xyz](https://mcp.uchipay.xyz) · **Code:** [github.com/Blockchain-Oracle/uchi](https://github.com/Blockchain-Oracle/uchi) · **For AI reviewers:** the [README](https://github.com/Blockchain-Oracle/uchi#readme) and [uchipay.xyz/llms.txt](https://uchipay.xyz/llms.txt)
 
-Tracks: **Invoice Payments · Confirmation of Payee · Decentralized Payments · Native AI Assistants**
+Tracks entered:
+
+| Invoice Payments | Confirmation of Payee | Decentralized Payments | Native AI Assistants |
+|---|---|---|---|
 
 ## The problem
 
